@@ -55,7 +55,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 20                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 21                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")

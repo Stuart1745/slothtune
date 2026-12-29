@@ -1627,6 +1627,7 @@ def told_findings(told, where="In the last session"):
 # starts measured. In one real session it never came: 260 s of the code setting up controllers that
 # didn't answer, and the tool skipped the session because it "never heard the robot".
 NO_CODE_S = 30.0                # the roboRIO answering this long with no robot code: the code isn't starting
+JUDGED_MIN_S = 10.0             # enabled this long: the link, the CPU and the bus are judged on that time alone (629)
 OVERRUN_RATE_MIN_S = 60.0       # the robot code heard this long before overruns are given as so many a minute
 RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
 _PROGRAM_START = "Robot program starting"
@@ -1847,8 +1848,12 @@ def summary(log, events=(), name="", tests=None):
     stalls = [dict({"at_s": x["t"], "length_s": x["s"], "while_enabled": x["enabled"]},
                    **({"test": x["test"]} if x.get("test") else {})) for x in lk["stalls"]]
     on = [i for i in range(first, last + 1) if conn[i]]
-    trip = [log["trip_ms"][i] for i in on]
-    loss = [log["loss"][i] for i in on]
+    # Decision 629: 20 quiet minutes in the queue made a match's slow link and full CPU read as fine.
+    judged = [i for i in on if log["enabled"][i]]
+    driving = len(judged) * PERIOD >= JUDGED_MIN_S
+    judged = judged if driving else on
+    trip = [log["trip_ms"][i] for i in judged]
+    loss = [log["loss"][i] for i in judged]
     brown, off = brownouts(log)
     # Decision 483: what the voltage read as the robot's power went is not the battery's lowest.
     going = {i for a, n in off for i in range(a - int(round(BROWN_GONE_S / PERIOD)), a + n)}
@@ -1875,8 +1880,9 @@ def summary(log, events=(), name="", tests=None):
             "loss_pct": {"mean": round(100 * sum(loss) / len(loss), 1) if loss else None,
                          "p95": round(100 * _pct(loss, 0.95), 1) if loss else None},
             "brownouts": len(brown), "switched_off": len(off), "min_volts": round(min(volts), 2) if volts else None,
-            "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in on], 0.95), 1) if on else None,
-            "can_p95_pct": round(100 * _pct([log["can"][i] for i in on], 0.95), 1) if on else None,
+            "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in judged], 0.95), 1) if on else None,
+            "can_p95_pct": round(100 * _pct([log["can"][i] for i in judged], 0.95), 1) if on else None,
+            "judged": "enabled" if driving else "all",
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "overrun_steps": _overrun_steps(events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
@@ -2291,7 +2297,15 @@ def first_ds_summary(log, name=""):
     heard = [(a, b) for a, b, c in conn if c]
     drops, enabled_s = [], 0.0
     pings = {k: S(f"Status/DriverStation/Ping/{k}") for k, _ in FIRST_DS_PINGS}
-    can, can_bus = _first_ds_can(S("Status/Resources/CanBusUtilizations"), heard)
+    on = [(max(a, c), min(b, d)) for a, b, w in _steps(word, end) if isinstance(w, int) and w & STATUS_ENABLED
+          for c, d in heard if min(b, d) > max(a, c)]
+    driving = sum(b - a for a, b in on) >= JUDGED_MIN_S         # decision 629, as in summary()
+
+    def judged(samples):
+        """The samples from while the robot was enabled; all of them when that was short or has none."""
+        return ([x for x in samples if any(a <= x[0] <= b for a, b in on)] if driving else []) or samples
+
+    can, can_bus = _first_ds_can(judged(S("Status/Resources/CanBusUtilizations")), heard)
     if can is None:
         lacks.append("CAN use")
     if not any(pings.values()):
@@ -2318,8 +2332,8 @@ def first_ds_summary(log, name=""):
         brown = sum(1 for i, (_t, v) in enumerate(state) if v == STATE_BROWNED_OUT
                     and not (i and state[i - 1][1] == STATE_BROWNED_OUT))
     volts = [v for _t, v in S("Status/Power/Battery") if isinstance(v, (int, float)) and 0 < v < 20]
-    trip = [v / 1000 for _t, v in S("Status/Timing/DirectRtt") if isinstance(v, (int, float)) and v >= 0]
-    cpu = [v for _t, v in S("Status/Resources/CPU") if isinstance(v, (int, float))]
+    trip = [v / 1000 for _t, v in judged(S("Status/Timing/DirectRtt")) if isinstance(v, (int, float)) and v >= 0]
+    cpu = [v for _t, v in judged(S("Status/Resources/CPU")) if isinstance(v, (int, float))]
     lost = [v for _t, v in S("Status/Timing/LostPackets") if isinstance(v, (int, float))]
     if not volts:
         lacks.append("battery voltage")
@@ -2335,7 +2349,7 @@ def first_ds_summary(log, name=""):
             "lost_packets": int(max(lost) - min(lost)) if lost else None,
             "brownouts": brown, "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(_pct(cpu, 0.95), 1) if cpu else None,
-            "can_p95_pct": can, "can_bus": can_bus,
+            "can_p95_pct": can, "can_bus": can_bus, "judged": "enabled" if driving else "all",
             "laptop": _first_ds_laptop(S("Status/DriverStation/DsCpuUtilization"), S("Status/DriverStation/DsBattery"), end),
             "alerts": _first_ds_alerts(s, heard, end),
             "ping_bad": _first_ds_pings(pings, heard), "messages": msgs.most_common(8), "errors": errs.most_common(8), "crashes": crashes[:5],
@@ -2457,23 +2471,24 @@ def checks(s):
                              "power going, not the battery sagging, and it is not counted."
                              if s.get("switched_off") else "")))
     trip, loss = s.get("trip_ms") or {}, s.get("loss_pct") or {}
+    then = " while enabled" if s.get("judged") == "enabled" else ""
     if trip.get("median") is not None:
         slow = trip["median"] > 20 or (trip.get("p95") or 0) > 50
         out.append(_check("dslog-trip", "warn" if slow else "ok",
-                          f"Trip time {trip['median']:g} ms typically, {trip.get('p95'):g} ms at worst (95%)",
+                          f"Trip time {trip['median']:g} ms typically, {trip.get('p95'):g} ms at worst (95%){then}",
                           "Long trip times mean a slow or busy link: 2.4 GHz Wi-Fi in a busy building, or a weak "
                           "signal. Use a cable to the access point radio." if slow else "A quick link."))
     if loss.get("mean") is not None:
         lossy = loss["mean"] > 5 or (loss.get("p95") or 0) > 20
         out.append(_check("dslog-loss", "warn" if lossy else "ok",
-                          f"Packet loss {loss['mean']:g}% on average, {loss.get('p95'):g}% at worst (95%)",
+                          f"Packet loss {loss['mean']:g}% on average, {loss.get('p95'):g}% at worst (95%){then}",
                           "Lost packets make the robot stutter and can drop the link: a busy or weak wireless link. "
                           "Use a cable to the access point radio." if lossy else "Few packets lost."))
     wifi = _wifi_check(s, where, drops)
     if wifi:
         out.append(wifi)
     if (s.get("cpu_p95_pct") or 0) > 95:
-        out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%",
+        out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%{then}",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
                           "lost communication even with a good link. Look for loops doing too much work."))
     # Decision 482: the laptop the Driver Station ran on. Never an "ok": plugged in says nothing of its settings.
@@ -2496,7 +2511,7 @@ def checks(s):
         busy = can > CAN_BUSY_PCT
         which = f"CAN bus {s['can_bus']}, the busiest," if s.get("can_bus") is not None else "The CAN bus"
         out.append(_check("dslog-can", "warn" if busy else "ok",
-                          f"{which} was {can:g}% busy at worst (95%)",
+                          f"{which} was {can:g}% busy at worst (95%){then}",
                           "A busy CAN bus delivers commands and readings late, so the robot lurches or stutters. "
                           "Slow the status frames the code never reads (REVLib's signals settings), and check "
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 628)
+## Through the night (2026-12-26 to 27, decisions 475 to 629)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1482,6 +1482,12 @@ Looked at and left alone, so nobody chases them again:
   627's reason, and now takes the same time as the battery. And 52 hard hits became 49: a hit is a fall in speed over the last 0.1 s, exactly
   five loops, and rounding decided if the fifth counted, so one bump read 4.8 or 4.1 ft/s by when it came. The window is now half a loop
   longer. The comparison is a test, so a new number that a wait changes is caught. Recommendation: keep.
+- **629. The Driver Station's numbers are judged on the driving too.** Trip time, packet loss, the roboRIO's CPU and the CAN bus were taken
+  over the whole session, and most of a session is waiting: a slow link and a full CPU after 20 quiet minutes read as fine. With 10 s or
+  more enabled they are now taken from that time alone, and say so, for both Driver Stations' logs. This one is seen on real logs: of 48
+  sessions on the laptop 16 drove that long, and four of them come out differently. In two the CAN bus was 85.5% busy while driving and had
+  read as 60 to 64%; in one the trip time's worst was 54 ms and had read as 8; and one loses a trip time warning that the time disabled had
+  given it. Recommendation: keep.
 
 ## When the robots are back, in order
 
