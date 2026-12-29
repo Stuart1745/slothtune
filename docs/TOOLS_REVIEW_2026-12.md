@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 658)
+## Through the night (2026-12-26 to 29, decisions 475 to 659)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1640,6 +1640,22 @@ they are seeing and walking them through testing and fixing the problem with del
   method the page walks: start from what you see and not from a guess, make sure it is the right problem, take the
   checks in order, test, make one change, test again, try the robot, write it down, and what to do when every check
   is fine. The walk's hover texts link to it. It counts toward the Robotics II standard on troubleshooting systems.
+  Recommendation: keep.
+- **659. A tune that ends short says which goals no gains it tried met together.** A practice steering tune at the
+  robots' 0.25 s ramp, over all three driving levels, got as close as it gets by about round 8, ran all 40 rounds
+  (120 runs) and ended "doesn't meet every goal. Still missed at its best: large-step rise time 209 ms (goal 158
+  ms)" with no reason. Its own rounds held one: the gains quick enough for a 45-90 degree move went past on the
+  flat-out swing, and the gains that held the swing were too slow. Wherever a tune says what its best round still
+  misses (its end, a pod's reason, and the every-five-rounds question once nothing has got closer), it now adds what
+  no round did together, counted from the rounds it ran: "Nothing it tried did both: each of the 4 rounds that met
+  large-step rise time, 45-90° and settling time in normal driving missed overshoot flat out." For steering behind
+  a ramp it adds the advisor's own words: the ramp is part of that trade, a lower one may line up faster, try it
+  live and keep it only if the wheels stay steady. The tune never changes the ramp itself. It says nothing more
+  when a round met every goal once, when fewer than three rounds counted, or when the misses are beyond the gains
+  anyway (decision 655). The saved real steering runs agree that this is where the robots are: all 127 are normal
+  driving on blocks, and of the 89 at the 0.25 s ramp none met every goal as goals are graded now (the quickest
+  with 5% overshoot or less took 159 ms against the 158 ms goal). In practice, with the whole 40 rounds, one start
+  of three on the floor did meet every goal at all three levels, so the goals are in reach, only narrowly.
   Recommendation: keep.
 
 ## When the robots are back, in order

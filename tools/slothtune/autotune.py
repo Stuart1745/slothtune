@@ -682,7 +682,8 @@ class AutoTune(_Loop):
                         if p.low is not None and p.low_round < self.round - self.check_every]
                 stuck = "" if not tuning or len(flat) < len(tuning) else (
                     f" {'It hasn' + chr(39) + 't' if len(tuning) == 1 else 'None still tuning has'} got closer in the last "
-                    f"{min(flat)} rounds: more rounds are unlikely to help.")
+                    f"{min(flat)} rounds: more rounds are unlikely to help."
+                    + (self._collide(tuning[0]) if len(tuning) == 1 else ""))   # decision 659: and why
                 self.state, self.message = "paused", (
                     f"{self.round} rounds done: {self._met_words(done)}.{stuck} Continue for "
                     f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains."
@@ -762,7 +763,71 @@ class AutoTune(_Loop):
                 return "never"
             return f"{v * 1000:.0f} ms" if unit == "s" and abs(v) < 1 else f"{v:.3g}" + (" s" if unit == "s" else "")
         return " Still missed at its best: " + "; ".join(
-            f"{g[0]} {num(g[1], g[5] if len(g) > 5 else None)} (goal {num(g[2], g[5] if len(g) > 5 else None)})" for g in goals) + "."
+            f"{g[0]} {num(g[1], g[5] if len(g) > 5 else None)} (goal {num(g[2], g[5] if len(g) > 5 else None)})" for g in goals) + "." + self._collide(p)
+
+    LEVEL_WORDS = {LV.GENTLE: " in gentle driving", LV.NORMAL: " in normal driving", LV.FLAT_OUT: " flat out"}
+
+    def _collide(self, p):
+        """Decision 659 (a practice steering tune at the robots' 0.25 s ramp ran all 40 rounds, 120 runs, and
+        ended "doesn't meet every goal" with no reason: gains quick enough for a 45-90 degree move went past
+        on the flat-out swing, and gains that held the swing were too slow). What no gains this tune tried
+        did together, as words after what its best round still misses: each round that met those goals,
+        against the goal every one of them missed instead. "" when a round met the lot (no trade is shown),
+        when the misses are beyond the gains anyway (decision 655), or with too few rounds to say."""
+        if p.beyond >= CONFIRM_ROUNDS:
+            return ""
+
+        def groups(e):
+            return e.get("levels") or [{"level": None, "goals": e.get("goals") or []}]
+
+        def missed(e):
+            order = sorted(groups(e), key=lambda q: q.get("score") if isinstance(q.get("score"), (int, float)) else -1)
+            return [(q["level"], g[0]) for q in order for g in q["goals"] if not g[3]]
+
+        best = p.best or {}
+        want = missed(best)
+        rounds = [e for e in p.rounds if not e.get("mixed") and not e.get("clipped") and (e.get("levels") or e.get("goals"))]
+        if not want or len(rounds) < 3:
+            return ""
+        many = len(groups(best)) > 1
+
+        def words(keys):
+            by = {}
+            for lv, name in keys:
+                by.setdefault(lv, []).append(name.split(" (")[0])
+            return ", and ".join(" and ".join(names) + (self.LEVEL_WORDS.get(lv, "") if many else "") for lv, names in by.items())
+
+        def met(e, keys):
+            have = {(q["level"], g[0]): g[3] for q in groups(e) for g in q["goals"]}
+            return all(have.get(k) for k in keys)
+
+        keys, got = want, [e for e in rounds if met(e, want)]
+        if not got and len(want) > 1:
+            keys, got = want[:1], [e for e in rounds if met(e, want[:1])]
+        if not got:
+            return f" None of its {len(rounds)} rounds met {words(keys)}."
+        other = [[k for k in missed(e) if k not in keys] for e in got]
+        if not all(other):
+            return ""
+        common = [k for k in other[0] if all(k in o for o in other)]
+        if common:
+            tail = f"missed {words(common[:2])}"
+        else:
+            count = {}
+            for o in other:
+                for k in o:
+                    count[k] = count.get(k, 0) + 1
+            k = max(count, key=count.get)
+            tail = f"missed another goal, most often {words([k])} ({count[k]} of {len(got)})"
+        lead = "the one round that met" if len(got) == 1 else f"each of the {len(got)} rounds that met"
+        out = f" Nothing it tried did both: {lead} {words(keys)} {tail}."
+        g = self.runner.gains() or {}
+        ramp = g.get("Steer/RampS") or 0.0
+        if self.loop == "steer" and ramp >= 0.1:
+            # The advisor's own words for it (steer.ramp_lag): the ramp is the steadiest found, not a rule.
+            out += (f" The {ramp:.2f} s steering ramp is part of that trade: a lower one may line up faster. Try it "
+                    "live, watch for jitter, and keep it only if the wheels stay steady.")
+        return out
 
     @staticmethod
     def _beyond(reps):
