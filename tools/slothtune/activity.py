@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 6
+ACT_VERSION = 7
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -55,7 +55,9 @@ BLIP_S = 0.08          # a stretch shorter than this is one sample: not drawn
 SAME_S = 2.0           # the same console line again within this long is the same mark, counted
 MARKS_MAX = 600
 BLOCKS_MAX = 4000      # per lane
-BUCKETS = 1500         # points across the log for each number drawn under the lanes (0.1 s in a match)
+BUCKETS = 1500         # points across the log for each number drawn under the lanes (0.1 s in a match) ...
+BUCKET_S = 0.1         # ... and as many more as a longer log needs for that (decision 625), up to
+BUCKETS_MAX = 12000    # this many: 20 minutes of it, and a point is wider past that
 CHANCE = 0.05          # a suspect's problems would bunch up like this by luck less often than this
 SHARE_MAX = 0.6        # a thing running more of the enabled time than this explains nothing
 FT = 3.28084
@@ -534,6 +536,13 @@ def suspects(marks, things, enabled):
 
 # --------------------------------------------------------------------------------------------- strips
 
+def points(end):
+    """Decision 625: how many points a log ``end`` seconds long is drawn with. A robot waits its turn with its
+    code running, so the log of one match can be 20 minutes long: at 1500 points that is one in 0.8 s, and a
+    brownout is over in 0.2."""
+    return min(max(BUCKETS, math.ceil(end / BUCKET_S)), BUCKETS_MAX)
+
+
 def strip(series, keys, how, scale, end, buckets=BUCKETS):
     """A number across the log in ``buckets`` points: the lowest (``min``) or highest (``max``) in each
     slice of time, so a dip or a spike between two points is never lost; a slice with no record holds the
@@ -617,10 +626,10 @@ def read(series, summary=None, name=None):
     sus, n_moments = suspects(marks, things, enabled)
     strips = []
     for key, label, unit, keys, how, scale in STRIPS:
-        v = strip(series, keys, how, scale, end)
+        v = strip(series, keys, how, scale, end, points(end))
         if v:
             strips.append({"key": key, "label": label, "unit": unit, "how": how, "values": v})
-    sp = speed_strip(series, end)
+    sp = speed_strip(series, end, points(end))
     if sp:
         strips.append({"key": "speed", "label": "Wheel speed", "unit": "ft/s", "how": "max", "values": sp})
     needs = sorted({n for b in blocks for n in b["needs"]})
@@ -655,7 +664,7 @@ def read(series, summary=None, name=None):
                          "instants": instants[:BLOCKS_MAX], "needs": needs, "kind_words": KIND_WORDS,
                          "times": getattr(series, "command_times", None)},
             "lanes": lanes, "marks": marks, "marks_left_out": left_out,
-            "moments": n_moments, "suspects": sus, "strips": strips, "buckets": BUCKETS,
+            "moments": n_moments, "suspects": sus, "strips": strips, "buckets": points(end),
             "before_s": BEFORE_S, "cant_see": cant,
             "alliance": alliance,
             "simulated": bool(getattr(series, "simulated", False))}
@@ -901,7 +910,7 @@ def read_ds(log, events=(), name=None, tests=None):
     strips = []
     for key, label, unit, field, how, scale in DS_STRIPS:
         ok = [c and v > 0 for c, v in zip(conn, log[field])] if field == "volts" else conn
-        v = _ds_strip(log[field], ok, how, scale)
+        v = _ds_strip(log[field], ok, how, scale, points(end))
         if v:
             strips.append({"key": key, "label": label, "unit": unit, "how": how, "values": v})
     cant = [DS_CANT]
@@ -914,7 +923,7 @@ def read_ds(log, events=(), name=None, tests=None):
             "commands": {"logged": False, "rows": 0, "blocks": [], "instants": [], "needs": [], "kind_words": KIND_WORDS,
                          "none": "Not in a Driver Station log: the commands are in the robot's own match log."},
             "lanes": lanes, "marks": marks, "marks_left_out": left_out,
-            "moments": len(moments(marks, enabled)), "suspects": [], "strips": strips, "buckets": BUCKETS,
+            "moments": len(moments(marks, enabled)), "suspects": [], "strips": strips, "buckets": points(end),
             "before_s": BEFORE_S, "cant_see": cant, "simulated": False}
 
 

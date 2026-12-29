@@ -483,6 +483,8 @@ const TIPS = {
   "time.zoom-near": ["Zooms to five seconds each side of this moment.", "Whole log zooms back out.", null],
   "time.clear": ["Forgets the moment picked and takes its line off the timeline.", "The lanes and the zoom stay as they are.", null],
   "time.zoom-all": ["Shows the whole log, start to end.", "Auto and Teleop show just that part of the match.", null],
+  "time.zoom-drive": ["Shows from just before the robot was first enabled to just after it was last disabled.",
+    "A log that is mostly waiting opens here. Problems counts the ones in view, and Whole log shows the wait too.", null],
   "time.zoom-phase": ["Shows just this part of the match, with a second each side.", "Whole log zooms back out.", null],
   "time.pan": ["Moves half a screen earlier or later.", "Dragging along the seconds picks a stretch directly.", null],
   "time.zoom": ["Zooms in or out around the moment picked, or the middle.", "Dragging along the seconds zooms to exactly that stretch.", null],

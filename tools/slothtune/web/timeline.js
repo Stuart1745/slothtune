@@ -20,6 +20,27 @@ const Timeline = (() => {
   const glyph = lv => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${GLYPH[lv] || GLYPH.info}"/></svg>`;
   const secs = s => s >= 10 ? s.toFixed(0) : s >= 1 ? s.toFixed(1) : s.toFixed(2);
 
+  const AROUND_S = 5, DRIVE_SHARE = 0.6;      // seconds kept each side of the driving; more of the log than this and it opens whole
+  const DRAWN = 1500;                         // points a line is drawn with: a longer stretch keeps each slice's lowest or highest
+
+  // Decision 625: the driving, when a robot was left on around a short drive; null when it is most of the log.
+  function driving(phases, end) {
+    const on = phases.filter(p => p[2] !== "disabled");
+    if (!on.length) return null;
+    const a = Math.max(0, on[0][0] - AROUND_S), b = Math.min(end, on[on.length - 1][1] + AROUND_S);
+    return b - a < DRIVE_SHARE * end ? [a, b] : null;
+  }
+
+  // The points to draw of values[i0..i1): [where, value], never more than about DRAWN, and a slice's dip or spike stays.
+  function thin(values, i0, i1, low) {
+    const by = Math.max(1, Math.ceil((i1 - i0) / DRAWN)), out = [];
+    for (let i = i0 - i0 % by; i < i1; i += by) {
+      const some = values.slice(i, i + by).filter(v => v != null);
+      out.push([i + by / 2, some.length ? (low ? Math.min(...some) : Math.max(...some)) : null]);
+    }
+    return out;
+  }
+
   function mount(el, d, o = {}) {
     const key = o.key || "tl";
     const end = Math.max(d.end || 0, 1);
@@ -27,6 +48,8 @@ const Timeline = (() => {
     const needs = C.needs || [], marks = d.marks || [], lanes = d.lanes || [], strips = d.strips || [];
     const phases = d.phases || [];
     let t0 = 0, t1 = end, at = null, noDefaults = true, mech = "", hot = null;
+    const drive = driving(phases, end);
+    if (drive) [t0, t1] = drive;
 
     const colorOf = b => { const i = needs.indexOf((b.needs || [])[0]); return i < 0 ? "n" : String(i % COLORS); };
     const pct = t => (t - t0) / (t1 - t0) * 100;
@@ -93,8 +116,8 @@ const Timeline = (() => {
         out += `<button class="tl-m tl-${m.level}${on ? " on" : ""}${lit ? " hot" : ""}" style="left:${x.toFixed(3)}%;top:${r * 18}px" data-m="${i}"
           aria-label="${esc(words)}" data-tip-text="${esc(words)}" data-quiet>${glyph(m.level)}</button>`;
       });
-      const n = marks.filter(m => m.level !== "info").length;
-      return `<div class="tl-row"><span class="tl-l" data-tip="time.problems">Problems <b class="tl-n">${n || ""}</b></span>
+      const bad = marks.filter(m => m.level !== "info"), n = bad.length, here = bad.filter(m => m.t >= t0 && m.t <= t1).length;
+      return `<div class="tl-row"><span class="tl-l" data-tip="time.problems">Problems <b class="tl-n">${n ? (here < n ? `${here} of ${n}` : n) : ""}</b></span>
         <div class="tl-t tl-marks">${out || (marks.length ? "" : `<span class="tl-none">None in this log.</span>`)}${cursor()}</div></div>`;
     }
 
@@ -141,10 +164,9 @@ const Timeline = (() => {
       const y = v => (H - 2 - (v - lo) / (hi - lo || 1) * (H - 4)).toFixed(1);
       const lines = [];
       let cur = [];
-      for (let i = i0; i < i1; i++) {
-        const v = s.values[i];
+      for (const [i, v] of thin(s.values, i0, i1, s.how === "min")) {
         if (v == null) { if (cur.length) lines.push(cur); cur = []; continue; }
-        cur.push(`${(pct((i + 0.5) * end / N) * W / 100).toFixed(1)},${y(v)}`);
+        cur.push(`${(pct(i * end / N) * W / 100).toFixed(1)},${y(v)}`);
       }
       if (cur.length) lines.push(cur);
       const here = at != null ? s.values[bucketAt(at)] : null;
@@ -200,6 +222,8 @@ const Timeline = (() => {
         ${susHtml}${timesHtml}${cant}`;
     }
 
+    const here = on => `aria-pressed="${on}"${on ? ' class="on"' : ""}`;
+
     function paint(focusCard) {
       const hasAuto = phases.some(p => p[2] === "auto"), hasTele = phases.some(p => p[2] === "teleop");
       const legend = needs.length ? `<div class="tl-legend" aria-label="The colors: which mechanism a command uses">${needs.map((n, i) =>
@@ -207,7 +231,8 @@ const Timeline = (() => {
       el.innerHTML = `<div class="tl" data-key="${esc(key)}">
         <div class="tl-ctl">
           <div class="seg" role="group" aria-label="Show this stretch">
-            <button data-zoom="all" data-tip="time.zoom-all">Whole log</button>
+            <button data-zoom="all" data-tip="time.zoom-all" ${here(t0 <= 0 && t1 >= end)}>Whole log</button>
+            ${drive ? `<button data-zoom="drive" data-tip="time.zoom-drive" ${here(t0 === drive[0] && t1 === drive[1])}>Driving</button>` : ""}
             ${hasAuto ? `<button data-zoom="auto" data-tip="time.zoom-phase">Auto</button>` : ""}
             ${hasTele ? `<button data-zoom="teleop" data-tip="time.zoom-phase">Teleop</button>` : ""}</div>
           <div class="seg" role="group" aria-label="Move and zoom">
@@ -240,6 +265,7 @@ const Timeline = (() => {
     function zoom(how) {
       const w = t1 - t0, mid = at != null && at >= t0 && at <= t1 ? at : (t0 + t1) / 2;
       if (how === "all") zoomTo(0, end);
+      else if (how === "drive" && drive) [t0, t1] = drive;
       else if (how === "auto" || how === "teleop") {
         const ps = phases.filter(p => p[2] === how);
         zoomTo(Math.max(0, ps[0][0] - 1), Math.min(end, ps[ps.length - 1][1] + 1));
@@ -310,5 +336,5 @@ const Timeline = (() => {
     return { goTo: t => goTo(t, false), zoom };
   }
 
-  return { mount };
+  return { mount, driving, thin };
 })();
