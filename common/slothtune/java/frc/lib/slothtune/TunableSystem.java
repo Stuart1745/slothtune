@@ -511,6 +511,15 @@ public final class TunableSystem {
   }
 
   /**
+   * Its SPARK's own speed reading, in the units its kV is volts for (RPM, unless the code set a conversion factor):
+   * the laptop measures how they compare with the code's before it offers a kV. NaN when the guard watches no such SPARK.
+   */
+  double sparkSpeed() {
+    SparkChannel ch = SparkChannel.of(spark);
+    return ch == null ? Double.NaN : ch.feedbackVelocity();
+  }
+
+  /**
    * What its SPARK is following now, in the SPARK's own units: the setpoint the code last gave it, or the
    * moving one of MAXMotion's own profile. A mechanism whose code moves its goal along a profile of its own
    * is behind a test's goal however well it is tuned; this says what it was really asked (decision 527).

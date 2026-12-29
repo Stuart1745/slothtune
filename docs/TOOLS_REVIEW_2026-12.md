@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 641)
+## Through the night (2026-12-26 to 29, decisions 475 to 646)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1549,6 +1549,27 @@ Looked at and left alone, so nobody chases them again:
   runs with a kI or kD the tune isn't using no longer count as tried. Not yet run on a robot. Recommendation: keep.
 - **641. A tune on the practice pods says there is nothing to save.** It ended with "Save gains writes them to the robot's files", which
   is refused for practice gains. Recommendation: keep.
+- **642. A mechanism's kV is worked out in its SPARK's units.** The round-by-round tuner offers a kV measured from the run, or from the
+  physics. Both are volts for each of the code's units a second; a SPARK's kV is volts for each of its own speed units. Code that reads
+  rad/s beside a SPARK that reads RPM would have been given a kV 9.5 times too large, enough to send a wheel to full speed. The step
+  test now records the SPARK's own speed, and the kV is converted by what the two readings say. When the run doesn't say (the library
+  on the robot is older), no kV is set and it says why. Our own mechanisms read the same units on both sides, so none was hit. A 2027
+  SPARK has no conversion factors, so there the units will usually differ. Needs a deploy. Recommendation: keep.
+- **643. Settled means it stayed settled.** A move counted as settled when its last reading alone was inside the band, so a wheel whose
+  volts swung end to end was told "Meets every goal" with a score of 62. It now has to stay inside for the last 0.2 s. Some moves that
+  used to pass will say they never settled. Recommendation: keep.
+- **644. A better measurement corrects the first one.** The first run of a weak mechanism barely moves it, so the kV and kG read off it
+  are rough (11.4 where the truth was 9.0). Later runs measured 9.06 and the tuner raised kP instead. A run that fits its volts and
+  speeds well now corrects a kV that is 10% off or a lift's kG that is 5% off, before kP. A round spent adding a kG or kV no
+  longer counts as one that failed. Recommendation: keep.
+- **645. A wheel that hunts gets half the kP, before anything else.** Its average speed and its volts were read as a miss and a kV, and
+  kP went up. A lift lagging by more than 30% of its move now gets twice the kP a round, not one and a half times.
+  Measured for 642 to 645 on the practice mechanisms, from 16 starting gains far too weak to far too strong: 10 ended on "Meets every
+  goal" before, one of them wrongly; 15 do now, all scoring 85 or more. The last starts 200 times too weak and is handed to a person.
+  Not yet run on a robot. Recommendation: keep.
+- **646. A wheel coasting to a stop isn't a move.** A wheel's step test ends by telling it to stop. In the simulator the wheel was
+  still turning a second later, which was read as a move that never settled, and the tuner took kP down every round for it. A wheel's
+  goal of zero is no longer judged. Found by rehearsing 642 to 645 on the simulator. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -169,6 +169,9 @@ final class SystemStepProcedure implements Procedure {
     if (sys.spark != null && sys.kind.positional) {
       ctx.sampler.channel("told", sys::told);  // decision 527: what its own code asked of the SPARK
     }
+    if (sys.spark != null) {
+      ctx.sampler.channel("svel", sys::sparkSpeed);  // decision 642: its SPARK's kV is in the SPARK's own speed units
+    }
     int i = 0;
     for (MotorGuard.Motor m : watch.motors) {
       ctx.sampler.channel("amps" + i, m::amps).channel("volts" + i, m::appliedVolts);

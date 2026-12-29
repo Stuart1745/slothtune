@@ -37,6 +37,9 @@ class SystemControlTest {
       s.spark = spark;
       s.control(ControlType.kPosition);
       assertTrue(Double.isFinite(s.told()), "a number the tool can check against the goals");
+      assertTrue(Double.isNaN(s.sparkSpeed()), "the guard watches no such SPARK");
+      new SparkChannel(spark, true);
+      assertTrue(Double.isFinite(s.sparkSpeed()), "its speed, in the units its kV is volts for");
       s.control(ControlType.kMAXMotionPositionControl);
       assertTrue(Double.isFinite(s.told()));
     }

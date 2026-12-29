@@ -356,6 +356,8 @@ RING_OS = 5.0                # still ringing at the next move with this much ove
 ERROR_OK = {True: 2.0, False: 3.0}   # settled within, percent (positional, velocity)
 LAG_OK = 10.0                # following the moving goal within this percent of the move
 SLOWER, FASTER = 0.7, 1.5    # kP steps; never more than doubled or halved in one round
+MUCH_SLOWER, MUCH_FASTER, FAR_LAG = 0.5, 2.0, 30.0   # when it hunts, or lags three times what is allowed
+HUNT_PCT = 6.0               # a wheel's speed going up and down by this much of it, never settled: it hunts
 
 
 def _gain(gains, name, k):
@@ -412,12 +414,35 @@ def run_feedforward(ch, kind, units=""):
     return {"kS": kS, "kV": kV, "kA": max(0.0, kA), "kG": kG, "r2": r2}
 
 
+REFIT_R2 = 0.98             # a run that fits its volts and speeds this well measures kG and kV again
+REFIT_KV, REFIT_KG = 0.10, 0.05   # and says so when a gain is off by this much of itself (kG by 0.03 V at least)
+
+
+def spark_speed(ch, facts=None):
+    """How many of its SPARK's speed units are one of the mechanism's units a second (9.55 for rad/s against RPM):
+    a SPARK's kV is volts for each of ITS units, and a run's fit is in the code's. 1 when the gains aren't a
+    SPARK's; None when they are and the run doesn't say (an older library, or nothing moved)."""
+    vel, svel = ch.get("vel") or [], ch.get("svel") or []
+    pairs = [(v, s) for v, s in zip(vel, svel) if v is not None and s is not None and math.isfinite(v) and math.isfinite(s)]
+    if not pairs:
+        return None if svel or (facts or {}).get("control") else 1.0
+    top = max(abs(v) for v, _ in pairs)
+    pairs = [(v, s) for v, s in pairs if top and abs(v) > 0.1 * top]
+    if len(pairs) < 20:
+        return None
+    r = sum(v * s for v, s in pairs) / sum(v * v for v, _ in pairs)
+    return None if r <= 0 else 1.0 if abs(r - 1) < 0.02 else r
+
+
+UNITS_WHY = ("A SPARK's kV is volts for each of its own speed units, and this run doesn't say how those compare with the "
+             "code's: a wrong one can send it to full speed. Put this version's library on the robot, then run it again.")
+
 OWN_FF_WHY = ("Its code gives the SPARK volts of its own, so the same volts from the SPARK's gain would act twice. "
               "Change the number in its code instead.")
 
 
 def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=None, own_ff=False, limit=None,
-                 plain=False, speed=False):
+                 plain=False, speed=False, per_v=1.0):
     """Every change worth trying for a mechanism after its step test, the likeliest first: each
     ``{"title", "why", "action"}`` with a ``gains`` action (its own ``Name/k`` gains only) or a
     ``person`` one (a gain it doesn't have, a kP of 0); ``save`` alone when it meets every goal.
@@ -429,7 +454,8 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     Without physics entered, kG and kV come from this run's own volts and speeds. ``own_ff`` (decision 523):
     its code adds its own feedforward, so kG and kV are named for a person to change there, never set here.
     ``plain`` (decision 529): plain Position mode, where REV applies no kV, so its speed's volts belong in the code;
-    ``speed``: the code sends some already. ``limit`` (decision 528): the title and why of a limit it hit; its lag is then no reason for more kP."""
+    ``speed``: the code sends some already. ``per_v`` (decision 642): :func:`spark_speed`. A run that measures kV or
+    kG well says so when the one set is wrong (decision 644). ``limit`` (decision 528): the title and why of a limit it hit; its lag is then no reason for more kP."""
     if not moves:
         return []
     worst_os = max(mv["overshoot_pct"] for mv in moves)
@@ -438,6 +464,10 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     unsettled = [mv for mv in moves if mv["settle_s"] is None]
     kP, kV, kG = (_gain(gains, name, x) for x in ("kP", "kV", "kG"))
     has = lambda x: f"{name}/{x}" in gains   # noqa: E731
+    # A wheel that hunts swings its volts end to end: nothing it did measures its kV, and its average speed isn't a miss.
+    swing = max(mv.get("swing_pct") or 0.0 for mv in moves)
+    hunts = not positional and bool(unsettled) and swing > HUNT_PCT
+    fit = None if hunts else fit
     phys_kv = ff["kV"] / k if ff and ff.get("kV") and k else None
     phys_kg = ff.get("kG") if ff else None
     src_kv = src_kg = "from the physics"
@@ -450,7 +480,7 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
     def change(key, value, title, why):
         out.append({"title": title, "why": why, "action": {"type": "gains", "values": {f"{name}/{key}": round(value, 8)}}})
 
-    def feed(key, value, title, why):
+    def feed(key, value, src, why):
         if key == "kV" and plain and not speed:
             out.append({"title": f"Send the volts for its speed with its setpoint: kV about {value:.4g} {src_kv}",
                         "why": f"{why} REV applies no kV in plain Position mode, so the code has to send them.",
@@ -458,12 +488,30 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
         elif own_ff or (key == "kV" and plain):
             # Decision 525: "in_code": a check for a person, which the tuner goes past to the kP it can change.
             # Whether the code's own number is right isn't known here, so it says check, not add.
-            src = src_kg if key == "kG" else src_kv
             out.append({"title": f"Check {key} in its code: about {value:.3g} V {src}" if key == "kG" else
                         f"Check {key} in its code: about {value:.4g} {src}", "why": f"{why} {OWN_FF_WHY}",
                         "action": {"type": "person"}, "in_code": True})
+        elif key == "kV" and per_v is None:
+            out.append({"title": "Its kV isn't set: its SPARK's speed unit isn't known", "why": UNITS_WHY,
+                        "action": {"type": "person"}, "in_code": True})
+        elif key == "kV":
+            change(key, value / per_v, f"Add kV {value / per_v:.4g} ({src})", why)
         else:
-            change(key, value, title, why)
+            change(key, value, f"Add kG {value:.3g} V ({src})", why)
+
+    def refit():
+        """Decision 644: the first run barely moves it, so what it measures is rough. A later one that fits well
+        and says otherwise is believed, before kP is asked to make up for it."""
+        if not (fit and (fit.get("r2") or 0) >= REFIT_R2 and per_v and not own_ff):
+            return
+        kg, kv = fit.get("kG"), fit["kV"] / per_v
+        if kV and kV > 0 and not plain and abs(kv / kV - 1) >= REFIT_KV:
+            kv = kV * min(2.0, max(0.5, kv / kV))
+            change("kV", kv, f"This run measures kV better: {kV:.4g} to {kv:.4g}",
+                   "It moved well enough to measure the volts for its speed, and the kV it has is off.")
+        if kind == "ELEVATOR" and kG and kg and kg > 0.02 and abs(kg - kG) >= max(0.03, REFIT_KG * abs(kG)):
+            change("kG", kg, f"This run measures kG better: {kG:.3g} to {kg:.3g} V",
+                   "It moved well enough to measure the volts that hold it up, and the kG it has is off.")
 
     def kp(factor, title, why):
         if not has("kP"):
@@ -476,8 +524,10 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
 
     if positional:
         if worst_err > ERROR_OK[True] and kind in ("ELEVATOR", "PIVOT") and has("kG") and not kG and phys_kg and phys_kg > 0.02:
-            feed("kG", phys_kg, f"Add kG {phys_kg:.3g} V ({src_kg})",
+            feed("kG", phys_kg, src_kg,
                    "Gravity pulls it short of every goal: kG holds it up so kP only has to move it.")
+        if worst_err > ERROR_OK[True] or worst_lag > LAG_OK or worst_os > OVERSHOOT_OK or unsettled:
+            refit()
         if worst_os > OVERSHOOT_OK:
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes the goal and comes back: less kP.")
         elif unsettled and worst_os > RING_OS:
@@ -486,18 +536,23 @@ def tune_options(name, positional, moves, gains, ff=None, k=None, kind="", fit=N
             out.append({"title": limit[0], "why": limit[1], "action": {"type": "person"}})
         elif worst_lag > LAG_OK:
             if has("kV") and not kV and phys_kv:
-                feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})",
+                feed("kV", phys_kv, src_kv,
                      "It falls behind the moving goal: kV gives the volts for the speed, so kP only corrects.")
             if worst_os <= OVERSHOOT_OK:
-                kp(FASTER, f"Lags {worst_lag:.0f}% behind the moving goal", "It can't keep up with the goal as it moves: more kP.")
+                kp(MUCH_FASTER if worst_lag > FAR_LAG else FASTER, f"Lags {worst_lag:.0f}% behind the moving goal", "It can't keep up with the goal as it moves: more kP.")
         elif (worst_err > ERROR_OK[True] or unsettled) and worst_os <= RING_OS:
             kp(FASTER, f"Settles {worst_err:.1f}% off its goals", "It stops short: more kP pulls it the rest of the way.")
     else:
         if has("kV") and not kV and phys_kv and not (own_ff and worst_err <= ERROR_OK[False] and not unsettled):
-            feed("kV", phys_kv, f"Add kV {phys_kv:.4g} ({src_kv})", "kV gives the volts for each speed, so kP only corrects what is left.")
-        if worst_os > OVERSHOOT_OK:
+            feed("kV", phys_kv, src_kv, "kV gives the volts for each speed, so kP only corrects what is left.")
+        if hunts:
+            kp(MUCH_SLOWER, f"Its speed hunts, {swing:.0f}% up and down", "It swings past its speed and back without settling: "
+               "kP is far too strong.")
+        elif worst_os > OVERSHOOT_OK:
             kp(SLOWER, f"Overshoots {worst_os:.0f}%", "It passes its speed and comes back: less kP.")
-        if worst_err > ERROR_OK[False]:
+        if hunts:
+            pass   # nothing else it did this run says anything about its gains
+        elif worst_err > ERROR_OK[False]:
             ratios = sorted(mv["goal"] / mv["final"] for mv in moves if mv.get("final") and mv["goal"] and mv["goal"] * mv["final"] > 0)
             if kV and ratios:
                 r = min(2.0, max(0.5, ratios[len(ratios) // 2]))
@@ -561,6 +616,18 @@ def _buzz(hold, hv, amps, i0, i1, band):
     return bv, (p90(ia) if len(ia) >= 10 else None)
 
 
+SETTLED_S = 0.2     # settled means it stayed inside its band this long (or a fifth of a short hold)
+
+
+def settle_time(ts, hold, g, band):
+    """Seconds until it was inside ``band`` of ``g`` for good, or None. Decision 643: the last reading alone inside
+    the band isn't settled: a wheel swinging past its speed ten times a second is inside it now and then."""
+    out = next((j for j in range(len(hold) - 1, -1, -1) if abs(hold[j] - g) > band), -1)
+    if out + 1 >= len(hold) or (out >= 0 and ts[-1] - ts[out + 1] < min(SETTLED_S, 0.2 * (ts[-1] - ts[0]))):
+        return None
+    return ts[out + 1] - ts[0]
+
+
 def step_report(doc, all_settings=None, gains=None):
     """A system_step run: per move, how closely it followed the moving goal, how far it overshot,
     how long it took to settle and what it settled at, and the volts it held with against what the
@@ -598,6 +665,9 @@ def step_report(doc, all_settings=None, gains=None):
         # A tiny step makes every percentage of it huge: judged only against the moves that matter.
         if not step or step != step or (biggest and abs(step) < 0.05 * biggest):
             continue
+        # Decision 646: a wheel told to stop coasts down. That is no move its gains are judged on.
+        if not positional and not g:
+            continue
         # The goal reaches its target when sp does; after that, the hold.
         near = 0.002 * abs(step) if fit else 1e-9
         arrive = next((i for i in range(i0, i1) if i < len(sp) and abs(sp[i] - g) <= near), i1 - 1)
@@ -610,7 +680,8 @@ def step_report(doc, all_settings=None, gains=None):
         top = topped_out(t, meas, sp, i0, min(i1, len(meas), len(sp)), 12.0 * kp_now / fit[0]) if fit and kp_now else None
         if top:
             tops.append(top)
-        hold = [meas[i] for i in range(arrive, i1) if i < len(meas) and meas[i] == meas[i]]
+        held_at = [i for i in range(arrive, i1) if i < len(meas) and meas[i] == meas[i]]
+        hold = [meas[i] for i in held_at]
         if not hold:
             continue
         tail = hold[-max(1, len(hold) // 4):]
@@ -620,14 +691,14 @@ def step_report(doc, all_settings=None, gains=None):
         overshoot = max(0.0, past) / abs(step) * 100
         err = (final - g) / abs(step) * 100 if positional else (final - g) / abs(g) * 100 if g else 0.0
         band = 0.02 * abs(step) if positional else 0.03 * abs(g or step)
-        settle = next((t[arrive + j] - t[arrive] for j in range(len(hold))
-                       if all(abs(x - g) <= band for x in hold[j:])), None)
+        settle = settle_time([t[i] for i in held_at], hold, g, band)
         hv = [sum(v[i] for v in volts if i < len(v)) / max(1, len(volts)) for i in range(arrive, i1)]
         hv = [x for x in hv if x == x]
         buzz_v, buzz_a = _buzz(hold, hv, amps, arrive, i1, band)
         moves.append({"goal": g, "step": step, "track_error": track, "track_pct": track / abs(step) * 100,
                       "overshoot_pct": overshoot, "error_pct": err, "final": final,
-                      "settle_s": settle, "hold_volts": sum(hv[-len(tail):]) / len(tail) if hv else None,
+                      "settle_s": settle, "swing_pct": 0.0 if positional or not g else (max(tail) - min(tail)) / abs(g) * 100,
+                      "hold_volts": sum(hv[-len(tail):]) / len(tail) if hv else None,
                       "buzz_v": buzz_v, "buzz_a": buzz_a})
     if not moves:
         return {"test": "system_step", "env": doc.get("env", ""), "summary": "Nothing to judge: no move was recorded.",
@@ -643,6 +714,7 @@ def step_report(doc, all_settings=None, gains=None):
     facts = (doc.get("mechanism") or {}).get("registered") or {}
     own_ff, speed, plain = bool(facts.get("own_ff")), bool(facts.get("speed")), facts.get("control") == "Position"
     run_ff = run_feedforward(ch, kind, units)
+    per_v = spark_speed(ch, facts)
     actions = []
     limit = None
     if tops and max(mv["track_pct"] for mv in moves) > LAG_OK:
@@ -677,9 +749,9 @@ def step_report(doc, all_settings=None, gains=None):
                         "(the SPARK's own feedforward), so kP only has to correct what is left.")
                 if own_ff:
                     why += " " + OWN_FF_WHY
-                else:
-                    actions.append({"type": "system_gains", "values": {f"{name}/kV": round(kv, 8)},
-                                    "label": f"Try kV {kv:.4g} (from the physics)"})
+                elif per_v:
+                    actions.append({"type": "system_gains", "values": {f"{name}/kV": round(kv / per_v, 8)},
+                                    "label": f"Try kV {kv / per_v:.4g} (from the physics)"})
             else:
                 why += ("more kP pulls it the rest of the way; a mechanism that sags under gravity wants "
                         "kG (or kCos for an arm) so kP isn't holding it up.")
@@ -718,7 +790,7 @@ def step_report(doc, all_settings=None, gains=None):
                f"Simulator, practice only (it never counts for the real robot). {judged}" if modeled else
                UNMODELED)
     judged_ok = modeled or not sim
-    options = tune_options(name, positional, moves, gains, ff, k, kind, run_ff, own_ff, limit, plain, speed) if judged_ok else []
+    options = tune_options(name, positional, moves, gains, ff, k, kind, run_ff, own_ff, limit, plain, speed, per_v) if judged_ok else []
     nxt = options[0] if options else None
     return {"test": "system_step", "env": doc.get("env", ""), "summary": summary, "findings": F, "targets": [],
             "score": score, "cost": step_cost(moves, positional) if judged_ok else None, "next": nxt, "options": options,

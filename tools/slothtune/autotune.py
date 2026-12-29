@@ -2530,8 +2530,8 @@ class SystemTune(_Loop):
                 entry["advice"] = f"Much worse: back to round {self.best['round']}'s gains, and {self.last[0].split('/')[-1]} that way is off the list."
             elif self.best is None or cost < self.best["cost"]:
                 self.best, self.stalls = entry, 0
-            else:
-                self.stalls += 1
+            elif not (self.last and self.last[1] == "set"):
+                self.stalls += 1   # a kG or kV it had none of is a step on the way (see WORSE), not a round wasted
             if not worse and options and options[0]["action"]["type"] == "save":
                 entry["advice"] = options[0]["title"]
                 self._finish("done", "Meets every goal.")
@@ -3030,7 +3030,7 @@ class PracticeSystemRunner:
         positional = self.kind == "ELEVATOR"
         vcomp = g("vComp") or 12.0
         x, v = (a["a"] if positional else 0.0), 0.0
-        rows = {k: [] for k in ("t", "pos", "vel", "sp", "goal", "volts0")}
+        rows = {k: [] for k in ("t", "pos", "vel", "sp", "goal", "volts0", "svel")}
         start = x if positional else 0.0
         targets = [a["b"] if i % 2 == 0 else a["a"] for i in range(int(a["moves"]))]
         t, e_prev, integ = 0.0, None, 0.0
@@ -3080,13 +3080,15 @@ class PracticeSystemRunner:
                 speeds.append(v)
                 if i % 10 == 0:
                     for key, val in (("t", round(t, 4)), ("pos", x if positional else v), ("vel", v),
-                                     ("sp", p_sp), ("goal", target), ("volts0", u)):
+                                     ("sp", p_sp), ("goal", target), ("volts0", u),
+                                     ("svel", self._filtered(speeds[-int(round(self.FILTER_S / h)):])[-1])):
                         rows[key].append(val)
                 t += h
             start = target
         units = "meters" if positional else "rad/s"
         return {"test": "system_step", "outcome": "DONE", "env": "PRACTICE", "practice": True, "channels": rows,
-                "notes": [f"system: {name} ({self.kind}, {units})"], "meta": {"min": 0.0, "max": 1.0} if positional else {}}
+                "notes": [f"system: {name} ({self.kind}, {units})"], "meta": {"min": 0.0, "max": 1.0} if positional else {},
+                "mechanism": {"registered": {"control": self.control}}}
 
     def run(self, test):
         self.runs += 1
