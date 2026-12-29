@@ -674,8 +674,16 @@ class AutoTune(_Loop):
                 # pod's best gains, as at any other stop.
                 self._checked = self.round
                 done = sum(p.status == "done" for p in self.pods)
+                # Decision 653: the person asked whether to go on is told when nothing has got closer since
+                # they were last asked ("closer" as decision 414 counts it: lower by more than a round's noise).
+                tuning = [p for p in self.pods if p.status == "tuning"]
+                flat = [self.round - p.low_round - 1 for p in tuning
+                        if p.low is not None and p.low_round < self.round - self.check_every]
+                stuck = "" if not tuning or len(flat) < len(tuning) else (
+                    f" {'It hasn' + chr(39) + 't' if len(tuning) == 1 else 'None still tuning has'} got closer in the last "
+                    f"{min(flat)} rounds: more rounds are unlikely to help.")
                 self.state, self.message = "paused", (
-                    f"{self.round} rounds done: {self._met_words(done)}. Continue for "
+                    f"{self.round} rounds done: {self._met_words(done)}.{stuck} Continue for "
                     f"{self.check_every} more rounds, or Stop: every pod goes back to its best gains."
                     + (f" Check and finish runs the best gains against the starting ones, {CHECK_ROUNDS} rounds, "
                        "then ends." if self.method == "smart" else ""))

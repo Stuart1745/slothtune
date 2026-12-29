@@ -316,6 +316,39 @@ class PersonTest(unittest.TestCase):
         self.assertIn("impact", res["message"])
         self.assertEqual(s.calls, 2)
 
+    def test_the_question_says_when_nothing_has_got_closer(self):
+        # Decision 653: the low came in round 1 and never again; the second question says so, the first can't yet.
+        class Flat(A.AutoTune):
+            def _judge(self, p, doc, gains):
+                entry = {"round": self.round + 1, "gains": {f"Pod/{p.name}/Steer/kP": 0.01 + self.round * 1e-4},
+                         "score": 50, "cost": 5.0, "advice": "more", "run": None}
+                p.rounds.append(entry)
+                p.best = entry
+                if p.low is None:
+                    p.low, p.low_round = 5.0, self.round
+                return {f"Pod/{p.name}/Steer/kP": 0.01 + (self.round + 1) * 1e-4}
+
+        def until_paused(t):
+            for _ in range(500):
+                if t.state == "paused":
+                    return
+                threading.Event().wait(0.02)
+            self.fail(f"never paused: {t.state} {t.message}")
+
+        t = Flat(Scripted([]), "steer")
+        t.start()
+        until_paused(t)
+        self.assertIn("5 rounds done: 0 of 4 pods meet every goal. Continue for", t.message)
+        t.resume()
+        until_paused(t)
+        self.assertIn("10 rounds done: 0 of 4 pods meet every goal. None still tuning has got closer in the last 9 rounds: "
+                      "more rounds are unlikely to help. Continue for", t.message)
+        t.pods[0].low_round = 12         # one pod finds a new low in the next five rounds: nothing is said
+        t.resume()
+        until_paused(t)
+        self.assertIn("15 rounds done: 0 of 4 pods meet every goal. Continue for", t.message)
+        t.stop("Stopped.")
+
     def test_asks_every_five_rounds_and_goes_on_only_when_told(self):
         # Decision 180 (Stuart 12-03): keep tuning until the goals are met, asking every 5 rounds.
         class Endless(A.AutoTune):
