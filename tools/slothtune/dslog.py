@@ -1859,6 +1859,9 @@ def summary(log, events=(), name="", tests=None):
     judged = [i for i in alone if log["enabled"][i]]
     driving = len(judged) * PERIOD >= JUDGED_MIN_S
     judged = judged if driving else alone or on
+    late = [t for t, text in events if text and _OVERRUN.match(text)]
+    own_events = [(t, text) for t, text in events if not any(a <= t <= b for a, b in ours)]      # decision 632
+    own_late = sum(1 for _, text in own_events if text and _OVERRUN.match(text))
     trip = [log["trip_ms"][i] for i in judged]
     loss = [log["loss"][i] for i in judged]
     brown, off = brownouts(log)
@@ -1891,8 +1894,8 @@ def summary(log, events=(), name="", tests=None):
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in judged], 0.95), 1) if on else None,
             "can_typical_pct": round(100 * _pct([log["can"][i] for i in judged], 0.5), 1) if on else None,
             "judged": "enabled" if driving else "all", "tests_out": len(ours),
-            "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
-            "overrun_steps": _overrun_steps(events), "radio_fw": _radio_fw(events),
+            "overruns": own_late, "overruns_in_tests": len(late) - own_late, "alone_s": round(len(alone) * PERIOD, 1),
+            "overrun_steps": _overrun_steps(own_events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
             "rio": _storage(events), "team": _team(events), "told": told,
             "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
@@ -2534,7 +2537,11 @@ def checks(s):
         n = s["overruns"]
         # Decision 488: a count means little without how long the code ran, and Sloth Tune's own library
         # may have said the time was its own.
-        rate = 60.0 * n / s["heard_s"] if (s.get("heard_s") or 0) >= OVERRUN_RATE_MIN_S else 0.0
+        ran = s.get("alone_s", s.get("heard_s")) or 0
+        rate = 60.0 * n / ran if ran >= OVERRUN_RATE_MIN_S else 0.0
+        tests = s.get("overruns_in_tests") or 0         # decision 632: a test's own work is not the robot code's
+        aside = (f" {tests} more came during Sloth Tune's own tests and {'is' if tests == 1 else 'are'} not counted: that does not "
+                 "happen in a match.") if tests else ""
         per = f" ({rate:.0f} a minute)" if rate >= 10 else f" ({rate:.1f} a minute)" if rate >= 0.1 else ""
         lib = (s.get("told") or {}).get("library_loop")
         ours = (f"Sloth Tune's own library said it took {lib['ms']:g} ms of each loop in this session (its own line "
@@ -2550,8 +2557,9 @@ def checks(s):
                           f"The robot code overran its 20 ms loop {n} time{'s' if n != 1 else ''}{per}" if n
                           else "The robot code kept its 20 ms loop",
                           "A loop that runs late sends the motors their commands late: the robot hesitates, then "
-                          f"catches up. {ours}{look}" if n
-                          else "No loop overrun messages in the Driver Station's log."))
+                          f"catches up. {ours}{look}{aside}" if n
+                          else ("No other loop overrun messages in the Driver Station's log." + aside if tests
+                                else "No loop overrun messages in the Driver Station's log.")))
     froze = [x for x in s.get("stalls") or [] if x["while_enabled"] and not x.get("test")]
     own = test_stall_words(s.get("stalls"))
     if froze:

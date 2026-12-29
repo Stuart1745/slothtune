@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 631)
+## Through the night (2026-12-26 to 27, decisions 475 to 632)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1496,6 +1496,10 @@ Looked at and left alone, so nobody chases them again:
   outside them. The time of every saved test is now left out of the link, the CPU and the bus, and the bus is called busy by what it typically
   was. Full only in bursts is a note that names an unsaved test as a likely reason. None of the 16 real sessions has a busy bus now; they
   typically ran 29 to 50% full. Three keep a slow link and one of those lost packets. Recommendation: keep.
+- **632. Nor are a test's late loops the robot code's.** Every kind of trouble in the real sessions was counted inside and outside the saved
+  tests. Freezes were already set apart (474) and link drops are no more common in a test, but 623 of 1068 loop overruns came during one, and
+  the network check put them all on the robot code. They are left out of the count, its rate and the slowest part, and said on their own. The
+  robot code still overran 445 times without them. Recommendation: keep.
 
 ## When the robots are back, in order
 
