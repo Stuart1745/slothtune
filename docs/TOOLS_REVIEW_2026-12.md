@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 654)
+## Through the night (2026-12-26 to 29, decisions 475 to 655)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1612,6 +1612,17 @@ they are seeing and walking them through testing and fixing the problem with del
   meets every goal in 3 rounds. Nothing changes where a wheel holds its speed: all 53 graded drive runs saved from
   the robots (all on blocks) read exactly as before, and a real buzz is still found. Not yet seen on a real floor:
   the robots' flat-out drive runs there start on robot day. Recommendation: keep.
+- **655. A smart tune ends once all it still misses is something its gains don't change.** Both robots carry a
+  0.25 s drive ramp. With it, the practice floor's drive tune met every goal but flat out's response delay (70 ms,
+  goal 50 ms), and spent all 12 rounds on it: on a robot, 36 runs down the floor with a person on the deadman. The
+  ramp sets that delay: every step asks for more volts than the ramp lets through that soon, so the output climbs
+  at the ramp's rate whatever the PID adds. The report now marks a response delay the ramp alone sets (only where
+  that is provable from the run's own voltages: flat out, not a gentle step). When that is all a round still
+  misses, the smart tune runs the same gains again to confirm, as it does for a round that meets every goal, then
+  ends after 3 rounds and says "All it still misses is something drive gains don't change: response delay (the
+  0.25 s ramp sets it ...). The run's report has the advice." It does not change the ramp itself: that stays a
+  person's press on the report (the step-by-step tune still makes that shared change, as it has since decision
+  180). Recommendation: keep.
 
 ## When the robots are back, in order
 

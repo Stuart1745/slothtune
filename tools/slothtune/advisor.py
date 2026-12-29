@@ -1087,6 +1087,25 @@ def drive_chatter(t, sp, v):
     return worst
 
 
+def ramp_bound(t, sp, volts, ramp, dead_t, bus=12.0):
+    """Decision 655: True when the ramp alone sets how soon a wheel answers every step of a run. Each step
+    ends on a voltage further from the last step's than the ramp lets through in the delay measured, so
+    until then the output climbs at the ramp's own rate whatever the PID asks for on top: no kP, kI or
+    kD shortens it. (Flat out it is; a gentle step asks for less than the ramp gives, so there it isn't.)"""
+    if not (ramp and ramp > 0 and A.finite(dead_t)) or not volts or len(volts) != len(sp):
+        return False
+    can = bus / ramp * dead_t
+    last, asked = 0.0, []
+    for a, b, _ in A.segments(t, sp)[1:]:
+        tail = [x for x in volts[a + int(0.6 * (b - a)):b] if A.finite(x)]
+        if not tail:
+            return False
+        now = A.mean(tail)
+        asked.append(abs(now - last))
+        last = now
+    return bool(asked) and min(asked) >= can
+
+
 def held_scatter(tt, tail):
     """A step's tail (its last 40%): ``(scatter, moving)``. ``moving`` says the wheel was still changing
     speed over it. ``scatter`` is its speed's spread: over the whole tail when it held a speed (as
@@ -1338,6 +1357,12 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
                 "info", f"{U.duration(dead_t)} of delay remains",
                 "With the ramp and the sensor window already short, what is left is the 20 ms robot "
                 "loop and CAN. That is normal; tune the gains around it.", code="drive.delay"))
+        if ramp > 0.05 and mods and all(ramp_bound(t, sp, ch.get(f"m{i}.volts"), ramp, dead_t, vbus) for i in mods):
+            # Decision 655: the auto-tuner reads this, and stops spending rounds on a goal out of its reach.
+            for g in report["targets"]:
+                if g["name"] == "response delay" and not g["met"]:
+                    g["beyond"] = (f"the {ramp:.2f} s ramp sets it: every step asks for more volts than the ramp "
+                                   "lets through that soon")
     if jitter > DRIVE_TARGETS["jitter_mps"] and have and (kP > 0.15 or kD > 0):
         F.append(finding(
             "warn", f"Speed buzzes ±{U.speed(jitter)} while holding a constant command",

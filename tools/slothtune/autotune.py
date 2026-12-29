@@ -180,6 +180,7 @@ class Pod:
         # advice stops helping).
         self.mode = "advice"
         self.met = 0              # decision 249: rounds in a row that met every goal
+        self.beyond = 0           # decision 655: rounds in a row whose only misses no gain of this tune changes
         self.history = []         # decision 255: (searched gains, cost) of every round, for the Bayesian search
         self.seed = None          # decision 255: the model's suggestion (False: none to be had)
         self.within = []          # decision 392: each round's own spread, [(variance of its average, dof)]
@@ -763,6 +764,20 @@ class AutoTune(_Loop):
         return " Still missed at its best: " + "; ".join(
             f"{g[0]} {num(g[1], g[5] if len(g) > 5 else None)} (goal {num(g[2], g[5] if len(g) > 5 else None)})" for g in goals) + "."
 
+    @staticmethod
+    def _beyond(reps):
+        """Decision 655: ``[(goal, why)]`` when every goal a round's runs still miss is one the advisor lays
+        on something other than this tune's gains (the goal's ``beyond``); None when any miss is the gains'."""
+        out = {}
+        for r in reps:
+            if (r.get("score") or 0) >= 100 or (r.get("next") and r["next"]["action"]["type"] == "save") or r.get("limited"):
+                continue
+            missed = [t for t in r.get("targets") or [] if not t.get("met")]
+            if not missed or not all(t.get("beyond") for t in missed):
+                return None
+            out.update({t["name"]: t["beyond"] for t in missed})
+        return list(out.items()) or None
+
     def _load_prior(self, test):
         """Decision 405: this robot's earlier runs of ``test`` (same place, every setting the search doesn't
         move the same), scored as today's rounds are, into each pod's ``prior`` for the search to count as
@@ -1038,7 +1053,7 @@ class AutoTune(_Loop):
         # time, before the pod is done: one good round can be luck.
         if all((r.get("score") or 0) >= 100 or (r.get("next") and r["next"]["action"]["type"] == "save") or r.get("limited")
                for r in reps):
-            p.met += 1
+            p.met, p.beyond = p.met + 1, 0
             if cur:
                 p.met_gains = (cur, entry)
                 p.met_costs = (p.met_costs if p.met > 1 else []) + ([cost] if cost is not None else [])
@@ -1048,6 +1063,22 @@ class AutoTune(_Loop):
                 entry["advice"] = f"Every goal met: the same gains again to confirm ({p.met} of {CONFIRM_ROUNDS})"
             return None
         p.met = 0
+        # Decision 655 (found on the practice floor: a drive tune with the robots' 0.25 s ramp met every goal
+        # but flat out's response delay, which the ramp sets, and spent all 12 rounds on it): when all a
+        # round still misses is what the advisor lays on something this tune doesn't change, the same gains
+        # run again to confirm, as a round that meets every goal does, and then the pod ends and says so.
+        left = self._beyond(reps) if self.method == "smart" and cost is not None else None
+        if left:
+            p.beyond += 1
+            if p.beyond >= CONFIRM_ROUNDS:
+                p.status, p.reason = "stopped", (
+                    f"All it still misses is something {self.loop} gains don't change: "
+                    + "; ".join(f"{n} ({w})" for n, w in left) + ". The run's report has the advice.")
+            else:
+                entry["advice"] = ("All it still misses is beyond these gains: the same gains again to confirm "
+                                   f"({p.beyond} of {CONFIRM_ROUNDS})")
+            return None
+        p.beyond = 0
         if self.method == "smart":
             seed_docs = [docs[k] for k in normal["idx"]] + [d for k, d in enumerate(docs) if k not in normal["idx"]]
             return self._smart_next(p, gains, seed_docs, cur, entry)
@@ -1441,7 +1472,9 @@ class SharedTune(AutoTune):
         return "the gains every pod shares " + ("meet every goal" if done else "don't meet every goal")
 
     def _finished(self, done, kept):
-        return (f"Finished: {self._met_words(done)}.{'' if done else self._missed(self.pods[0])} "
+        p = self.pods[0]
+        return (f"Finished: {self._met_words(done)}.{'' if done else self._missed(p)}"
+                f"{' ' + p.reason if not done and p.beyond >= CONFIRM_ROUNDS else ''} "
                 + ("They are the ones it started on: nothing beat them by more than the noise. " if kept else "")
                 + "Every pod is on the best ones; " + self._saves())
 
