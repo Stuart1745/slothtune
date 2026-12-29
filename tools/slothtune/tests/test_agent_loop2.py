@@ -148,6 +148,11 @@ class StopCodeTest(unittest.TestCase):
                             "power connectors.", "MOTOR_LOST"),
                            ("The Shooter second controller isn't answering on the CAN bus, and this test measures what it moves.",
                             "MOTOR_LOST"),
+                           ("Arm's position reading stopped changing for 0.5 s while its motor turned 4 times: its sensor dropped out.",
+                            "SENSOR_FROZEN"),
+                           ("Shooter's speed reading stayed near zero while its motor turned 6 times: its encoder dropped out.",
+                            "SENSOR_FROZEN"),
+                           ("It can't read Shooter's speed (its sensor, or that sensor's CAN messages, dropped out).", "SENSOR_LOST"),
                            ("REFUSED: not applied while a test is running.", "GAINS_REFUSED")):
             self.assertEqual(C.stop_code(text), code, text)
 

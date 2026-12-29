@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 612)
+## Through the night (2026-12-26 to 27, decisions 475 to 614)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1405,6 +1405,15 @@ Looked at and left alone, so nobody chases them again:
   went quiet, the mechanism test went on with the other and its numbers described a shooter with one motor. A mechanism, hold-current or
   piece test now stops and names the controller, and doesn't start while one is missing. The motor test still runs, because finding a missing
   motor is its job. Needs a deploy; never tried on a real robot. Recommendation: keep.
+- **613. The piece test stops a pivot for everything the step test does.** It sweeps a pivot with a piece in it, and people reach in between
+  sweeps, yet it stopped only past the limits. With the position reading lost it swept on. It now also stops when the reading is lost or
+  frozen, when the pivot is too fast, and when it is jammed. A roller still may stall on a piece: that is what the test is for. Needs a
+  deploy. Recommendation: keep.
+- **614. A reading that was dead from the start is noticed.** The frozen-reading check compares two encoders once both have moved, so a
+  sensor already silent taught it nothing and the arm went on to its hard stop. Now a position that doesn't change by one digit for half a
+  second while its motor turns over 3 times stops the test. A flywheel that reads near zero while its motor turns over 5 times is stopped too;
+  before, its code pushed to full volts, or the model test called it jammed. The message names the sensor and the belt or chain. The simulator
+  can't show it, because it has no motor rotations. Needs a deploy. Recommendation: keep.
 
 ## When the robots are back, in order
 

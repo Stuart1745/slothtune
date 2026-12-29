@@ -371,6 +371,135 @@ class SystemProceduresTest {
     assertEquals(0, roller.testDuty, 1e-12, "its motor set to zero output directly");
   }
 
+  /** The piece test on a pivot, {@code each} called every loop: why it stopped, or null when it finished. */
+  private String runPieces(Pivot p, DoubleConsumer each) {
+    MotorGuard.Motor roller = new MotorGuard().register("Intake roller", new FakeMotorChannel(40), MotorKind.NEO_V1_1, false);
+    TunableSystem s = p.system();
+    s.setLimits(0, 18, "moved by hand");
+    TestContext c = ctx(s, new String[] {"sensor", "system", "vmax", "amax", "pieces"}, new double[] {0, 0, 8, 40, 1});
+    c.currentSensors = List.of(new CurrentSensor("Intake has piece", "Intake roller", roller, null));
+    c.motors = List.of(guarded, roller);
+    PieceSenseProcedure proc = new PieceSenseProcedure();
+    enabled = true;
+    assertNull(proc.validate(c));
+    proc.start(c);
+    for (double t = 0; t < 60; t += 0.01) {
+      stoppedAt = t;
+      String why = proc.abortReason(c);
+      if (why != null) {
+        return why;
+      }
+      if (proc.execute(c, t)) {
+        return null;
+      }
+      p.step(0.01);
+      motor.feedbackPos = 25 * p.pos;
+      each.accept(t + 0.01);
+    }
+    return "timed out";
+  }
+
+  @Test
+  void aPieceTestOnAPivotStopsAsTheClosedLoopTestDoes() {
+    // Decision 613: hands are near it, putting pieces in. It once swept on with no position to go by.
+    assertNull(runPieces(new Pivot(), t -> {}), "nothing wrong: it finishes");
+
+    Pivot lost = new Pivot();
+    String why = runPieces(lost, t -> {
+      if (t >= 3) {
+        lost.sensor = x -> Double.NaN;
+      }
+    });
+    assertNotNull(why);
+    assertTrue(why.contains("can't read Intake pivot's position"), why);
+    assertTrue(stoppedAt < 3.1, "at once: " + stoppedAt);
+
+    Pivot froze = new Pivot();
+    double[] at = {Double.NaN};
+    why = runPieces(froze, t -> {
+      if (Double.isNaN(at[0]) && froze.pos > 9) {
+        double held = froze.pos;
+        at[0] = t;
+        froze.sensor = x -> held;
+      }
+    });
+    assertNotNull(why);
+    assertTrue(why.contains("stopped changing"), why);
+    assertTrue(stoppedAt - at[0] < SystemIdProcedure.FROZEN_S + 0.1, "promptly: " + (stoppedAt - at[0]));
+
+    Pivot jam = new Pivot();
+    why = runPieces(jam, t -> {
+      if (jam.pos > 9) {
+        jam.jammed = true;
+        motor.demandA = 60;
+      }
+    });
+    assertNotNull(why);
+    assertTrue(why.contains("jammed"), why);
+    motor.demandA = 0;
+
+    Pivot fast = new Pivot();
+    why = runPieces(fast, t -> {
+      if (t >= 1) {
+        fast.vel = 13;
+      }
+    });
+    assertNotNull(why);
+    assertTrue(why.contains("faster than the test allows"), why);
+  }
+
+  @Test
+  void aReadingDeadFromTheStartStopsItBeforeItReachesItsStop() {
+    // Decision 614: it never moved, so nothing says how far a turn of the motor should take it.
+    Pivot p = new Pivot();
+    TunableSystem s = p.system();
+    s.setLimits(0, 18, "moved by hand");
+    p.sensor = x -> 5;  // the last value its CAN sensor sent
+    enabled = true;
+    String why = runStep(new SystemStepProcedure(), ctx(s, STEP_KEYS, STEP_ARGS), p, t -> motor.rotations = 25 * p.pos);
+    assertNotNull(why);
+    assertTrue(why.contains("position reading stopped changing") && why.contains("motor turned"), why);
+    assertTrue(stoppedAt < 1.0, "promptly: " + stoppedAt);
+    // Its motor taking up a gearbox's slack is no fault: here it turns once and stops.
+    Pivot slack = new Pivot();
+    motor.rotations = 0;
+    TunableSystem s2 = slack.system();
+    s2.setLimits(0, 18, "moved by hand");
+    assertNull(runStep(new SystemStepProcedure(), ctx(s2, STEP_KEYS, STEP_ARGS), slack,
+        t -> motor.rotations = Math.min(1, t)));
+  }
+
+  @Test
+  void aFlywheelThatReadsNoSpeedWhileItsMotorTurnsIsStopped() {
+    double[] reads = {0};
+    FakeMotorChannel shooter = new FakeMotorChannel(60);  // spinning free: too few amps for a jam
+    TunableSystem fly = new TunableSystem("Shooter", TunableSystem.Kind.FLYWHEEL).units("RPM").motors("Shooter")
+        .velocity(() -> reads[0]).goal(g -> {}).stop(() -> {});
+    TestContext c = ctx(fly, new String[] {"system", "vmax", "amax", "a", "b"}, new double[] {0, 3000, 2000, 2000, 3000});
+    c.motors = List.of(new MotorGuard().register("Shooter", shooter, MotorKind.VORTEX, false));
+    enabled = true;
+    SystemStepProcedure proc = new SystemStepProcedure();
+    proc.start(c);
+    String why = null;
+    double at = 0;
+    for (double t = 0; t < 4 && why == null; t += 0.01) {
+      shooter.rpm = Math.min(5000, 3000 * t);
+      shooter.advance(0.01);
+      proc.execute(c, t);
+      why = proc.abortReason(c);
+      at = t;
+    }
+    assertNotNull(why, "its loop would go on to full volts");
+    assertTrue(why.contains("speed reading stayed near zero") && why.contains("belt"), why);
+    assertTrue(at < 1.1, "promptly: " + at);
+    // No speed at all: stopped at once.
+    SystemStepProcedure blind = new SystemStepProcedure();
+    blind.start(c);
+    assertNull(blind.abortReason(c));
+    reads[0] = Double.NaN;
+    assertTrue(blind.abortReason(c).contains("can't read Shooter's speed"), blind.abortReason(c));
+  }
+
   @Test
   void eachMechanismTestNamesTheMotorsItMeasures() {
     MotorGuard.Motor m = guard.register("Intake roller", new FakeMotorChannel(40), MotorKind.NEO_V1_1, false);

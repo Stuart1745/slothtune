@@ -42,6 +42,8 @@ class SystemIdProcedureTest {
     int freezeAfter = Integer.MAX_VALUE;
     int steps;
     double frozen = Double.NaN;
+    /** Its motor's turns per unit it moves; 0: its motor's own rotations aren't known. */
+    double turnsPerUnit;
     final FakeMotorChannel motor = new FakeMotorChannel(40);
 
     Plant(TunableSystem.Kind kind, double kS, double kV, double kA, double kG) {
@@ -87,6 +89,7 @@ class SystemIdProcedureTest {
       highest = Math.max(highest, x);
       fastest = Math.max(fastest, Math.abs(v));
       motor.feedbackPos = x;
+      motor.rotations = x * turnsPerUnit;
       motor.feedbackVel = v;
     }
 
@@ -384,6 +387,33 @@ class SystemIdProcedureTest {
     assertNotNull(why, "it noticed");
     assertTrue(why.contains("stopped changing"), why);
     assertTrue(p.hitSpeed < 0.02 * 1.5, "stopped before it struck a stop: " + p.hitSpeed);
+  }
+
+  @Test
+  void aReadingDeadFromTheStartStopsItAndADeadSpeedIsNoJam() {
+    // Decision 614: the elevator's sensor was already silent, so its reading never moved at all.
+    Plant p = new Plant(TunableSystem.Kind.ELEVATOR, 0.1, 3.8, 0.067, 0.65);
+    p.stopLo = 0;
+    p.stopHi = 1.18;
+    p.x = 0.5;
+    p.freezeAfter = 1;
+    p.turnsPerUnit = 80;
+    TunableSystem s = system(p, "Elevator", "meters");
+    s.setLimits(0, 1.18, "slothtune.json");
+    List<MotorGuard.Motor> ms = List.of(guard.register("Elevator", p.motor, MotorKind.VORTEX, false));
+    String why = run(new SystemIdProcedure(), ctx(s, ms, new String[] {"system", "vmax"}, new double[] {0, 1.5}), p);
+    assertNotNull(why);
+    assertTrue(why.contains("position reading stopped changing") && why.contains("motor turned"), why);
+    assertEquals(0, p.hitSpeed, "stopped before it struck a stop");
+    // A flywheel whose encoder is silent: its motor turns, so it isn't jammed.
+    Plant fly = new Plant(TunableSystem.Kind.FLYWHEEL, 0.15, 0.002, 0.0006, 0);
+    fly.turnsPerUnit = 1 / 60.0;
+    TunableSystem f = new TunableSystem("Shooter", TunableSystem.Kind.FLYWHEEL).units("RPM").motors("Shooter")
+        .velocity(() -> 0).goal(g -> {}).stop(() -> {});
+    ms = List.of(guard.register("Shooter", fly.motor, MotorKind.VORTEX, false));
+    why = run(new SystemIdProcedure(), ctx(f, ms, new String[] {"system", "vmax"}, new double[] {0, 5000}), fly);
+    assertNotNull(why);
+    assertTrue(why.contains("speed reading stayed near zero"), why);
   }
 
   @Test

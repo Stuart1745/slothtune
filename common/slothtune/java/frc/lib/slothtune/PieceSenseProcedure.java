@@ -49,6 +49,8 @@ final class PieceSenseProcedure implements Procedure {
   private int leg;
   private double legStart;
   private double total;
+  /** A pivot or elevator's stops: hands are near it, putting pieces in (decision 613). Null for a roller. */
+  private SystemWatch watch;
 
   @Override
   public String name() {
@@ -144,6 +146,7 @@ final class PieceSenseProcedure implements Procedure {
       amax = SystemStepProcedure.cap(ctx.args.get("amax", 0, 0, 1e7), sys.maxAccel);
       min = sys.lowNow();
       max = sys.highNow();
+      watch = new SystemWatch(ctx, sys, min, max, vmax);
       double range = max - min;
       lo = min + SystemStepProcedure.MARGIN * range;
       hi = max - SystemStepProcedure.MARGIN * range;
@@ -167,6 +170,7 @@ final class PieceSenseProcedure implements Procedure {
       ctx.meta("min", sys.min);
       ctx.meta("max", sys.max);
     } else {
+      watch = null;  // a roller stalls on a piece: that is what the test is for
       total = settleS + pieces * (feedS + clearS);
     }
     ctx.sampler.channel("amps", () -> sensor.motor.amps())
@@ -192,7 +196,11 @@ final class PieceSenseProcedure implements Procedure {
 
   @Override
   public boolean execute(TestContext ctx, double t) {
-    return sys.kind.positional ? sweep(t) : roll(t);
+    if (watch == null) {
+      return roll(t);
+    }
+    watch.watch(t, sp);
+    return !watch.stopping() && sweep(t);
   }
 
   private boolean roll(double t) {
@@ -268,14 +276,7 @@ final class PieceSenseProcedure implements Procedure {
 
   @Override
   public String abortReason(TestContext ctx) {
-    if (sys.kind.positional) {
-      double p = sys.position.getAsDouble(), range = max - min;
-      if (Double.isFinite(p) && (p < min - SystemStepProcedure.OVERRUN * range || p > max + SystemStepProcedure.OVERRUN * range)) {
-        return String.format(Locale.ROOT, "%s went past its limits (%.3f %s): stopped.", sys.name, sys.shown(p),
-            sys.shownUnits());
-      }
-    }
-    return null;
+    return watch == null ? null : watch.reason();
   }
 
   @Override

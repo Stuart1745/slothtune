@@ -93,6 +93,12 @@ final class SystemIdProcedure implements Procedure {
   static final double INTO_STOP_V = 2.0;
   /** The code's position unchanged this long while its SPARK's encoder moves: the reading froze. */
   static final double FROZEN_S = 0.5;
+  /**
+   * Decision 614: motor turns in that time with the code's position not changing at all (more than
+   * the slack in any gearbox), and with a flywheel's speed near zero (600 RPM).
+   */
+  static final double FROZEN_TURNS = 3;
+  static final double NO_SPEED_TURNS = 5;
   private static final int NO_KEY = Integer.MIN_VALUE;
 
   /** What it is doing, recorded as a number in {@code stage}. */
@@ -159,6 +165,7 @@ final class SystemIdProcedure implements Procedure {
   private double turnU;
   private double turnV = Double.NaN;
   private double stallSince = Double.NaN;
+  private double stallTurns = Double.NaN;
   private double lastT = Double.NaN;
   /** The last few readings (position, or a flywheel's speed) and their times. */
   private final double[] histT = new double[16];
@@ -583,7 +590,9 @@ final class SystemIdProcedure implements Procedure {
 
   /** The frozen-reading check ({@link FrozenReading}) against the first motor it drives. */
   private void checkFrozen(double t, double p) {
-    String why = frozen.check(sys, max - min, t, p, driven.isEmpty() ? Double.NaN : driven.get(0).feedbackPosition());
+    MotorGuard.MotorChannel lead = driven.isEmpty() ? null : driven.get(0);
+    String why = frozen.check(sys, max - min, t, p, lead == null ? Double.NaN : lead.feedbackPosition(),
+        lead == null ? Double.NaN : lead.motorRotations());
     if (why != null) {
       cut = why;
     }
@@ -593,8 +602,9 @@ final class SystemIdProcedure implements Procedure {
    * The code's position hasn't changed at all for {@link #FROZEN_S} while its SPARK's own encoder
    * moved more than a percent of the travel (or three of the reading's own smallest steps, whichever
    * is more): its sensor, or that sensor's CAN messages, dropped out, and the run would push on blind.
-   * Their ratio is learned as it moves, so a reading in other units, or coarser, never trips it. Here
-   * and in the closed-loop test ({@link SystemStepProcedure}).
+   * Their ratio is learned as it moves, so a reading in other units, or coarser, never trips it. A
+   * reading dead from the start teaches no ratio: then its motor's own turns tell ({@link
+   * #FROZEN_TURNS}). Here and in the tests that move it by its code's goal ({@link SystemWatch}).
    */
   static final class FrozenReading {
     /**
@@ -608,8 +618,10 @@ final class SystemIdProcedure implements Procedure {
     private double lastP = Double.NaN;
     private double frozenSince = Double.NaN;
     private double sAtFreeze = Double.NaN;
+    private double turnsAtFreeze = Double.NaN;
 
     void reset() {
+      turnsAtFreeze = Double.NaN;
       pFirst = Double.NaN;
       sFirst = Double.NaN;
       sPerP = Double.NaN;
@@ -621,11 +633,20 @@ final class SystemIdProcedure implements Procedure {
 
     /**
      * One loop: {@code p} the code's position, {@code s} its SPARK's own (NaN when there is none to
-     * compare with), {@code range} its travel. The reason to stop, or null.
+     * compare with), {@code range} its travel, {@code turns} its motor's own rotations (NaN if
+     * unknown). The reason to stop, or null.
      */
-    String check(TunableSystem sys, double range, double t, double p, double s) {
+    String check(TunableSystem sys, double range, double t, double p, double s, double turns) {
+      if (Double.isNaN(lastP) || p != lastP || Double.isNaN(turnsAtFreeze)) {
+        turnsAtFreeze = turns;
+      }
       if (!Double.isFinite(s)) {
-        return null;  // no second reading to compare with
+        // No second reading to compare with: only the motor's turns, and when it last changed.
+        if (Double.isNaN(lastP) || p != lastP) {
+          frozenSince = t;
+        }
+        lastP = p;
+        return dead(sys, t, turns);
       }
       if (Double.isNaN(pFirst)) {
         pFirst = p;
@@ -650,8 +671,20 @@ final class SystemIdProcedure implements Procedure {
               + "encoder moved %.3f %s: its sensor, or that sensor's CAN messages, dropped out. Stopped.", sys.name,
               t - frozenSince, sys.shown(moved), sys.shownUnits());
         }
+        return null;
       }
-      return null;
+      return dead(sys, t, turns);
+    }
+
+    /** Decision 614: not a digit of change while its motor turned several times. */
+    private String dead(TunableSystem sys, double t, double turns) {
+      double turned = Math.abs(turns - turnsAtFreeze);
+      if (!(turned > FROZEN_TURNS) || t - frozenSince < FROZEN_S) {
+        return null;
+      }
+      return String.format(Locale.ROOT, "%s's position reading stopped changing for %.1f s while its motor turned "
+          + "%.0f times: its sensor dropped out, or the belt, chain or gears between them came apart. Stopped.",
+          sys.name, t - frozenSince, turned);
     }
   }
 
@@ -931,6 +964,12 @@ final class SystemIdProcedure implements Procedure {
     }
   }
 
+  /** Decision 614: a mechanism that reads no speed while its motor turns isn't jammed. */
+  static String noSpeed(TunableSystem sys, double turned) {
+    return String.format(Locale.ROOT, "%s's speed reading stayed near zero while its motor turned %.0f times: its "
+        + "encoder dropped out, or the belt, chain or gears between them came apart. Stopped.", sys.name, turned);
+  }
+
   /** Driven hard and not moving, or drawing past the stop current while slow: something holds it. */
   private void stall(double t, boolean moving, boolean pushing) {
     double amps = 0;
@@ -941,9 +980,14 @@ final class SystemIdProcedure implements Procedure {
       }
     }
     boolean stuck = !moving && (pushing || amps > stopAmps);
+    double turns = driven.isEmpty() ? Double.NaN : driven.get(0).motorRotations();
+    if (stuck && Double.isNaN(stallSince)) {
+      stallTurns = turns;
+    }
     stallSince = stuck ? (Double.isNaN(stallSince) ? t : stallSince) : Double.NaN;
     if (!Double.isNaN(stallSince) && t - stallSince >= STALL_S) {
-      cut = String.format(Locale.ROOT, "%s didn't move with %.1f V (%.0f A): jammed, or something holds it. Stopped.",
+      double turned = Math.abs(turns - stallTurns);
+      cut = turned > NO_SPEED_TURNS ? noSpeed(sys, turned) : String.format(Locale.ROOT, "%s didn't move with %.1f V (%.0f A): jammed, or something holds it. Stopped.",
           sys.name, cmd, amps);
     }
   }
@@ -952,6 +996,10 @@ final class SystemIdProcedure implements Procedure {
     double vth = 0.02 * vmax;
     boolean moving = Math.abs(v) > vth;
     double ts = t - stageStart;
+    if (!Double.isFinite(v)) {
+      cut = SystemWatch.noReading(sys, "speed");
+      return false;
+    }
     if (Math.abs(v) > SPEED_STOP * vmax) {
       cut = String.format(Locale.ROOT, "%s reached %.0f %s, above the test's top speed: stopped.", sys.name,
           sys.shown(Math.abs(v)), sys.shownUnits());

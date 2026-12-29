@@ -31,10 +31,6 @@ final class SystemStepProcedure implements Procedure {
   static final double OVERRUN = 0.03;
   /** Faster than this times the allowed speed, it stops. */
   static final double SPEED_STOP = 1.5;
-  /** Pushing hard: a motor over {@code stop_amps}, or over this fraction of its own current limit if less. */
-  static final double JAM_LIMIT_FRACTION = 0.85;
-  /** A pivot or elevator pushing hard that moves less than this of its range, its goal farther: jammed. */
-  static final double JAM_TRAVEL = 0.01;
 
   private TunableSystem sys;
   private final List<double[]> legs = new ArrayList<>();
@@ -53,15 +49,7 @@ final class SystemStepProcedure implements Procedure {
   private double legFrom;
   private boolean held;
   private DriveOwnership owner;
-  /** Its motors the motor guard watches; the first that leads is the SPARK the frozen check reads. */
-  private final List<MotorGuard.Motor> mine = new ArrayList<>();
-  private MotorGuard.MotorChannel spark;
-  private final SystemIdProcedure.FrozenReading frozen = new SystemIdProcedure.FrozenReading();
-  private double stopAmps;
-  /** When it began pushing hard without moving, and where it was then (a flywheel: its speed). */
-  private double jamSince = Double.NaN;
-  private double jamFrom = Double.NaN;
-  private String cut;
+  private SystemWatch watch;
 
   @Override
   public String name() {
@@ -142,10 +130,7 @@ final class SystemStepProcedure implements Procedure {
     vmax = cap(ctx.args.get("vmax", 0, 0, 1e6), sys.maxVelocity);
     amax = cap(ctx.args.get("amax", 0, 0, 1e7), sys.maxAccel);
     holdS = ctx.args.get("hold_s", 1.0, 0.2, 5);
-    stopAmps = ctx.args.get("stop_amps", 40, 10, 80);
-    cut = null;
-    jamSince = Double.NaN;
-    frozen.reset();
+    watch = new SystemWatch(ctx, sys, min, max, vmax);
     int moves = (int) Math.round(ctx.args.get("moves", 2, 1, 6));
     double a = ctx.args.get("a", 0, -1e9, 1e9);
     double b = ctx.args.get("b", 0, -1e9, 1e9);
@@ -185,18 +170,10 @@ final class SystemStepProcedure implements Procedure {
       ctx.sampler.channel("told", sys::told);  // decision 527: what its own code asked of the SPARK
     }
     int i = 0;
-    mine.clear();
-    spark = null;
-    for (MotorGuard.Motor m : ctx.motors) {
-      if (sys.motors.contains(m.name)) {
-        mine.add(m);
-        if (spark == null && !m.channel.follower()) {
-          spark = m.channel;
-        }
-        ctx.sampler.channel("amps" + i, m::amps).channel("volts" + i, m::appliedVolts);
-        ctx.note("motor " + i + ": " + m.name);
-        i++;
-      }
+    for (MotorGuard.Motor m : watch.motors) {
+      ctx.sampler.channel("amps" + i, m::amps).channel("volts" + i, m::appliedVolts);
+      ctx.note("motor " + i + ": " + m.name);
+      i++;
     }
     ctx.note("system: " + sys.name + " (" + sys.kind + ", " + sys.units + ")");
     ctx.meta("vmax", vmax);
@@ -258,8 +235,8 @@ final class SystemStepProcedure implements Procedure {
 
   @Override
   public boolean execute(TestContext ctx, double t) {
-    watch(t);
-    if (cut != null) {
+    watch.watch(t, sp);
+    if (watch.stopping()) {
       return false;  // stopping: the goal stays where it was until the test ends
     }
     if (!held) {
@@ -292,80 +269,17 @@ final class SystemStepProcedure implements Procedure {
     return false;
   }
 
-  /**
-   * The checks that need the time, each loop: a position reading frozen while its SPARK's own encoder
-   * moves (identification's {@link SystemIdProcedure.FrozenReading}), and a jam: a motor pushing hard
-   * for {@link SystemIdProcedure#STALL_S} while a pivot or elevator moves under {@link #JAM_TRAVEL} of
-   * its range with its goal farther than that, or a flywheel stays under 2% of the allowed speed.
-   */
-  private void watch(double t) {
-    if (cut != null) {
-      return;
-    }
-    double x;
-    boolean still;
-    boolean away;
-    if (sys.kind.positional) {
-      x = sys.position.getAsDouble();
-      if (!Double.isFinite(x)) {
-        return;  // abortReason stops it
-      }
-      double range = max - min;
-      cut = frozen.check(sys, range, t, x, spark == null ? Double.NaN : spark.feedbackPosition());
-      still = Double.isNaN(jamSince) || Math.abs(x - jamFrom) <= JAM_TRAVEL * range;
-      away = Math.abs(sp - x) > JAM_TRAVEL * range;
-    } else {
-      x = sys.velocity.getAsDouble();
-      still = Math.abs(x) < 0.02 * vmax;  // false for NaN: without a speed it can't tell
-      away = true;
-    }
-    double amps = 0;
-    boolean hard = false;
-    for (MotorGuard.Motor m : mine) {
-      double a = m.channel.amps();
-      if (Double.isFinite(a)) {
-        int limit = m.baseLimitA();
-        amps = Math.max(amps, a);
-        hard |= a > (limit > 0 ? Math.min(stopAmps, JAM_LIMIT_FRACTION * limit) : stopAmps);
-      }
-    }
-    if (!(hard && still && away)) {
-      jamSince = Double.NaN;
-    } else if (Double.isNaN(jamSince)) {
-      jamSince = t;
-      jamFrom = x;
-    } else if (cut == null && t - jamSince >= SystemIdProcedure.STALL_S) {
-      cut = String.format(Locale.ROOT, "%s didn't move with its motors at %.0f A: jammed, or something holds it. "
-          + "Stopped.", sys.name, amps);
-    }
-  }
-
   @Override
   public String abortReason(TestContext ctx) {
-    if (cut != null) {
-      return cut;
+    String why = watch.reason();
+    if (why != null || sys.kind.positional) {
+      return why;
     }
     double v = sys.velocity.getAsDouble();
-    if (sys.kind.positional) {
-      double p = sys.position.getAsDouble(), range = max - min;
-      if (!Double.isFinite(p)) {
-        return "It can't read " + sys.name + "'s position (its sensor, or that sensor's CAN messages, dropped out), "
-            + "so it can't keep it inside its limits: stopped.";
-      }
-      if (p < min - OVERRUN * range || p > max + OVERRUN * range) {
-        return String.format(Locale.ROOT, "%s went past its limits (%.3f, limits %.3f to %.3f %s): stopped.",
-            sys.name, sys.shown(p), sys.shown(min), sys.shown(max), sys.shownUnits());
-      }
-      if (Double.isFinite(v) && Math.abs(v) > SPEED_STOP * vmax) {
-        return String.format(Locale.ROOT, "%s moved at %.3f %s/s, faster than the test allows (%.3f): stopped.",
-            sys.name, sys.shown(Math.abs(v)), sys.shownUnits(), sys.shown(vmax));
-      }
-    } else {
-      double top = Math.max(Math.abs(legs.get(0)[0]), Math.abs(legs.get(1)[0]));
-      if (Double.isFinite(v) && Math.abs(v) > 1.25 * top + 0.05 * vmax) {
-        return String.format(Locale.ROOT, "%s reached %.0f %s, above the test's top speed: stopped.", sys.name,
-            sys.shown(Math.abs(v)), sys.shownUnits());
-      }
+    double top = Math.max(Math.abs(legs.get(0)[0]), Math.abs(legs.get(1)[0]));
+    if (Double.isFinite(v) && Math.abs(v) > 1.25 * top + 0.05 * vmax) {
+      return String.format(Locale.ROOT, "%s reached %.0f %s, above the test's top speed: stopped.", sys.name,
+          sys.shown(Math.abs(v)), sys.shownUnits());
     }
     return null;
   }

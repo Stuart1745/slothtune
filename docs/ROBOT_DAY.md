@@ -91,6 +91,8 @@ from saved runs, none of them on the floor.
 | ✓ | Do | What should come of it |
 |---|---|---|
 | ☐ | On blocks, start a steering test. Partway through, a second person unplugs one drive controller's CAN connector. Pick one that can be reached without a hand near a pod: they are turning. | The test stops within a second and names that controller (611). Plug it back in and check it is heard again before anything else. |
+| ☐ | The shooter's step test on the roboRIO 1 robot, nothing wrong. | It finishes. If it says the speed reading stayed near zero while the motor turned, and the wheel did spin, write down the message: the limit is wrong (614). |
+| ☐ | Unplug one of the shooter's controllers from CAN with the robot disabled, then ask for its step test. | It is refused and names that controller (612). Plug it back in. |
 | ☐ | Run the steering, drive and spin tests on blocks with nothing wrong. | None says a pod or the gyro stopped (603, 607, 608). If one does and everything answers, write down the number it gives: the limit is wrong. |
 | ☐ | The straight line on the floor. | It is scored. If it says the robot went under 70% of the distance and it didn't, the odometry is off (610). |
 | ☐ | The slip test, bumper against a wall. | Every wheel slips or reaches the ceiling, and it suggests a limit. If it says "Not tested", that wheel's power is the thing to check (606). |
