@@ -487,8 +487,7 @@ def measures(m):
     each motor's (its wiring's resistance, how much harder it works than its siblings, its peak heat)."""
     bq = m.get("bq") or {}
     can = bq.get("can") or {}
-    mins = (can.get("moving_min") or 0) + (can.get("still_min") or 0)
-    errs = (can.get("moving_errors") or 0) + (can.get("still_errors") or 0)
+    mins, errs = can.get("on_min") or 0, can.get("on_errors") or 0         # around the driving (decision 627)
     ac = m.get("acute") or []
     out = {"battery_min": m.get("battery_min"), "can_per_min": round(errs / mins, 2) if mins > 0.2 else None,
            "overruns": m.get("loop_overruns"), "hits": sum(1 for a in ac if a["kind"] == "hit"),

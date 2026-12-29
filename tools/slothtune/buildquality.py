@@ -244,7 +244,8 @@ def motor_events(series):
 
 
 def can_by_motion(series):
-    """CAN errors counted while the robot moved and while it sat still, and the minutes of each."""
+    """CAN errors counted while the robot moved and while it sat still, and the minutes of each; and those around
+    the driving (``on_*``, decision 627), which a long wait before the match doesn't thin out."""
     moving = _moving_at(series)
     errs = []
     for k in ("ReceiveErrorCount", "TransmitErrorCount"):
@@ -252,16 +253,19 @@ def can_by_motion(series):
     ts = sorted(t for k, seq in series.items() if k.startswith("/SystemStats/CANBus/") for t, _ in seq)
     if len(ts) < 2:
         return None
-    mv = st = 0.0
+    near = B.around_driving(series)
+    mv = st = on = 0.0
     for a, b in zip(ts, ts[1:]):
         if b - a < 1.0:
+            on += b - a if near(a) else 0.0
             if moving(a):
                 mv += b - a
             else:
                 st += b - a
     e_mv = sum(n for t, n in errs if moving(t))
     e_st = sum(n for t, n in errs) - e_mv
-    return {"moving_min": mv / 60, "still_min": st / 60, "moving_errors": e_mv, "still_errors": e_st}
+    return {"moving_min": mv / 60, "still_min": st / 60, "moving_errors": e_mv, "still_errors": e_st,
+            "on_min": on / 60, "on_errors": sum(n for t, n in errs if near(t))}
 
 
 def drag(series):

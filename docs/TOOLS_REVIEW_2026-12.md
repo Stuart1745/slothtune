@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 626)
+## Through the night (2026-12-26 to 27, decisions 475 to 627)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1471,6 +1471,12 @@ Looked at and left alone, so nobody chases them again:
   counted the wait too: a match with 4% of them long, after 20 minutes in the queue, came to 0.4% and nothing was said. The number followed
   from match to match had the opposite fault: the code's slow first loops, and a longer wait, made a match look worse than the one before.
   Both now count enabled loops only. A log that doesn't say when the robot was enabled still counts them all. Recommendation: keep.
+- **627. Waiting in the queue no longer makes a good battery look tired.** A battery's resistance is a line through its volts against the
+  robot's amps, less the readings far off that line. Twenty minutes at 3 A outnumbered the driving, so the line went through the rested
+  battery and the driving was what got left out: in a model, one that reads 18 mOhm from a short log read 23 after the wait, past the 20
+  where it stops being a match battery, and that went into its history. The fit now takes the readings from 5 s before the robot is enabled
+  to 5 s after. CAN errors a minute, followed from match to match, are counted over the same time. The model is mine; no real log with a
+  long wait was at hand. Recommendation: keep.
 
 ## When the robots are back, in order
 

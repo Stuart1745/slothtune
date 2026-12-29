@@ -1090,7 +1090,7 @@ def summarize(series, wiring_map=None):
                + (f"; battery low {min(batt):.1f} V" if batt else ""))
     ids = [v for _, v in series.get("/RealOutputs/SlothTune/Battery", []) if v]
     bat = battery.report({"battery": ids[-1] if ids else None}, pairs=battery.pairs_from_log(series),
-                         source="the PDH's voltage and total current over the whole log")
+                         source="the PDH's voltage and total current while enabled")
     findings.extend(bat["findings"])
     if not ids and series.get("/RealOutputs/SlothTune/Battery") is not None:
         findings.append({"level": "info", "title": "Nobody picked which battery was in",

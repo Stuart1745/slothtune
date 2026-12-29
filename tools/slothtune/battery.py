@@ -91,11 +91,34 @@ def pairs_from_run(doc):
     return out, "the roboRIO's voltage, with the current estimated from the drive motors"
 
 
+AROUND_S = 5.0          # seconds kept each side of the enabled time
+
+
+def around_driving(series):
+    """``f(t)``: whether a match log's moment is while the robot was enabled or within :data:`AROUND_S` of it; always
+    True in a log that never says it was (decision 627)."""
+    on, since = [], None
+    for t, v in series.get("/DriverStation/Enabled") or []:
+        if v and since is None:
+            since = t
+        elif not v and since is not None:
+            on.append((since - AROUND_S, t + AROUND_S))
+            since = None
+    if since is not None:
+        on.append((since - AROUND_S, float("inf")))
+    return (lambda t: any(a <= t <= b for a, b in on)) if on else (lambda t: True)
+
+
 def pairs_from_log(series):
-    """``[(amps, volts)]`` from an AdvantageKit match log: the PDH's total current and voltage."""
+    """``[(amps, volts)]`` from an AdvantageKit match log: the PDH's total current and voltage around the driving.
+
+    Decision 627: a robot waiting its turn draws a few amps for as long as it waits. With 20 minutes of that in
+    the fit, the line went through the rested battery instead of the working one, and an 18 mOhm battery came out
+    at 23: tired, from standing in the queue."""
     amps = series.get("/PowerDistribution/TotalCurrent") or []
     volts = dict(series.get("/PowerDistribution/Voltage") or [])
-    return [(a, volts[t]) for t, a in amps if t in volts and A.finite(a) and A.finite(volts[t]) and volts[t] > 1]
+    near = around_driving(series)
+    return [(a, volts[t]) for t, a in amps if t in volts and near(t) and A.finite(a) and A.finite(volts[t]) and volts[t] > 1]
 
 
 def fit(pairs):
