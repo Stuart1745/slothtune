@@ -4212,7 +4212,7 @@
     "<b>Control.</b> Three wires: power, ground and signal. The signal is a pulse sent about 50 times a second, and the <i>length</i> of the pulse is the message. This is <span class=\"term\" tabindex=\"0\" data-learn=\"motor_inverter\">pulse-width modulation</span> (PWM) used as a code, not as power. REV's Smart Robot Servo (SRS) reads 500 to 2,500 millionths of a second (µs).",
     "<b>Angle.</b> The SRS turns that range into 270°: 500 µs is 0°, 1,500 is the middle, 135°, and 2,500 is 270°. That is 2,000 µs ÷ 270° = 7.4 µs for each degree. For 90°: 90 × 7.4 is about 667, so 500 + 667 = 1,167 µs. A servo can't go around past its ends, and it knows its angle the moment it has power, with no homing.",
     "<b>Torque.</b> At 6 V the SRS stalls at 187.8 oz·in, which is 187.8 ÷ 16 = 11.7 in·lb. Push with an arm 3 in long and the most you get is 11.7 ÷ 3 = 3.9 lb; with a 1 in arm, 11.7 lb. That is the limit with nothing moving, drawing up to 2 A. Plan on much less: a servo held near its limit gets hot, like any <span class=\"term\" tabindex=\"0\" data-learn=\"stall\">stalled motor</span>. Its speed with no load is 60° in 0.13 s.",
-    "<b>In WPILib:</b> <code>new Servo(1)</code> for PWM port 1, then <code>servo.set(0.5)</code> for the middle, or <code>servo.setAngle(75)</code>. Careful: setAngle is written for a servo that turns 180°. On a 270° servo each degree you ask for moves about 1.35°. <code>set</code> takes 0 to 1, but WPILib's pulses only go from 600 to 2,400 µs, so an SRS stops about 13° short of each end. Measure where it really goes.",
+    "<b>In WPILib:</b> <code>new Servo(1)</code> for PWM port 1, then <code>servo.set(0.5)</code> for the middle, or <code>servo.setAngle(75)</code>. Careful: setAngle is written for a servo that turns 180°. On a 270° servo each degree you ask for moves about 1.35°. <code>set</code> takes 0 to 1, but WPILib's pulses only go from 600 to 2,400 µs, so an SRS stops about 13° short of each end. Measure where it really goes. That is 2026. WPILib 2027 has no Servo class, because SystemCore's ports can't give a servo the power it draws: see Moving to SystemCore in 2027.",
     "<b>What it can't tell you.</b> The angle sensor's reading stays inside the box. If a servo is jammed or unplugged, the robot code doesn't know. Add a switch if it matters. Some servos can also be set to spin all the way around; then the pulse sets the speed and direction, and there is no angle to hold.",
     "<b>A NEO can do the same job, bigger.</b> The <span class=\"term\" tabindex=\"0\" data-learn=\"motor_basics\">motor</span>, a gearbox, an encoder and the SPARK's position loop are the same four parts, bolted together by you. You choose the gearbox and tune the <span class=\"term\" tabindex=\"0\" data-learn=\"kP\">kP</span>, and the code can read the angle back. Use a servo for small, light jobs such as a latch, a hood or a camera mount."
    ],
@@ -4295,6 +4295,14 @@
     {
      "url": "https://docs.wpilib.org/en/stable/docs/software/hardware-apis/motors/servos.html",
      "label": "WPILib: controlling servos"
+    },
+    {
+     "url": "https://docs.wpilib.org/en/latest/docs/yearly-overview/removed-features.html",
+     "label": "WPILib 2027: removed features (no SPI on Systemcore)"
+    },
+    {
+     "url": "https://docs.revrobotics.com/rev-crossover-products/servo/servo-hub",
+     "label": "REV: Servo Hub"
     },
     {
      "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
@@ -17159,9 +17167,9 @@
     "<b>Several CAN buses.</b> Its spec (still an alpha) lists 5 CAN interfaces, CAN FD-capable, each with a built-in 120 Ω terminator. Each bus's CAN-H wire gets its own color, never green; CAN-L is always green. In code, every CAN device names its bus with a <code>CANPort</code>.",
     "<b>A 3.3 V power pin.</b> Each of SystemCore's six Smart I/O ports has a power pin that gives 3.3 V, where the roboRIO's DIO power pin gave 5 V. A sensor that needs 5 V won't run from it: check each sensor's data sheet.",
     "<b>Switches wire the same way.</b> Each port has a pull-up resistor inside, as the roboRIO's had: a switch goes between signal and ground, and reads high when open, low when closed (WPILib). The alpha units that teams tested in 2025 had pull-downs, so write-ups from then say the opposite. Never connect a port's power pin straight to its ground pin.",
-    "<b>Some things are gone.</b> On SystemCore, WPILib 2027 has no relays, analog outputs, counters, interrupts or analog gyros.",
+    "<b>Some things are gone.</b> On SystemCore, WPILib 2027 has no relays, analog outputs, counters, interrupts or analog gyros. Its Servo class is gone too: SystemCore's ports can't give a servo the power it draws. A servo then runs from a hub that can, such as REV's Servo Hub on the CAN bus: up to six servos, 15 A between them.",
     "<b>The gyro in swervedrive.json.</b> 2026, on the roboRIO: <code>\"imu\": {\"type\": \"canandgyro\", \"id\": 12, \"canbus\": \"\"}, \"invertedIMU\": false</code>. 2027, for SystemCore only: <code>\"gyro\": {\"type\": \"canandgyro_can\", \"id\": 12, \"canbus\": \"\"}, \"gyroAxis\": \"yaw\", \"gyroInvert\": false</code>. Each year's YAGSL skips the other's names without a word. In 2027 <code>canbus</code> counts: \"\" is port S0, \"0\" to \"4\" are S0 to S4. ReduxLib 2027 opens the gyro only through Linux's SocketCAN, so a Canandgyro crashes the simulator on a Windows laptop: give the simulator another gyro type.",
-    "For the team: the navX comes off and the Canandgyro goes on; each subsystem names its CAN bus; every limit switch and sensor on an input is rewired and checked again; and the code moves to WPILib, REVLib and YAGSL 2027 once the vendors' libraries are out (docs/MIGRATION_2027.md)."
+    "For the team: the navX comes off and the Canandgyro goes on; each subsystem names its CAN bus; every sensor on an input is checked to run from 3.3 V, and every servo moves to a hub that powers it; and the code moves to WPILib, REVLib and YAGSL 2027 once the vendors' libraries are out (docs/MIGRATION_2027.md)."
    ],
    "tables": [
     {
@@ -17242,6 +17250,10 @@
     {
      "url": "https://github.com/stefacep/FRC-Control-System-Diagrams",
      "label": "Team 3161: FRC Control System Diagrams (the primer, drawn for SystemCore)"
+    },
+    {
+     "url": "https://docs.revrobotics.com/rev-crossover-products/servo/servo-hub",
+     "label": "REV: Servo Hub"
     },
     {
      "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",

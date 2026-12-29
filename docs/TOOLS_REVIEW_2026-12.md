@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 669)
+## Through the night (2026-12-26 to 29, decisions 475 to 670)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1737,6 +1737,15 @@ they are seeing and walking them through testing and fixing the problem with del
   in the match log; how busy the bus is. Its buttons open the tools the Wiring tab already has: the chain, the
   Termination check and the Wiggle test. "Enables, but nothing moves" now names a SPARK's CAN-fault light as
   REV and the tool's own light reference do: orange and yellow, blinking slowly. Recommendation: keep.
+- **670. The SystemCore lesson's other facts, read against WPILib's 2027 pages.** After 668, the rest of what
+  that lesson took from the June 2025 alpha specification was read against today's pages: the processor and
+  its I/O chip, the six Smart I/O ports and their modes, the IMU, CANPort, and what is gone (relays, analog
+  outputs, counters, interrupts, analog gyros, SPI) all still hold. Two things changed. The lesson's last
+  paragraph still told the team to rewire every limit switch; it now says to check that each sensor runs from
+  3.3 V. And WPILib 2027 has no Servo class, because SystemCore's ports can't power a servo: the SystemCore
+  lesson and the servo lesson now say so, and name a hub that can (REV's Servo Hub, on CAN). The five CAN buses
+  and their built-in terminators are still only in the alpha specification, as the lesson says.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 
