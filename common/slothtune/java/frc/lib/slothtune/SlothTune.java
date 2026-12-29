@@ -172,6 +172,8 @@ public final class SlothTune {
   private boolean robotCodePaused;
   private final Map<String, StringArrayPublisher> liveStrings = new HashMap<>();
   private final List<String> drivetrainMotors = new ArrayList<>();
+  /** The motors the running test must keep hearing: the drivetrain's, and its mechanism's (decision 612). */
+  private List<String> heardMotors = drivetrainMotors;
   private final List<Sensors.Registered> sensors = new ArrayList<>();
   private final List<TunableSystem> systems = new ArrayList<>();
   /** Bumped as a mechanism registers, so the watch is given the new list. */
@@ -2166,7 +2168,7 @@ public final class SlothTune {
     DrivetrainIO.GyroStatus gyro = io.gyroStatus();
     in.gyroConnected = gyro.connected();
     in.gyroCalibrating = gyro.calibrating();
-    in.silentMotors = guard.silent(drivetrainMotors);
+    in.silentMotors = guard.silent(heardMotors);
     MotorGuard.Motor worst = guard.worst(drivetrainMotors);
     if (worst != null && worst.stage().compareTo(MotorGuard.Stage.DERATE) >= 0) {
       in.hotMotor = String.format("The %s motor is at %s (%s).", worst.name, worst.stage(),
@@ -2296,6 +2298,15 @@ public final class SlothTune {
       ack(seq, false, why);
       return;
     }
+    // Decision 612: a mechanism measured without one of its motors gives numbers for a different one.
+    List<String> mechanism = p.mechanismMotors(c);
+    List<String> gone = guard.silent(mechanism);
+    if (!gone.isEmpty()) {
+      ack(seq, false, "The " + String.join(" and ", gone) + (gone.size() == 1 ? " controller isn't" : " controllers aren't")
+          + " answering on the CAN bus, and this test measures what " + (gone.size() == 1 ? "it moves" : "they move")
+          + ". Look at the status light, then the CAN and power connectors.");
+      return;
+    }
     // A test that commands volts, not speed, says how fast its volts can spin the wheels, so the
     // overspeed stop sits above that rather than at the speed cap it never asked for.
     SafetySupervisor.TestProfile prof = new SafetySupervisor.TestProfile(
@@ -2323,6 +2334,11 @@ public final class SlothTune {
     ctx.currentSensors = c.currentSensors;
     ctx.holds = c.holds;
     proc = p;
+    heardMotors = drivetrainMotors;
+    if (!mechanism.isEmpty()) {
+      heardMotors = new ArrayList<>(drivetrainMotors);
+      heardMotors.addAll(mechanism);
+    }
     profile = prof;
     activeSeq = seq;
     ownerLaptop.follow(sender.id(), now);

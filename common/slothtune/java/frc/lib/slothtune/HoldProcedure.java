@@ -49,6 +49,12 @@ final class HoldProcedure implements Procedure {
   }
 
   @Override
+  public java.util.List<String> mechanismMotors(TestContext ctx) {
+    HoldCurrent h = pickHold(ctx);
+    return h == null ? java.util.List.of() : java.util.List.of(h.motorName);
+  }
+
+  @Override
   public boolean spinsWheels() {
     return true;
   }

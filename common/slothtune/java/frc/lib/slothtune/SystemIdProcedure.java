@@ -171,6 +171,12 @@ final class SystemIdProcedure implements Procedure {
     return "system_id";
   }
 
+  @Override
+  public java.util.List<String> mechanismMotors(TestContext ctx) {
+    TunableSystem s = SystemLimitsProcedure.pick(ctx);
+    return s == null ? java.util.List.of() : s.motors;
+  }
+
   /** It commands motors: the deadman, enable and heartbeat rules apply. */
   @Override
   public boolean spinsWheels() {

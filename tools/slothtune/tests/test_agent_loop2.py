@@ -146,6 +146,8 @@ class StopCodeTest(unittest.TestCase):
                            ("The frontleft steer motor is at DERATE (stalled 3 s). Waiting for it to cool.", "MOTOR_GUARD"),
                            ("The frontleft drive controller stopped answering on the CAN bus. Look at its status light, then its CAN and "
                             "power connectors.", "MOTOR_LOST"),
+                           ("The Shooter second controller isn't answering on the CAN bus, and this test measures what it moves.",
+                            "MOTOR_LOST"),
                            ("REFUSED: not applied while a test is running.", "GAINS_REFUSED")):
             self.assertEqual(C.stop_code(text), code, text)
 

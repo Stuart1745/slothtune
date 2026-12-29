@@ -372,6 +372,23 @@ class SystemProceduresTest {
   }
 
   @Test
+  void eachMechanismTestNamesTheMotorsItMeasures() {
+    MotorGuard.Motor m = guard.register("Intake roller", new FakeMotorChannel(40), MotorKind.NEO_V1_1, false);
+    TestContext c = ctx(new Pivot().system().motors("Intake pivot follower"),
+        new String[] {"sensor", "system", "hold"}, new double[] {0, 0, 0});
+    c.holds = List.of(new HoldCurrent("Intake roller", m, d -> {}));
+    c.currentSensors = List.of(new CurrentSensor("Intake has piece", "Intake roller", m, null));
+    List<String> pivot = List.of("Intake pivot", "Intake pivot follower");
+    assertEquals(pivot, new SystemStepProcedure().mechanismMotors(c));
+    assertEquals(pivot, new SystemIdProcedure().mechanismMotors(c));
+    assertEquals(List.of("Intake roller"), new HoldProcedure().mechanismMotors(c));
+    assertEquals(List.of("Intake roller", "Intake pivot", "Intake pivot follower"),
+        new PieceSenseProcedure().mechanismMotors(c));
+    // The motor test looks for a missing motor, so one missing never keeps it from running.
+    assertEquals(List.of(), new MotorTestProcedure().mechanismMotors(c));
+  }
+
+  @Test
   void aMechanismInMetersIsWordedInInchesAndItsNumbersStayInMeters() {
     Pivot p = new Pivot();
     TunableSystem s = p.system().units("meters");

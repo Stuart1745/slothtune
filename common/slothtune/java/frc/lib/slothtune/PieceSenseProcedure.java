@@ -55,6 +55,21 @@ final class PieceSenseProcedure implements Procedure {
     return "system_piece";
   }
 
+  /** The motor whose current is read, and those of the mechanism that runs it. */
+  @Override
+  public java.util.List<String> mechanismMotors(TestContext ctx) {
+    java.util.Set<String> out = new java.util.LinkedHashSet<>();
+    CurrentSensor s = pickSensor(ctx);
+    if (s != null) {
+      out.add(s.motorName);
+    }
+    TunableSystem y = SystemLimitsProcedure.pick(ctx);
+    if (y != null) {
+      out.addAll(y.motors);
+    }
+    return java.util.List.copyOf(out);
+  }
+
   @Override
   public boolean spinsWheels() {
     return true;

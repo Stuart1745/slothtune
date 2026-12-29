@@ -496,6 +496,41 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void aMechanismTestStopsWhenOneOfItsControllersDropsOffTheCanBus() {
+    // Decision 612: 611 watched only the drive and steering controllers.
+    FakeMotorChannel lead = new FakeMotorChannel(60);
+    FakeMotorChannel second = new FakeMotorChannel(60);
+    second.follower = true;
+    tune.motors().register("Shooter lead", lead, MotorKind.VORTEX, false);
+    tune.motors().register("Shooter second", second, MotorKind.VORTEX, false);
+    double[] speed = {0};
+    tune.system("Shooter", TunableSystem.Kind.FLYWHEEL).units("RPM").motors("Shooter lead", "Shooter second")
+        .velocity(() -> speed[0]).goal(v -> speed[0] = v).stop(() -> speed[0] = 0);
+    onBlocks();
+    String[] args = {"system", "0", "vmax", "3000", "amax", "2000", "a", "2000", "b", "3000"};
+    loop(2);
+    second.present = false;  // unplugged before it starts: what it measured would be one motor's
+    loop(2);
+    send("system_step", "ALL", args);
+    loop(1);
+    assertFalse(ackAccepted());
+    assertTrue(ackMessage().contains("Shooter second controller isn't answering on the CAN bus"), ackMessage());
+    second.present = true;
+    loop(2);
+    send("system_step", "ALL", args);
+    loop(20);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), ackMessage() + tune.message());
+    second.present = false;
+    loop(2);
+    assertEquals(SlothTune.State.ABORTED, tune.state(), tune.message());
+    assertTrue(tune.message().contains("Shooter second controller stopped answering on the CAN bus"), tune.message());
+    assertEquals(0, speed[0], "the mechanism is told to stop");
+    send("drive_step", "ALL");  // the shooter isn't the drivetrain's: its missing motor stops no drive test
+    loop(40);  // the lift check first
+    assertEquals(SlothTune.State.RUNNING, tune.state(), ackMessage() + tune.message());
+  }
+
+  @Test
   void aTestThatCannotStartStopsWithoutEndingTheRobotProgram() {
     // Review 12-02: a throw in a test's start once threw out of robotPeriodic, ending the robot program.
     tune.system("Broken", TunableSystem.Kind.FLYWHEEL).units("RPM")

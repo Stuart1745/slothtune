@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 611)
+## Through the night (2026-12-26 to 27, decisions 475 to 612)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1401,6 +1401,10 @@ Looked at and left alone, so nobody chases them again:
   a pod it couldn't hear. A drive or steering controller that answered when the test was asked for and then isn't heard for half a second
   now stops the test and is named. One already missing stops nothing, so the tests that look for a missing motor still run. Needs a deploy;
   never tried on a real robot. Recommendation: keep.
+- **612. The same for a mechanism's own controllers.** 611 watched only the drive and steering ones. If one of a shooter's two controllers
+  went quiet, the mechanism test went on with the other and its numbers described a shooter with one motor. A mechanism, hold-current or
+  piece test now stops and names the controller, and doesn't start while one is missing. The motor test still runs, because finding a missing
+  motor is its job. Needs a deploy; never tried on a real robot. Recommendation: keep.
 
 ## When the robots are back, in order
 

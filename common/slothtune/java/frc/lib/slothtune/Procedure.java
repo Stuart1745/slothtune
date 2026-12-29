@@ -57,6 +57,15 @@ public interface Procedure {
     return false;
   }
 
+  /**
+   * The mechanism motors this test measures, by the names watchMotors gives them (decision 612). It
+   * doesn't start while one of their controllers isn't heard on the CAN bus, and stops if one drops
+   * off. The drive and steering motors are watched for every test that moves something.
+   */
+  default java.util.List<String> mechanismMotors(TestContext ctx) {
+    return java.util.List.of();
+  }
+
   /** A reason to stop now, checked every loop (a jam, motors fighting); null to carry on. */
   default String abortReason(TestContext ctx) {
     return null;
