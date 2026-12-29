@@ -362,6 +362,7 @@
     "straight_edge",
     "hold_still",
     "redeploy",
+    "deploy_steps",
     "robot_code_pull",
     "wheel_size",
     "slip_current",
@@ -9347,6 +9348,54 @@
     }
    ],
    "links": [
+    {
+     "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
+     "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
+    }
+   ]
+  },
+  "deploy_steps": {
+   "title": "What a deploy does, step by step",
+   "short": "A deploy builds the code, finds the robot, checks its image, writes the program and starts it. It stops at the first step that fails, and its last lines say which.",
+   "body": [
+    "<b>Build.</b> Gradle turns every .java file into one program, a .jar. An error the compiler finds stops it here, and its line names the file, the line number and what is wrong. Nothing has touched the robot yet.",
+    "<b>Libraries.</b> The build needs WPILib and each vendor library, such as REVLib and YAGSL. They are downloaded once and kept on the laptop. The robot's network has no internet, so a library that was never downloaded stops the build with Could not resolve or No cached version.",
+    "<b>Find the robot.</b> The deploy looks for the robot's controller over its USB cable and at the network addresses made from the team number in .wpilib/wpilib_preferences.json. No answer stops it with Are you connected to the robot, and is it on?",
+    "<b>Check the image.</b> It reads which image the roboRIO has, and stops when that isn't one this year's WPILib accepts.",
+    "<b>Write.</b> It stops the robot's program, copies the new .jar and the deploy folder to the robot, and starts the program again. This is the one step that must not be cut short: a cable pulled here leaves part of the new code on the robot. Deploy again.",
+    "<b>Start.</b> The new code takes 10 to 20 seconds to start, and Robot Code turns green in the Driver Station when it has. BUILD SUCCESSFUL only says the copy worked. Code that stops as it starts is the next problem: Communications, but no robot code.",
+    "Sloth Tune's Deploy does the same steps, after it copies what the robot runs now so that can be put back. When a step fails, the Troubleshoot problem <b>The code won't build or deploy</b> walks them in this order."
+   ],
+   "tables": [
+    {
+     "caption": "Texas standards (TEKS)",
+     "head": [
+      "Standard",
+      "The student"
+     ],
+     "rows": [
+      [
+       "Introduced: Robotics I §127.395(d)(5)(A)",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems"
+      ],
+      [
+       "Introduced: Robotics II §127.396(d)(5)(A)",
+       "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems"
+      ]
+     ],
+     "note": "Texas Education Agency, 19 TAC Chapter 127, Subchapter I. Taught: explained here, with an example or a drawing. Introduced: the background, or one part of it."
+    }
+   ],
+   "credit": "Sources: WPILib documentation (Building and Deploying Robot Code), CC BY 4.0; GradleRIO (WPILib's BSD license).",
+   "links": [
+    {
+     "url": "https://docs.wpilib.org/en/stable/docs/software/vscode-overview/deploying-robot-code.html",
+     "label": "WPILib: Building and Deploying Robot Code"
+    },
+    {
+     "url": "https://github.com/wpilibsuite/GradleRIO",
+     "label": "GradleRIO (WPILib)"
+    },
     {
      "url": "https://tea.texas.gov/laws-and-rules/sboe-rules-tac/sboe-tac-currently-effect/ch127i.pdf",
      "label": "The Texas standards (TEKS) for engineering and robotics courses, TEA"
@@ -23740,7 +23789,7 @@
       [
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deploy_steps\">What a deploy does, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
        "Go further in the lessons that introduce it, or do it in class"
       ],
       [
@@ -23949,7 +23998,7 @@
       [
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deploy_steps\">What a deploy does, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
        "Go further in the lessons that introduce it, or do it in class"
       ],
       [
@@ -24986,7 +25035,7 @@
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
        "<b>◐ Introduced only</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"robot_mode\">Robot modes</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"systemcore_2027\">Moving to SystemCore in 2027</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_network\">The robot's network</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"team_numbers\">One team number, everywhere</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"networktables\">NetworkTables</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"dashboards\">Dashboards</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deadband\">Deadband</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"redeploy\">Why redeploy</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deploy_steps\">What a deploy does, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"robot_code_pull\">Pulling the robot's code off the robot</span>",
        "None: the lessons that introduce it could go further"
       ],
       [
@@ -25566,7 +25615,7 @@
        "5A",
        "demonstrate the use of computers to manipulate a robotic or automated system and associated subsystems",
        "<b>◐ Introduced only</b>",
-       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
+       "<span class=\"term\" tabindex=\"0\" data-learn=\"first_ds_2027\">The 2027 FIRST Driver Station</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"button_path\">From a button to a command</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"yagsl\">YAGSL</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"deploy_steps\">What a deploy does, step by step</span>, <span class=\"term\" tabindex=\"0\" data-learn=\"pathplanner_settings\">PathPlanner's settings and the first auto</span>",
        "None: the lessons that introduce it could go further"
       ],
       [

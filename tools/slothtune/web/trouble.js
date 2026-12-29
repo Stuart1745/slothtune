@@ -1070,7 +1070,7 @@ const Trouble = (() => {
   function actionButton(a) {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that symptom", config: "Preview the file change",
-      netcheck: "Check the networks" }[a.type] || "Do this";
+      netcheck: "Check the networks", deploy: "Open Deploy" }[a.type] || "Do this";
     // A named place in a tab goes there by its name (decision 156): "Open Calibrate: Camera lens".
     if (a.type === "config" && !a.path) label = "Open the Config tab";
     if (a.type === "tab") label = a.name ? `Open ${TAB_NAME[a.tab] || a.tab}: ${a.name}` : `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
@@ -1107,7 +1107,8 @@ const Trouble = (() => {
   // Decision 505: what sent the person here, over anything else known about the check.
   const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>` : "") + knownHtml(k, i);
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
-  const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:" };
+  const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
+    deploy: "The last deploy from this page:" };
   // Decision 513: the lines of this robot's code the question asks about. Shown, never judged.
   function codeHtml(k) {
     const c = k.code;
@@ -1796,6 +1797,8 @@ const Trouble = (() => {
       // Its findings answer this symptom's checks: open it again once the check is done.
       const id = current && current.id;
       App.checkNetworks().then(() => { if (id) open(id); });
+    } else if (a.type === "deploy") {
+      App.deploy();   // it builds first, and says in words why it stopped
     } else if (a.type === "config") {
       if (a.path) App.previewAndSave({ kind: "edit", file: a.file, path: a.path, value: a.value }, "Change the robot's configuration");
       else App.show("config");   // no one value to change: the Config tab lists each finding with its own fix

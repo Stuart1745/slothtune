@@ -1381,6 +1381,81 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 663: the deploy itself. "Deploy again and read the console" left a student alone with the red
+        # text. This follows a deploy through its steps, in the order it does them.
+        "id": "wont_deploy",
+        "title": "The code won't build or deploy",
+        "looks_like": "Deploy ends in red: BUILD FAILED, or it can't find the robot. Or it says it worked, and "
+                      "the robot still does what the old code did.",
+        "note": "A deploy is a chain: build the code, find the robot, check its image, write the program, start "
+                "it. It stops at the first step that fails, and each check here is one of those steps.",
+        "checks": [
+            check("Does the code build with no errors?",
+                  "A build needs no robot. Deploy on this page builds first and lists each error in words. In "
+                  "WPILib VS Code: Ctrl+Shift+P, then WPILib: Build Robot Code. An error line names a file, a "
+                  "line number and what is wrong.", LAPTOP,
+                  "The compiler found an error in the code, so nothing was sent. The robot still runs what it had.",
+                  "Open the file the first error names, at its line. Fix that one error: later ones often come "
+                  "from it. Build again.",
+                  {"type": "deploy"}, tier=1, short="Code compiles"),
+            check("Does this laptop have every library the code uses?",
+                  "The first build on a laptop, and the first after a vendor library is added or updated, "
+                  "downloads libraries from the internet. The robot's network has none. The error says Could "
+                  "not resolve, or No cached version.", LAPTOP,
+                  "A library the code needs was never downloaded to this laptop, and the robot's network can't "
+                  "fetch it.",
+                  "Join the internet. Build once: it may not find the robot, and that is fine. Come back to the "
+                  "robot's network. Deploy.",
+                  {"type": "deploy"}, tier=1, short="Libraries on this laptop"),
+            check("Does the laptop reach the robot?",
+                  "A deploy copies the code over the robot's network or its USB cable. The error says Are you "
+                  "connected to the robot, and is it on? The Driver Station's Communications light (2027: Robot "
+                  "Ping) answers the same question sooner.", LAPTOP,
+                  "The laptop isn't on the robot's network or cable, or the robot is off.",
+                  "Join the robot's network, or plug the USB cable into the robot. Communications still red? "
+                  "That is its own problem: open it below.",
+                  {"type": "troubleshoot", "symptom": "no_comms"}, {"net": ["robot-ping"]}, tier=1,
+                  short="Laptop reaches the robot"),
+            check("Is the team number in the code this robot's?",
+                  "A deploy looks for the robot by the team number in the code's .wpilib/wpilib_preferences.json. "
+                  "With another robot's number it looks in the wrong place, even on a good connection. Deploy on "
+                  "this page names the team before it starts.", LAPTOP,
+                  "The code holds another team number, so the deploy looks for a robot that isn't there.",
+                  "In WPILib VS Code press Ctrl+Shift+P and run WPILib: Set Team Number. Enter this robot's "
+                  "number. Deploy.",
+                  {"type": "deploy"}, tier=1, short="Team number is this robot's"),
+            check("Is the roboRIO's image the same year as the code?",
+                  "A deploy reads the image first and stops when it isn't one this year's WPILib accepts. Once "
+                  "connected, Check the networks reads the image from the robot (on the 2027 FIRST Driver "
+                  "Station, its Reporting tab lists the robot's versions).", DISABLED,
+                  "Code for one year doesn't deploy to another year's image.",
+                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. A SystemCore "
+                  "(2027): update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
+                  {"net": ["robot-image"]}, tier=1, short="roboRIO image this season's"),
+            check("Does the deploy run to its end without stopping part way?",
+                  "A deploy stops the robot's program, writes the new one and starts it. BUILD SUCCESSFUL is the "
+                  "last thing it says. A cable or link that drops while it writes leaves part of the new code on "
+                  "the robot.", DISABLED,
+                  "The link to the robot dropped while the code was being written.",
+                  "Check both ends of the cable, or move the laptop closer to the radio. Deploy again: a deploy "
+                  "that ends well replaces everything. A link that keeps dropping is its own problem: open it "
+                  "below.",
+                  {"type": "troubleshoot", "symptom": "comms_drops"}, tier=2, short="Deploy runs to the end"),
+            check("After a deploy that ends well, does Robot Code turn green, and does the robot do what the new "
+                  "code says?",
+                  "The code takes 10 to 20 seconds to start after a deploy. Robot Code green means it started. A "
+                  "change that doesn't show means another copy of the code was deployed: VS Code deploys the "
+                  "folder it has open.", DISABLED,
+                  "The new code stopped as it started, or the deploy came from another folder than the one you "
+                  "changed.",
+                  "Robot Code red: open the problem below, which starts at the code's first seconds. Robot Code "
+                  "green and the change isn't there: read the folder's name in VS Code's title bar, save every "
+                  "file, and deploy from that one.",
+                  {"type": "troubleshoot", "symptom": "no_robot_code"}, tier=3, short="New code is what runs",
+                  figure=DS_LIGHTS),
+        ],
+    },
+    {
         "id": "no_robot_code",
         "title": "Communications, but no robot code",
         "looks_like": "Communications is green but Robot Code stays red.",
@@ -1401,7 +1476,9 @@ SYMPTOMS = [
                   "When it runs, its NetworkTables port (5810) answers; a crash at startup shows in the robot's "
                   "messages here and in the console (RioLog).", DISABLED,
                   "There's no code on the roboRIO, or it crashed at startup.",
-                  "Deploy again (./gradlew deploy) and read the console for the error.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
+                  "Deploy again. A deploy that fails is its own problem: The code won't build or deploy. One that "
+                  "ends well and leaves Robot Code red: the code stops as it starts, so read the error in the "
+                  "robot's messages here.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
                   figure=DS_LIGHTS),
             check("Is the roboRIO's image the same year as the code?",
                   "Once connected, Check the networks reads the image from the robot (on the 2027 FIRST Driver "
@@ -2452,6 +2529,7 @@ DEVICES = [
 GROUPS = {
     "no_comms": (["connect"], ["network", "controller"]),
     "after_event": (["connect"], ["network"]),
+    "wont_deploy": (["connect"], ["controller", "network", "settings"]),   # decision 663
     "no_robot_code": (["connect"], ["controller", "can"]),
     "wont_enable": (["connect"], ["controller", "power"]),
     "nothing_moves": (["weak"], ["power", "can", "drive", "joysticks"]),
@@ -2498,8 +2576,8 @@ GROUPS = {
 ENTRY = [            # (key, label, what it looks like, problems)
     ("connect", "Won't connect", "The Driver Station's Communications light (2027: Robot Ping) is red.",
      ["no_comms", "after_event"]),
-    ("start", "Connects, but won't run", "Robot Code stays red, Enable does nothing, or it enables and "
-     "nothing moves.", ["no_robot_code", "wont_enable", "nothing_moves"]),
+    ("start", "Connects, but won't run", "The code won't deploy, Robot Code stays red, Enable does nothing, or "
+     "it enables and nothing moves.", ["wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
     ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
      "or rough, or gets hot; a button or stick does nothing; or the LEDs stay dark.",
      ["motor_dead", "pod_not_moving", "mechanism_off", "button_wrong", "motor_hot", "leds_dark"]),
@@ -2823,6 +2901,36 @@ def add_sticks(ev, code=None, rest=None):
         if x and not c.get("auto_answer") and not c.get("suggest"):
             c.update(suggest="yes" if x["level"] == "ok" else "no", suggest_by="code" if by == "code" else "sticks",
                      evidence=[x["said"]])
+    return ev
+
+
+# Decision 664: the checks of "The code won't build or deploy" that a deploy from this page settles, and how far
+# each way a deploy can end got. True: it got past that step. False: it stopped there. Only what is certain: a
+# compile error says nothing of the robot, and a robot that wasn't found says nothing of the code.
+DEPLOY_CHECKS = {"Code compiles": "compile", "Libraries on this laptop": "library", "Laptop reaches the robot": "robot",
+                 "roboRIO image this season's": "image", "Deploy runs to the end": "end"}
+_DEPLOY_PAST = dict.fromkeys(("compile", "library", "robot", "image"), True)
+_DEPLOY_GOT = {"compile": {"compile": False}, "library": {"library": False}, "no_robot": {"robot": False},
+               "half": dict(_DEPLOY_PAST, end=False), "done": dict(_DEPLOY_PAST, end=True)}
+
+
+def add_deploy(ev, job):
+    """Decision 664: how the last deploy from this page ended speaks to those checks. ``job``: deploying.Job's
+    view. The step it stopped at suggests No, in the deploy's own words; the steps it got past suggest Yes. A
+    suggestion: the code may have changed since, so the person still answers. Putting an earlier copy back
+    builds nothing, so it says nothing here."""
+    job = job or {}
+    how = None if job.get("back") else "done" if job.get("state") == "done" else job.get("why") if job.get("state") == "error" else None
+    got = _DEPLOY_GOT.get(how)
+    if ev.get("id") != "wont_deploy" or not got:
+        return ev
+    said = " ".join(x for x in (str(job.get("text") or "").strip(), "; ".join(job.get("lines_out") or [])[:240]) if x)
+    for c in ev.get("checks") or []:
+        step = DEPLOY_CHECKS.get(c.get("short"))
+        if got.get(step) is None or c.get("auto_answer") or c.get("suggest"):
+            continue
+        c.update(suggest="yes" if got[step] else "no", suggest_by="deploy",
+                 evidence=[said if not got[step] else "It ran to its end." if step == "end" else "It got past this step."])
     return ev
 
 

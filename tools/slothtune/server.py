@@ -5637,6 +5637,13 @@ def api_diagnose(sid):
             diagnose.add_sticks(ev, controllers.deadband_answer(S.project), controllers.rest_answer(runs.controller_log(), S.project))
         except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
             _trace()
+    if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:
+        try:      # decision 664: how the last deploy from this page ended
+            job = _DEPLOY["job"].view()
+            if not job["running"] and job.get("robot") == S.project.name:
+                diagnose.add_deploy(ev, job)
+        except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
+            _trace()
     try:
         codelines.add(ev, S.project)      # decision 513: the lines a question about the code asks about
     except Exception:  # noqa: BLE001

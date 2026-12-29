@@ -434,6 +434,7 @@ const TEKS = {
     straight_edge: ["", "P-3H R1-9B R2-10B"],
     hold_still: ["", "R2-6H"],
     redeploy: ["", "R1-5A"],
+    deploy_steps: ["", "R1-5A R2-5A"],
     robot_code_pull: ["", "R1-5A"],
     wheel_size: ["", "R1-9B R2-6I R2-6J"],
     slip_current: ["", "R1-6A R1-10D R2-6H"],

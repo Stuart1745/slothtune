@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 662)
+## Through the night (2026-12-26 to 29, decisions 475 to 665)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1686,6 +1686,27 @@ they are seeing and walking them through testing and fixing the problem with del
   what each step looks like when it is the one that is broken. It sits in the joysticks chapter after the
   lessons on deadband, stick drift and button bounce; the problem's hover text opens it; and the standards map
   lists it as introducing the use of computers to run a robot in both Robotics classes. Recommendation: keep.
+- **663. A problem for "The code won't build or deploy".** All Troubleshoot said about a deploy that fails was
+  one fix inside another problem: "Deploy again and read the console for the error", which is where a student is
+  left alone with red text. The new problem (the 40th, first under "Connects, but won't run") follows a deploy
+  through its steps in the order it does them, one step to a check: the code compiles; its libraries are on
+  this laptop; the laptop reaches the robot; the team number in the code is this robot's; the image is this
+  season's; the deploy runs to its end; and the new code is what runs, where it hands over to "Communications,
+  but no robot code". The first four need no robot. Three checks carry a button that opens Deploy on the page
+  (it builds first and says in words why it stopped), and the ones about the link open the problem that owns
+  it. The old fix now sends a failed deploy here. Recommendation: keep.
+- **664. The last deploy from this page answers that problem's checks.** A deploy from the page already knows
+  which step it stopped at. Opening the problem afterwards, the check for that step says "The last deploy from
+  this page:" with the deploy's own words (the file, the line and the compiler's message for a compile error)
+  and suggests No; the steps it got past suggest Yes. Only what is certain is said: a compile error says
+  nothing of the robot, a robot that wasn't found says nothing of the code, one that stopped while writing got
+  past the build, the robot and the image, and putting an earlier copy back says nothing at all. It is a
+  suggestion, never an answer, because the code may have changed since; what the network check finds now
+  outranks it; and a deploy of another robot, or one still running, is not asked. Recommendation: keep.
+- **665. A lesson, "What a deploy does, step by step".** The same chain as a lesson, in the same order: build,
+  libraries, find the robot, check the image, write, start, with what each step says when it is the one that
+  stops. It sits beside "Why redeploy" in the calibrating chapter, and the problem's hover text opens it.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 
