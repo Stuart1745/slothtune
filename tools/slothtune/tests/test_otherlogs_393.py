@@ -154,7 +154,7 @@ class Match(unittest.TestCase):
         s = L.read(self.path)
         got = O.add_all(s, self.path, MOTORS, [p])
         self.assertTrue(any("every PDH channel" in x for x in got["used"]), got)
-        self.assertEqual(s[O.CHANNELS][0][1], amps)
+        self.assertEqual(s[O.CHANNELS], [(0.0, amps)], "held since before the robot code started: it is what the log began with")
         self.assertTrue(any("Driver Station's log" in x for x in self.report([p])["used"]))
 
     def test_the_robots_own_numbers_win(self):

@@ -112,7 +112,7 @@ class LogSummaryTest(unittest.TestCase):
         self.assertIn("battery low 6.4 V", self.report["summary"])
 
     def test_the_wiring_tab_can_replay_any_moment(self):
-        snap = L.snapshot_at(L.read(os.path.join(self.tmp.name, "match.wpilog")), 40.2)
+        snap = L.snapshot_at(L.read(os.path.join(self.tmp.name, "match.wpilog")), 39.7)      # C is gone from 39.5 to 39.9 s on the log's own clock
         rows = {r["name"]: r for r in snap["motors"]}
         self.assertEqual((rows["B"]["present"], rows["C"]["present"]), (1, 0))
 

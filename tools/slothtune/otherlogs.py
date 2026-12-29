@@ -226,7 +226,10 @@ def add_dslog(series, log, offset, period):
     span, last, pts = _span(series), None, []
     for i, c in enumerate(log.get("pdh_amps") or []):
         if c and c != last:
-            pts.append((i * period + offset, list(c)))
+            t = i * period + offset
+            if t < span[0]:         # what the ports read as the match log began (the list holds only changes)
+                t, pts = span[0], []
+            pts.append((t, list(c)))
             last = c
     if not _fill(series, CHANNELS, pts, span):
         return False

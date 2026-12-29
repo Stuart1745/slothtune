@@ -317,7 +317,7 @@ class LinedUpBesideTheMatchLog(unittest.TestCase):
             used = O.add_all(series, match, None, [ds])
             self.assertTrue(any("Driver Station's log" in u for u in used["used"]), used)
             self.assertEqual(len(series.link["drops"]), 1)
-            self.assertAlmostEqual(series.link["drops"][0]["t"], 100 + 1000 * 0.02, delta=0.05)
+            self.assertAlmostEqual(series.link["drops"][0]["t"], 1000 * 0.02, delta=0.05)     # its own clock (decision 624): it began at 100
             g = BQ.read_log(series, "akit_1.wpilog")
             drop = g["electrical"]["link"]["drops"][0]
             self.assertFalse(drop["dip"])

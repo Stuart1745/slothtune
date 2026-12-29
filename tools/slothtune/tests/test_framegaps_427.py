@@ -307,7 +307,7 @@ class ThroughTheReaders(unittest.TestCase):
         self.assertTrue(any("REV's own log" in u for u in self.others["used"]), self.others)
         inst = self.read["frames"]["instants"]
         self.assertEqual(len(inst), 3)
-        self.assertAlmostEqual(inst[0]["t"], 120.5, delta=0.1)
+        self.assertAlmostEqual(inst[0]["t"], 20.5, delta=0.1)       # the log's own clock (decision 624): it began at 100
         self.assertTrue(all(x["hit"] for x in inst))
         self.assertTrue(inst[0]["when"].startswith("teleop +"))
 
