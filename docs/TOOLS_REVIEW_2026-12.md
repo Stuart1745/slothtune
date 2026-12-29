@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 659)
+## Through the night (2026-12-26 to 29, decisions 475 to 660)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1657,6 +1657,15 @@ they are seeing and walking them through testing and fixing the problem with del
   with 5% overshoot or less took 159 ms against the 158 ms goal). In practice, with the whole 40 rounds, one start
   of three on the floor did meet every goal at all three levels, so the goals are in reach, only narrowly.
   Recommendation: keep.
+- **660. The last page of a problem fits a laptop window again.** Decision 657 put the problems close to this one
+  on the last page. Walked again with every check fixed on the way (the longest that page gets), it then scrolled
+  inside its card for 35 of the 38 problems at 1536x740, where 9 did before, and the new list was the part pushed
+  out of view. A spot check of four problems had missed it: it answered Yes to every check, so no fixes were
+  listed. Now the fixes made on the way are named while there are three or fewer and counted after that (the
+  steps on the left already mark each one "fixed"); the close problems sit right under the step that sends the
+  student to them; the capture step says the button below opens it; on a short window the list's rows sit closer;
+  and the page says "More below" if it ever runs on, as every other page of the walk does. All 38 last pages now
+  fit at 1536x740 in that longest case. Recommendation: keep.
 
 ## When the robots are back, in order
 

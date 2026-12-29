@@ -2351,6 +2351,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-q { font-size: 18px; }
   .ts-looks { font-size: 16px; }
   .ts-node .ts-note, .ts-node .callout { padding: 5px 10px; }
+  .ts-fixit { font-size: 15px; }
+  .ts-do { gap: 3px; }
+  .ts-near ul { gap: 4px 18px; }
   .ts-answer > .btn { min-height: 52px; }
 }
 @media (max-width: 1100px) {

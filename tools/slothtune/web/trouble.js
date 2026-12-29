@@ -1311,18 +1311,22 @@ const Trouble = (() => {
   function doneHtml(c) {
     const lost = c.checks.map((k, i) => [k, i]).filter(([, i]) => skips[i] === 2 && answers[i] === null);
     const fixed = [...fixedSet].map(i => c.checks[i]).filter(Boolean);
+    // The fixes are named while they are few: ten of them, a line each, pushed what to do next (and the
+    // problems close to this one) out of a laptop's window, and the steps on the left already mark each.
+    const near = nearHtml(c, "Close to this one:");
     return `<div class="ts-node-body"><h2 class="ts-q" id="ts-q" tabindex="-1">${lost.length ? "Not found yet: some checks are still open." : "Every usual cause checked out."}</h2>
-      ${fixed.length ? `<div class="ts-note"><b>Fixed on the way, and the problem still happens:</b>${fixed.map(k => `<span>${esc(k.short || k.q)}</span>`).join("")}</div>` : ""}
+      ${fixed.length ? `<div class="ts-note"><b>Fixed on the way, and the problem still happens:</b><span>${fixed.length > 3
+        ? `${fixed.length} checks: each is marked "fixed" in the steps on the left.`
+        : esc(fixed.map(k => k.short || k.q).join("; "))}</span></div>` : ""}
       ${lost.length ? `<div class="ts-note warn"><b>You couldn't tell on ${lost.length === 1 ? "this check" : "these checks"}. Do ${lost.length === 1 ? "it" : "them"} with a mentor first:</b>
           <ul class="ts-lost">${lost.map(([k, i]) => `<li><button class="linkbtn" data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${esc(k.short || k.q)}</button></li>`).join("")}</ul></div>` : ""}
       <div class="ts-fixit"><b>What to do next, in order:</b><ol class="ts-do">
         <li>Try the robot once more. If the problem is gone, close it as fixed under What we tried.</li>
-        <li>Look again at what the robot does. It may be a different problem: the ones close to this one are below.</li>
-        <li>Record a capture while the problem happens: the Guide's Sensor health step.</li>
+        <li>Look again at what the robot does. It may be a different problem${near ? `.${near}` : ": Back to the list has them all."}</li>
+        <li>Record a capture while it happens: the button below opens it.</li>
         <li>Bring the saved run to a mentor: the Runs tab has the data.</li>
-        <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div>
-      ${nearHtml(c, "Close to this problem:")}</div>
-      <div class="ts-node-foot"><div class="row"><button class="btn small primary" data-act='${esc(JSON.stringify({ type: "run", test: "capture" }))}' data-tip="trouble.action" data-quiet>Open Sensor health in the Guide</button></div></div>`;
+        <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div></div>
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div><div class="row"><button class="btn small primary" data-act='${esc(JSON.stringify({ type: "run", test: "capture" }))}' data-tip="trouble.action" data-quiet>Open Sensor health in the Guide</button></div></div>`;
   }
   function paint() {
     const c = current;

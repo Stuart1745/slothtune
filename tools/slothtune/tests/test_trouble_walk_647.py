@@ -108,12 +108,30 @@ class Page(unittest.TestCase):
     def test_the_last_page_offers_the_problems_close_to_this_one(self):
         # Decision 657: every check fine and the problem still there is often the wrong problem picked.
         done = self._fn("doneHtml", "paint()")
-        self.assertIn("It may be a different problem: the ones close to this one are below.", done)
-        self.assertIn('${nearHtml(c, "Close to this problem:")}', done)
+        self.assertIn('const near = nearHtml(c, "Close to this one:");', done)
+        self.assertIn('It may be a different problem${near ? `.${near}` : ": Back to the list has them all."}', done)
         self.assertIn('${nearHtml(c, "Not quite it? Close to it:")}', self._fn("introHtml", "goneHtml"))
         near = self._fn("nearHtml", "introHtml")
         self.assertIn('data-open="${esc(s.id)}" data-tip="trouble.near"', near)
         self.assertIn('$$(".ts-near [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.open));', self.js)
+
+    def test_the_last_page_fits_a_laptop(self):
+        # Decision 660: walked with every check fixed on the way, the last page scrolled inside its card for
+        # 35 of the 38 problems at 1536x740 once it listed the problems close to this one (9 before): ten fixes
+        # a line each, then the steps, then the list. The fixes are named while they are few and counted
+        # after that (the steps on the left mark each); the close problems sit under the step that sends the
+        # student to them; and what still runs on says "More below", as every other page of the walk does.
+        done = self._fn("doneHtml", "paint()")
+        self.assertIn('fixed.length > 3', done)
+        self.assertIn('${fixed.length} checks: each is marked "fixed" in the steps on the left.', done)
+        self.assertIn('esc(fixed.map(k => k.short || k.q).join("; "))', done)
+        self.assertLess(done.index("It may be a different problem"), done.index("Record a capture while it happens"))
+        self.assertEqual(done.count("nearHtml("), 1)   # under its step, not again after the list
+        self.assertIn('<div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>', done)
+        small = self.css[self.css.index("@media (max-height: 820px)"):]
+        small = small[:small.index("@media (max-width: 1100px)")]
+        for rule in (".ts-fixit { font-size: 15px; }", ".ts-do { gap: 3px; }", ".ts-near ul { gap: 4px 18px; }"):
+            self.assertIn(rule, small)
 
     def test_the_first_page_fits_a_laptop(self):
         # Decision 656: walking all 38 problems at 1536x740, 15 first pages scrolled inside their card.
