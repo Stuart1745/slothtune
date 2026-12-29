@@ -55,7 +55,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 18                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 19                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -224,6 +224,8 @@ def read_match(path, wiring_map=None, cache=READS, ds_files=None):
            # Decisions 320 and 321: the radio's answers and the robot's own alerts, counted.
            "faults": s.get("faults") or {}, "faults_logged": bool(s.get("faults_logged")),
            "radio_logged": bool(s.get("radio_logged")), "radio_answered": bool(s.get("radio_answered"))}
+    # Decision 624: what the roboRIO's clock read as this log began and ended.
+    out["clock"] = [round(series.clock0, 2), round(series.clock0 + float(s.get("duration_s") or 0), 2)]
     # Decision 477: what the robot code printed, read as the Driver Station's log is. Not the simulator's:
     # its console holds only what Java printed, and no controller or camera in it is real.
     out["told"] = None if s.get("simulated") else dslog.told_from_console(series.get(CONSOLE))
@@ -450,7 +452,7 @@ def _power_issues(found, matches):
         counts = [sum(1 for d in m.get("power") or [] if (d.get("battery") or m.get("battery")) == bid)
                   if bid in ({m.get("battery")} | {d.get("battery") for d in m.get("power") or []}) else 0 for m in matches]
         used = [m.get("battery") == bid or any(d.get("battery") == bid for d in m.get("power") or []) for m in matches]
-        word, sentence = trend(counts, could=used) if any(counts) else ("once", f"In {b['matches']} of {n} matches.")
+        word, sentence = match_trend(counts, matches, could=used) if any(counts) else ("once", f"In {b['matches']} of {n} matches.")
         cat = CATALOG["tired_battery"]
         why = (f"{rate:.1f} brownouts and near misses a match against {orate:.1f} for the other batteries" if more else
                f"lowest {b['lowest']:.1f} V against {min(olow):.1f} V at worst for the others")
@@ -1509,6 +1511,57 @@ def plural(noun):
     return "matches" if noun == "match" else noun + "s"
 
 
+# Decision 624: the robot code starting again begins another match log, in the middle of a match too.
+AGAIN_MIN_S = 5.0       # a start of the code takes longer than this: a nearer clock is a chance of numbers
+
+
+def same_power_on(a, b):
+    """How long after match log ``a`` ended ``b`` began, by the roboRIO's own clock, when that shows the roboRIO
+    kept its power in between (the clock counts from power-on, so it can only have gone on); else None."""
+    ca, cb = a.get("clock"), b.get("clock")
+    gap = cb[0] - ca[1] if ca and cb else None
+    return gap if gap is not None and AGAIN_MIN_S <= gap <= dsjoin.JOIN_MAX_S else None
+
+
+def carries_on(a, b):
+    """Whether ``b`` is the rest of the match ``a`` is the start of: the field's own word for which match (the
+    same event, kind and number), and no more than two minutes between them. A replay comes later than that."""
+    ia, ib = a.get("info") or {}, b.get("info") or {}
+    if not (a.get("fms") and b.get("fms") and ia.get("MatchNumber")
+            and all(ia.get(k) == ib.get(k) for k in ("EventName", "MatchType", "MatchNumber"))):
+        return False
+    return (same_power_on(a, b) is not None
+            or -5 <= b["mtime"] - float(b.get("duration_s") or 0) - a["mtime"] <= dsjoin.JOIN_MAX_S)
+
+
+def runs(matches):
+    """The match logs as matches: ``[[which logs]]``, more than one where the code started again in it."""
+    out = []
+    for i, m in enumerate(matches):
+        if i and carries_on(matches[i - 1], m):
+            out[-1].append(i)
+        else:
+            out.append([i])
+    return out
+
+
+def told_apart(matches):
+    """The reads with the second log of a match named so ("Qual 12, after a restart"), and not twice alike."""
+    out = list(matches)
+    for g in runs(matches):
+        for i in g[1:]:
+            out[i] = dict(matches[i], label=matches[i]["label"] + ", after a restart")
+    return out
+
+
+def match_trend(counts, matches, noun="match", could=None):
+    """:func:`trend` by the match and not by the log: a short clean log after a restart is no sign that what
+    stopped the code is gone."""
+    parts = runs(matches)
+    return trend([sum(counts[i] for i in g) for g in parts], noun,
+                 None if could is None else [any(could[i] for i in g) for g in parts])
+
+
 def trend(counts, noun="match", could=None):
     """``(word, sentence)`` for how often something happened, oldest first. ``noun``: "match" after a
     match, "log" in the shop (Troubleshoot's From the logs, decision 310b). ``could`` (decision 599):
@@ -1664,10 +1717,16 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
         # Decision 623: a match log that stops is the roboRIO or only the code. The Driver Station heard which.
         again = ((ds[i] or {}).get("told") or {}).get("restarts") or []
         only_code = bool(again) and all(r["kind"] == "code" for r in again)
+        # Decision 624: with no Driver Station log, the roboRIO's clock says it: it went on into the next log.
+        later = same_power_on(m, matches[i + 1]) if i + 1 < n and not again else None
         for e in m.get("events") or []:
             kind, sub = _key(e)
             if kind == "log_cut" and only_code:
                 continue                    # the code's own row has it, from the Driver Station's log below
+            if kind == "log_cut" and later is not None:
+                add("code_crash", None, i, f"The log stops here with the robot enabled, and the next one began {later:.0f} s later with "
+                    "the roboRIO's clock still running: the robot code stopped, and the roboRIO kept its power.", src)
+                continue
             if not kind or (kind == "low_supply" and e.get("in_dip")):
                 continue
             add(kind, sub, i, f"{e['when']}: {e['text']}", src, e.get("value") if isinstance(e.get("value"), (int, float)) else None,
@@ -1763,7 +1822,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
     out = []
     for (kind, sub), g in groups.items():
         could = could_show(kind, sub, matches, ds, g["counts"])
-        word, sentence = trend(g["counts"], noun, could)
+        word, sentence = match_trend(g["counts"], matches, noun, could)
         if not word:
             continue
         cat = CATALOG.get(kind) or {}
@@ -1833,7 +1892,7 @@ def tag_issues(reads, known=None, noun="match"):
         counts = [1 if x else 0 for x in f["off"]]
         measured = [x is not None for x in f["off"]]
         saw = sum(measured)
-        word, sentence = trend(counts, noun, measured)
+        word, sentence = match_trend(counts, reads, noun, measured)
         evidence = [{"match": m["label"], "file": m["name"], "count": 1, "more": 0, "items": [{"source": f"match log {m['name']}", "text":
                      f"{q['moved_cm'] / 2.54:.1f} in and {q['turned_deg']:.1f}° from its place, over {q['views']} views with other tags."}]}
                     for m, q in reversed([(m, ((m.get("tags") or {}).get("tags") or {}).get(i)) for m in reads]) if q and q["off"]]
@@ -1965,7 +2024,7 @@ def fault_rows(reads, noun="match"):
         per = [(r.get("faults") or {}).get(k) or {} for r in reads]
         counts = [p.get("count") or 0 for p in per]
         could = [bool(a or c) for a, c in zip(ran, counts)]
-        word, sentence = trend(counts, noun, could)
+        word, sentence = match_trend(counts, reads, noun, could)
         if not word:
             continue
         title, level = fault_title(k)
@@ -2130,6 +2189,7 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
     reads.sort(key=lambda m: m["mtime"])
     if ledger:
         feed_battery_history(reads)
+    reads = told_apart(reads)
     ds = [ds_session_for(m, sessions) for m in reads]
     mine = (wiring_map or {}).get("ownChecks") or []
     if mine:

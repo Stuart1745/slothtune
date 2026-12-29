@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 5
+ACT_VERSION = 6
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -638,6 +638,9 @@ def read(series, summary=None, name=None):
     if not enabled:
         cant.append("The robot was never enabled in this log." if series.get("/DriverStation/Enabled") else
                     "When the robot was enabled: this log doesn't say.")
+    if getattr(series, "clock0", 0.0) >= 1:      # decision 624
+        cant.append(f"The roboRIO's own clock, which read {series.clock0:.0f} s as this log began (it counts from power-on). "
+                    f"AdvantageScope shows that clock: a time here is {series.clock0:.0f} s later there.")
     alliance = path_poses(series, ph, blocks[:BLOCKS_MAX])
     out_blocks = [{k: b[k] for k in ("name", "n", "step", "depth", "row", "t0", "t1", "needs", "kinds", "idle", "how", "by", "label", "said", "unnamed", "top")} | ({"pose": b["pose"]} if "pose" in b else {})
                   for b in blocks[:BLOCKS_MAX]]

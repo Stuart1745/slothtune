@@ -49,7 +49,7 @@ DRIFT_ENDS = 3        # the first and the last this many are compared
 EVIDENCE = 4          # the newest matches whose evidence a season's trouble carries
 # What of a kept read the season uses: the rest (the auto's path, build quality's rows) stays on disk.
 KEEP = ("name", "label", "mtime", "info", "fms", "duration_s", "simulated", "battery", "battery_fit", "battery_min",
-        "loop_overruns", "enabled_s", "looked", "events", "acute", "power", "measures", "steps")
+        "loop_overruns", "enabled_s", "looked", "clock", "events", "acute", "power", "measures", "steps")
 
 _LOCK = threading.Lock()   # one season is gathered at a time: two would read the same logs twice
 _KEYS = {}                 # {(log, its size and time, the logs beside it, the CAN IDs): its kept read's key}
@@ -203,6 +203,10 @@ def season_trend(counts, ms, could=None, noun="match"):
     times it happened in each match (oldest first), with a sentence that fits a long list. ``could``:
     which of the matches could have shown it; only those are counted (decision 599). A trouble ``trend`` calls gone that has stayed away this
     long before, and come back, is "again": its record says it returns."""
+    if any(len(g) > 1 for g in PM.runs(ms)):     # decision 624: a match in two logs is one match
+        parts = PM.runs(ms)
+        could = None if could is None else [any(could[i] for i in g) for g in parts]
+        counts, ms = [sum(counts[i] for i in g) for g in parts], [ms[g[0]] for g in parts]
     of_all = len(counts)
     if could is not None:
         kept = [(c, m) for c, m, k in zip(counts, ms, could) if k or c]
@@ -256,7 +260,8 @@ def troubles(ms, days, wiring_map=None, noun="match"):
                else "past" if word in ("gone", "once") else "chronic")
         ev = x.get("evidence") or []
         out.append({"key": x["key"], "kind": x["kind"], "level": x["level"], "title": x["title"], "what": x["what"],
-                    "trend": word, "trend_text": sentence, "seen": len(seen), "of": sum(could), "times": sum(counts),
+                    "trend": word, "trend_text": sentence, "seen": sum(any(counts[i] for i in g) for g in PM.runs(ms)),
+                    "of": sum(any(could[i] for i in g) for g in PM.runs(ms)), "times": sum(counts),
                     "first": {"label": first["label"], "day": _day(first["mtime"])},
                     "last": {"label": last["label"], "day": _day(last["mtime"])}, "class": cls,
                     "days": [[sum(1 for i in g["idx"] if counts[i]), sum(could[i] for i in g["idx"])] for g in days],
@@ -328,6 +333,7 @@ def build(reads, wiring_map=None, noun="match", pending=0, bad=(), found=None, l
     sims = sum(1 for m in reads if m.get("simulated"))
     short = sum(1 for m in reads if not m.get("simulated") and (m.get("enabled_s") or 0) < PM.SHORT_S)
     ms = [m for m in reads if not m.get("simulated") and (m.get("enabled_s") or 0) >= PM.SHORT_S]
+    ms = PM.told_apart(ms)
     days = groups(ms)
     which = {i: k for k, g in enumerate(days) for i in g["idx"]}
     left = []

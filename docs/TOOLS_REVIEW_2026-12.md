@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 623)
+## Through the night (2026-12-26 to 27, decisions 475 to 624)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1454,6 +1454,14 @@ Looked at and left alone, so nobody chases them again:
   that say how long the robot was without its code and what has to be set again (forward, and the auto). All 20 breaks in the real sessions were
   sorted correctly, and none of them was joined, because the robot was disabled each time. No real one with the robot enabled has been seen yet:
   two checks for that are in ROBOT_DAY.md. Recommendation: keep.
+- **624. A match log is read on its own clock, and a match in two logs counts once.** AdvantageKit stamps its log with the roboRIO's clock,
+  which WPILib's docs say counts from the FPGA's start and not from the robot code's. So a log written after a deploy or a restart begins
+  minutes in. Everything here took the last stamp for the length: with the clock 30 minutes on, a 37 s run read as 1837 s and filled the last
+  2% of the timeline. Now each log starts at 0, and the timeline says how far AdvantageScope's times are from its own. When that clock runs on
+  from a log that stopped with the robot enabled into the next one, only the code stopped, and After the match says so instead of blaming the
+  roboRIO. And when the code restarts in a match the field ran, its two logs are one match in every "new", "gone" and "every match", so a
+  short clean log after the restart no longer makes the trouble look fixed. Tried on a simulator's log with its clock moved, never on a real
+  robot's. Recommendation: keep.
 
 ## When the robots are back, in order
 

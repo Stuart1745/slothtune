@@ -67,12 +67,13 @@ class DamagedLog(unittest.TestCase):
         f = self.write(b"".join(parts))
         r = logsummary.read(f)
         self.assertAlmostEqual(r.unread, 0.5, delta=0.02)
-        said = [x for x in logsummary.summarize(r)["findings"] if "is damaged after 31 s" in x["title"]]
+        # 30 s into the log, which began when its clock read 1 s (decision 624).
+        said = [x for x in logsummary.summarize(r)["findings"] if "is damaged after 30 s" in x["title"]]
         self.assertEqual(len(said), 1)
         self.assertIn("The robot didn't stop there", said[0]["why"])
         rep = postmatch.report([f], cache=os.path.join(self.top, "reads"), ds_sessions=[])
         self.assertEqual(len(rep["unreadable"]), 1)
-        self.assertRegex(rep["unreadable"][0], r"akit_x\.wpilog after 31 s \(the file is damaged there; (49|50|51)% of it comes after\)")
+        self.assertRegex(rep["unreadable"][0], r"akit_x\.wpilog after 30 s \(the file is damaged there; (49|50|51)% of it comes after\)")
 
 
 if __name__ == "__main__":

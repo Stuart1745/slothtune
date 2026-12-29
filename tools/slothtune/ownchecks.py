@@ -28,7 +28,7 @@ GETTERS = {"boolean": "getBoolean", "int64": "getInteger", "double": "getDouble"
 MOST, EVENTS, KEYS = 30, 50, 2000       # checks a robot, times kept a log, names offered
 DS = "/DriverStation/"
 _MEMO = {}              # {a kept answer's file: the answer}: a season asks for hundreds each time it is shown
-VERSION = 2             # bump when an answer changes: kept ones are worked out again
+VERSION = 3             # bump when an answer changes: kept ones are worked out again
 
 
 def label(key):
@@ -110,6 +110,7 @@ def _scan(path, keep):
             except Exception:  # noqa: BLE001 - a malformed record is skipped, not fatal
                 continue
     wpilog.old_names(out)
+    L.own_clock(out)            # decision 624
     return out, types
 
 

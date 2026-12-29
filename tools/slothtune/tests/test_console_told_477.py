@@ -116,7 +116,7 @@ class ReadMatch(unittest.TestCase):
 
     def test_a_match_logs_console_is_read_and_kept_with_the_match(self):
         read = PM.read_match(self.write("akit_q12.wpilog"), None, self.cache, [])
-        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 3, "at_s": 3}]})
+        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 3, "at_s": 2}]})
         again = PM.read_match(os.path.join(self.tmp.name, "akit_q12.wpilog"), None, self.cache, [])
         self.assertEqual(again["told"], read["told"], "the kept read has it too")
         got = [x for x in PM.issues([read]) if x["kind"] == "dropout"]
@@ -127,7 +127,7 @@ class ReadMatch(unittest.TestCase):
         """A match log keeps a value only when it changes (AdvantageKit; the test logs are written the same
         way), so the count from a match log is the least it was said."""
         read = PM.read_match(self.write("akit_q13.wpilog", other_lines=False), None, self.cache, [])
-        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 1, "at_s": 3}]})
+        self.assertEqual(read["told"], {"can_gone": [{"name": "Intake", "times": 1, "at_s": 2}]})
         item = PM.issues([read])[0]["evidence"][0]["items"][0]
         self.assertIn("a line it repeats is kept once", item["source"])
 

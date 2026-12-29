@@ -49,7 +49,8 @@ class Series(dict):
     2027's are given their 2026 names too, :mod:`wpilog`), ``cut_short`` (a compressed log with no end) and
     ``frames`` (decision 427: each SPARK's missing frames from REV's own log, once :mod:`otherlogs` has lined
     it up with this one; None without it) and ``link`` (decision 436: the Driver Station's drops and Wi-Fi
-    numbers from its own log, lined up the same way; None without it)."""
+    numbers from its own log, lined up the same way; None without it). ``clock0`` (decision 624): what the log's
+    own clock read as it began, taken off every time in it (:func:`own_clock`)."""
 
     replayed = False
     simulated = False
@@ -61,6 +62,7 @@ class Series(dict):
     command_times = None    # which command used how much of the loop (commandsv3.times, decision 502)
     frames = None
     link = None
+    clock0 = 0.0
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
@@ -132,6 +134,23 @@ RADIO_NETS = (("networkStatus6", "6 GHz"), ("networkStatus24", "2.4 GHz"))
 RADIO_NO_READING = -999
 
 
+def own_clock(series):
+    """Decision 624: puts a log on its own clock, 0 as it began, in place. Returns what its clock read then.
+
+    AdvantageKit stamps a log with the roboRIO's clock, which counts from when the roboRIO got its power and not
+    from when the code started. A log written after a deploy, or after the code restarted in a match, begins
+    minutes in, and everything here takes a log's last stamp for its length: a 37 s run half an hour after
+    power-on read as 1837 s, all of it in the last 2% of the timeline. The first Driver Station record is the
+    first loop; what the log says of itself (its metadata) can be stamped earlier, and is put at 0."""
+    first = series.get("/DriverStation/Enabled")
+    t0 = first[0][0] if first else min((s[0][0] for s in series.values() if s), default=0.0)
+    if t0 <= 0:
+        return 0.0
+    for k in list(series):
+        series[k] = [(max(0.0, t - t0), v) for t, v in series[k]]
+    return t0
+
+
 def read(path):
     """``{key: [(seconds, value), ...]}`` for the keys the summary reads (a :class:`Series`).
 
@@ -193,9 +212,13 @@ def read(path):
             v = list(v)
         out.setdefault(e[0], []).append((rec.getTimestamp() / 1e6, v))
     out.unread = wpilog.unread(path, size)
+    out.year = 2027 if wpilog.old_names(out) else 2026
+    alone = not out
+    out.clock0 = own_clock(out)
+    v3 = {k: [(max(0.0, t - out.clock0), b) for t, b in seq] for k, seq in v3.items()} if out.clock0 else v3
     if v3 and not out.get(commandsv3.ACTIVE):       # Sloth Tune's own list says more: it comes first
         snaps = commandsv3.pick(v3)
-        if not out:         # WPILib's own log, not AdvantageKit's: its clock need not start near 0
+        if alone:           # WPILib's own log, not AdvantageKit's: its clock need not start near 0
             snaps = [(t - snaps[0][0], b) for t, b in snaps]
         running, loops = commandsv3.read(snaps)
         if any(lines for _, lines in running):
@@ -204,7 +227,6 @@ def read(path):
             if out.command_times:
                 out[commandsv3.TIME] = [(t, ms) for t, ms, _ in loops if ms is not None]
     out.simulated = is_simulated(out)
-    out.year = 2027 if wpilog.old_names(out) else 2026
     return out
 
 
