@@ -1267,11 +1267,14 @@ const Trouble = (() => {
       .filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
     const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
       .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
+    // What the tool answered by itself, so starting on check 3 of 5 is no surprise.
+    const no = c.checks.filter(k => k.auto_answer === "no").length, yes = c.checks.filter(k => k.auto_answer === "yes").length;
+    const tool = no + yes ? `<span>The tool has already answered ${no + yes} of them itself: ${[no && `${no} not fine, so ${no === 1 ? "it comes" : "they come"} first`, yes && `${yes} fine`].filter(Boolean).join(", ")}.</span>` : "";
     return `<div class="ts-node-body ts-intro"><div class="ts-kicker">Before the checks</div>
       <h2 class="ts-q" id="ts-q" tabindex="-1">Is this what you see?</h2>
       <p class="ts-looks">${esc(c.looks_like)}</p>
       ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
-      <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>
+      <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}
         ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}${tip[1] ? `<span>${esc(tip[1])}</span>` : ""}
         <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div>
       ${near.length ? `<div class="ts-near"><b>Not quite it? Close to it:</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : ""}</div>

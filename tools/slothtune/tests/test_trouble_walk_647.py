@@ -98,7 +98,8 @@ class Page(unittest.TestCase):
     # ---- 647: is this what you see?
     def test_a_problem_opens_on_what_it_looks_like(self):
         intro = self._fn("introHtml", "goneHtml")
-        for words in ("Is this what you see?", "What comes next", "data-start", "data-not-it", "Close to it"):
+        for words in ("Is this what you see?", "What comes next", "data-start", "data-not-it", "Close to it",
+                      "The tool has already answered"):
             self.assertIn(words, intro)
         self.assertIn("!seen ? introHtml(c)", self.js)
         # Skipped when the logs sent the person here, or the case already holds their answers.
