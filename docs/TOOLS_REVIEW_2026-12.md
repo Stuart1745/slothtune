@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 605)
+## Through the night (2026-12-26 to 27, decisions 475 to 606)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1376,6 +1376,10 @@ Looked at and left alone, so nobody chases them again:
   an offsets capture with no encoders in it, and settings, PathPlanner, version and network checks that had read nothing. The joystick's
   trigger and button steps said "nothing wrong" with no readings, and the settings compare said "the same" with no file in both. Each now
   says nothing was read. Recommendation: keep.
+- **606. The slip test suggests a limit only when every wheel was tested.** A wheel that didn't slip counted as good grip without a look at
+  how much current it carried, so a wheel with no power "never slipped up to 60 A" and the run scored 100 and offered the limit to save. A
+  wheel now counts when it slipped or carried 90% of the ceiling; otherwise the report names it, says what to check and suggests nothing.
+  A run with one unreadable current no longer stops the report from opening. Recommendation: keep.
 
 ## When the robots are back, in order
 

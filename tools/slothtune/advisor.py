@@ -2465,6 +2465,11 @@ def _grip_findings(report, ctx):
                                       learn="traction", code="slip.grip"))
 
 
+# Decision 606: a wheel that didn't slip has only shown its grip if it carried this much of the ceiling (the
+# robot calls it held at 95%, and samples are averaged).
+PUSHED = 0.9
+
+
 def slip_report(result, ctx=None):
     """The wall push: each wheel's breakaway current, the drive current limit to use, and the
     carpet's grip."""
@@ -2494,7 +2499,7 @@ def slip_report(result, ctx=None):
         F.append(finding("info", "Simulation has no carpet",
                          "This proves the test runs; the numbers mean nothing. Run it on the robot.", code="slip.sim"))
 
-    found = {}
+    found, slid = {}, set()
     for i in mods:
         amps = [abs(a) if A.finite(a) else float("nan") for a in ch[f"m{i}.amps"]]
         v = ch.get(f"m{i}.v") or [0.0] * len(amps)
@@ -2507,6 +2512,9 @@ def slip_report(result, ctx=None):
         report["modules"][names[i]] = m
         if k is not None:
             found[names[i]] = peak
+            slid.add(i)
+            if not A.finite(peak):
+                continue
             report["annotations"].append({
                 "type": "point", "t": t[k], "y": peak, "learn": "traction", "label": f"{_abbr(names[i])} {peak:.0f} A",
                 "text": f"{names[i]} breaks loose at {peak:.1f} A: past this its push is more than the carpet "
@@ -2517,6 +2525,25 @@ def slip_report(result, ctx=None):
                                       "text": f"The ceiling for this run, {ceiling:.0f} A: never above the team's policy."})
 
     n = len(mods)
+    # Decision 606: a wheel with no power, or whose current can't be read, "never slipped" either. Any of the
+    # four can be the one that slips first, so no limit comes from a run that left one out.
+    weak = [names[i] for i in mods if not A.finite(report["modules"][names[i]]["peak_a"])
+            or (ceiling and i not in slid and report["modules"][names[i]]["peak_a"] < PUSHED * ceiling)]
+    if weak or not mods:
+        found_words = f" {', '.join(f'{k} slipped at {a:.0f} A' for k, a in found.items() if A.finite(a))}." if any(A.finite(a) for a in found.values()) else ""
+        most = {k: report["modules"][k]["peak_a"] for k in weak}
+        report["wheels_slipped"] = len(found)
+        report["summary"] = "Slip test: " + (f"{len(weak)} of {n} wheels not tested" if mods else "nothing recorded") + ", no limit found"
+        if (result.get("outcome") or "DONE") == "DONE":
+            F.append(finding(
+                "error", f"Not tested: {', '.join(weak)}" if mods else "No wheel's current was recorded",
+                ("; ".join(f"{k} " + (f"only reached {a:.0f} A of the {ceiling:.0f} A ceiling" if A.finite(a) else "sent no current reading")
+                           for k, a in most.items()) + ", and it didn't slip: so this doesn't show how well it grips."
+                 if mods else "Nothing to judge.") + found_words + " The wheel that slips first sets the limit, so none is suggested. Check "
+                "that motor's power (its breaker and power leads) and its controller's lights, charge the battery, and run it again.",
+                {"type": "run", "test": "slip", "env": "FIELD"}, code="slip.not_pushed", part=weak or None))
+        return _finish(report)
+
     # The test's job is a drive limit: from the weakest breakaway, or the policy itself when the carpet
     # grips past the ceiling. Either is a pass; how many wheels slipped is information (a grippy
     # carpet slipping none used to score 0, and the Guide step could never tick).

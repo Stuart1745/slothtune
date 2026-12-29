@@ -301,7 +301,7 @@ def delay(t, pos, ctrl_vel, max_s=0.15):
         if dt > 0:
             dv[k] = (pos[k + 1] - pos[k - 1]) / dt
     dt = sorted(t[k + 1] - t[k] for k in range(n - 1))[(n - 1) // 2]
-    if dt <= 0:
+    if not dt > 0:                 # a time that couldn't be read is no time step (decision 606)
         return None
     # Its scale: the controller's speed units may not be the position's per second (RPM).
     scale = None
