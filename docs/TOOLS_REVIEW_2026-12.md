@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 646)
+## Through the night (2026-12-26 to 29, decisions 475 to 651)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1570,6 +1570,30 @@ Looked at and left alone, so nobody chases them again:
 - **646. A wheel coasting to a stop isn't a move.** A wheel's step test ends by telling it to stop. In the simulator the wheel was
   still turning a second later, which was read as a move that never settled, and the tuner took kP down every round for it. A wheel's
   goal of zero is no longer judged. Found by rehearsing 642 to 645 on the simulator. Recommendation: keep.
+
+Troubleshoot, walked one step at a time (asked for on 12-29: "really walk the students through the symptoms
+they are seeing and walking them through testing and fixing the problem with deliberately one step at a time"):
+
+- **647. A problem opens on "Is this what you see?"** Before any check: what the problem looks like, how many checks
+  come next and where they are done, and the problems close to it. Yes starts the checks; No goes back to the list.
+  It is skipped when the logs sent the person there, or when the case already holds their answers. Recommendation: keep.
+- **648. Each check is walked: Test, Fix, Test again, Problem gone?** A strip over the check shows the step. The
+  test says how to check before it asks, a sentence a line, and each answer says what it does next. A No shows the
+  cause and the fix as numbered steps. "I did the fix" asks the same check again with fresh evidence; a second No
+  says to go through the fix once more and then ask a mentor. Recommendation: keep.
+- **649. A problem ends.** After a fix tests fine, the page asks whether the problem is gone. Yes closes the case as
+  fixed, with what was wrong and what fixed it, and the next time that problem is opened it says what ended it. No
+  keeps the fix in the record and goes on to the next check. A closed problem that comes back opens the same case
+  again. With every check fine, the page lists what to do next, in order. Recommendation: keep.
+- **650. "I can't tell: come back to it."** A check a person can't answer is put off until the others are done,
+  instead of guessed. Not answered a second time, it is left for a mentor and named at the end. Recommendation: keep.
+- **651. Start here asks two questions, one at a time.** "What is the robot doing wrong?" (the nine groups, each with
+  what it looks like), then "Which of these is closest to what you see?" (that group's problems, every one, each
+  with what it looks like). The page with every problem on it (decision 281) is one press away, and a laptop that
+  chooses it keeps it as its first page. This changes what 281 made the first page. Recommendation: keep the
+  questions first; say so if the full page should be first again.
+  Checked for 647 to 651 on four problems at 1920x940 and 1536x740, light and dark: no page scroll and no page
+  errors. Not yet used by a student.
 
 ## When the robots are back, in order
 

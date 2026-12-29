@@ -50,7 +50,8 @@ The award texts change each season. Check them on FIRST's awards pages before th
 
 1. **Troubleshoot, Start here.** Pick a symptom ("it drives crooked"). Show that it asks the
    easiest question first and says where each answer comes from: the files, the live robot, the
-   network check, a match log, or a person's check.
+   network check, a match log, or a person's check. Answer one No: it shows the cause and the fix,
+   asks the same check again, then asks whether the problem is gone.
 2. **Tune drive train.** One saved run's graph: what the controller saw, what it did, and what a
    change would do.
 3. **Wiring.** The live CAN map on FIRST's drawing, with one device outlined.

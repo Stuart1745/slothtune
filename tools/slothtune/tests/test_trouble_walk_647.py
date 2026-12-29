@@ -1,0 +1,180 @@
+"""Decisions 647 to 651: Troubleshoot walks a person one step at a time. Start here asks what the robot is
+doing wrong and then which problem is closest; a problem opens on "Is this what you see?"; each check goes
+Test, Fix, Test again, Problem gone?; a problem ends as fixed; and "I can't tell" puts a check off."""
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+import time
+import unittest
+from pathlib import Path
+
+from slothtune import diagnose, flaglog as FL
+
+WEB = Path(__file__).resolve().parents[1] / "web"
+DAY = 86400.0
+T0 = time.mktime(time.strptime("20261201-120000", "%Y%m%d-%H%M%S"))
+
+
+def split_all(texts):
+    """The page's own sentence splitter, run on each text."""
+    js = (WEB / "trouble.js").read_text(encoding="utf-8")
+    fn = js[js.index("  function sentences(text) {"):js.index("  // How to check: what to do first")]
+    body = "const T = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify(T.map(sentences)));"
+    out = subprocess.run(["node", "-e", fn + body], input=json.dumps(texts), capture_output=True, text=True,
+                         encoding="utf-8", timeout=60)
+    if out.returncode:
+        raise AssertionError(out.stderr)
+    return json.loads(out.stdout)
+
+
+class Sentences(unittest.TestCase):
+    def test_no_word_of_any_check_is_lost_and_each_line_starts_a_sentence(self):
+        texts = [c[key] for s in diagnose.SYMPTOMS for c in s["checks"] for key in ("how", "fix")]
+        for text, parts in zip(texts, split_all(texts)):
+            self.assertEqual(" ".join(parts), " ".join(text.split()), text)
+            for p in parts:
+                self.assertTrue(p[0].isupper() or p[0].isdigit() or p[0] in "'\"(", (text, p))
+
+    def test_a_number_a_file_name_and_an_abbreviation_end_nothing(self):
+        got = split_all(["Set the ramp to 0.25 s. Then save swervedrive.json and deploy.",
+                         "Use a small step, e.g. 0.1 V. Then run it.",
+                         "Tighten it (see the drawing.) Then test.",
+                         "One step only"])
+        self.assertEqual(got[0], ["Set the ramp to 0.25 s.", "Then save swervedrive.json and deploy."])
+        self.assertEqual(got[1], ["Use a small step, e.g. 0.1 V.", "Then run it."])
+        self.assertEqual(got[2], ["Tighten it (see the drawing.)", "Then test."])
+        self.assertEqual(got[3], ["One step only"])
+
+    def test_a_question_stays_with_its_answer(self):
+        self.assertEqual(split_all(["Files changed? Deploy them. Then test again."])[0],
+                         ["Files changed? Deploy them.", "Then test again."])
+
+
+class Page(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.js = (WEB / "trouble.js").read_text(encoding="utf-8")
+        cls.css = (WEB / "style.css").read_text(encoding="utf-8")
+        cls.tips = (WEB / "tips.js").read_text(encoding="utf-8")
+
+    def _fn(self, name, until):
+        return self.js[self.js.index(f"function {name}"):self.js.index(f"function {until}")]
+
+    # ---- 651: Start here's two questions
+    def test_start_here_asks_two_questions_and_keeps_the_whole_page_a_press_away(self):
+        pick = self._fn("pickHtml", "entryHtml")
+        for words in ("Question 1 of 2", "What is the robot doing wrong?", "Question 2 of 2",
+                      "Which of these is closest to what you see?", 'data-pick="${esc(x.key)}"', 'data-board="1"'):
+            self.assertIn(words, pick)
+        # Every problem of the group, each with what it looks like: none cut off.
+        self.assertIn("${g.symptoms.map(id =>", pick)
+        self.assertIn("sym(id).looks_like", pick)
+        self.assertNotIn("slice(", pick)
+        self.assertIn("${boardFirst ? boardHtml() : pickHtml()}", self.js)
+        self.assertIn('localStorage.setItem("slothtune.trouble.board"', self.js)
+        self.assertIn('data-board="0"', self._fn("boardHtml", "helpHtml"))
+
+    def test_the_two_questions_reach_every_problem(self):
+        ids = [i for _k, _label, _looks, group in diagnose.ENTRY for i in group]
+        self.assertEqual(sorted(ids), sorted(s["id"] for s in diagnose.SYMPTOMS))
+        for s in diagnose.SYMPTOMS:
+            self.assertTrue(s["looks_like"].strip(), s["id"])
+        for _k, label, looks, _group in diagnose.ENTRY:
+            self.assertTrue(label and looks)
+
+    def test_back_from_a_problem_lands_on_its_group(self):
+        self.assertIn("pickGroup = (entry.find(b => b.symptoms.includes(id)) || {}).key || null;", self.js)
+        self.assertIn('if (homeView === "symptoms") { causeStates = null; pickGroup = null; }', self.js)
+
+    # ---- 647: is this what you see?
+    def test_a_problem_opens_on_what_it_looks_like(self):
+        intro = self._fn("introHtml", "goneHtml")
+        for words in ("Is this what you see?", "What comes next", "data-start", "data-not-it", "Close to it"):
+            self.assertIn(words, intro)
+        self.assertIn("!seen ? introHtml(c)", self.js)
+        # Skipped when the logs sent the person here, or the case already holds their answers.
+        self.assertIn('seen = same || !!log || was.some(x => x && x.by === "you")', self.js)
+
+    # ---- 648: test, fix, test again
+    def test_each_check_is_walked_in_four_steps(self):
+        self.assertIn('const WALK = [["test", "Test"], ["fix", "Fix"], ["again", "Test again"], ["gone", "Problem gone?"]];', self.js)
+        node = self._fn("nodeHtml", "introHtml")
+        self.assertIn('walkHtml(fixing ? "fix" : retest ? "again" : "test")', node)
+        for words in ("How to fix it", "<b>Cause:</b>", "I did the fix", "It wasn't this", "What did you find?",
+                      "Something changed, so test it again.", "Tested again, and it is still not fine."):
+            self.assertIn(words, node)
+        self.assertLess(node.index("${look}${go}"), node.index('data-yes="${i}"'), "how to check comes before the answers")
+        self.assertIn('<ol class="ts-do">', self.js)
+
+    def test_the_fix_step_shows_what_was_found_not_what_could_be_checked(self):
+        node = self._fn("nodeHtml", "introHtml")
+        self.assertIn('const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;', node)
+        self.assertIn('${fixing && !told ? "" : evidenceHtml(k, i)}', node)
+
+    def test_a_fix_is_tested_again_before_the_robot_is_tried(self):
+        self.assertIn('    again = i;\n    goneAsk = answers[i] === "yes" ? i : -1;', self.js.replace("\r\n", "\n"))
+        ans = self.js[self.js.index("  function answer(i, v, over) {"):self.js.index("  function gone(yes) {")]
+        self.assertIn("goneAsk = i", ans)
+        self.assertIn("tries[i]", ans)
+
+    # ---- 649: a problem ends
+    def test_a_problem_is_closed_as_fixed_only_when_it_is_gone(self):
+        gone = self.js[self.js.index("  function gone(yes) {"):self.js.index("  async function cameBack() {")]
+        self.assertIn('outcome: "fixed"', gone)
+        self.assertIn('action: "close", result: "fixed"', gone)
+        self.assertIn("fixedSet.add(i)", gone)
+        for words in ("Now try the robot. Is the problem gone?", 'data-gone="yes"', 'data-gone="no"', "Solved.",
+                      "What was wrong:", "What fixed it:", "data-came-back", "Every usual cause checked out."):
+            self.assertIn(words, self.js)
+
+    def test_the_rail_says_where_the_walk_is(self):
+        rail = self._fn("railHtml", "stepsHtml")
+        self.assertIn('i === solved ? "fine" : i === at ? "now"', rail)
+        for word in ('"try the robot"', '"test again"', '"fixed it"', '"put off"', '"couldn\'t tell"'):
+            self.assertIn(word, rail)
+
+    # ---- 650: can't tell
+    def test_a_check_nobody_can_answer_is_put_off_not_guessed(self):
+        node = self._fn("nodeHtml", "introHtml")
+        self.assertIn('data-skip="${i}"', node)
+        self.assertIn("I can't tell: come back to it", node)
+        self.assertIn("I still can't tell", node)
+        self.assertIn('retest || skips[i] === 2 ? ""', node, "no third time, and not while a fix is being tested")
+
+    def test_new_controls_have_their_hover_text_and_touch_size(self):
+        for k in ("trouble.walk", "trouble.retest", "trouble.unno", "trouble.skip", "trouble.start", "trouble.not-it",
+                  "trouble.near", "trouble.gone-yes", "trouble.gone-no", "trouble.came-back", "trouble.looks",
+                  "trouble.pick", "trouble.pick-back", "trouble.board", "trouble.questions"):
+            self.assertIn(f'"{k}": [', self.tips)
+            self.assertIn(f'data-tip="{k}"', self.js)
+        self.assertRegex(self.css, r"\.ts-answer > \.btn \{[^}]*min-height: 56px")
+        self.assertRegex(self.css, r"\.ts-pick-card \{[^}]*min-height: 56px")
+
+
+class Outcome(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="st-walk-")
+        self.out = os.path.join(self.dir, "outcomes.jsonl")
+
+    def tearDown(self):
+        shutil.rmtree(self.dir, ignore_errors=True)
+
+    def test_what_ended_it_is_said_the_next_time(self):
+        FL.add_outcome("Robo", "motor_dead", "cause", check=2, title="Is its plug seated?", path=self.out, now=T0)
+        self.assertTrue(FL.add_outcome("Robo", "motor_dead", "fixed", check=2, title="Is its plug seated?",
+                                       path=self.out, now=T0 + 600))
+        text = FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + DAY, today="20261202")["text"]
+        self.assertIn('It found: "Is its plug seated?".', text)
+        self.assertIn('What ended it on 12-01: the fix for "Is its plug seated?".', text)
+
+    def test_a_fix_alone_is_not_read_as_every_check_passing(self):
+        FL.add_outcome("Robo", "motor_dead", "fixed", check=1, title="Is it free of faults?", path=self.out, now=T0)
+        text = FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + DAY, today="20261202")["text"]
+        self.assertNotIn("Every check passed", text)
+        self.assertIn("What ended it on", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

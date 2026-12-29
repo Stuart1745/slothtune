@@ -11,6 +11,32 @@ const Trouble = (() => {
   // picture opens on it; otherwise the pane picked last stays.
   let caseNow = null, noteDraft = "";
   let sideTab = "case", sideKeep = "case", sideFor = "";
+  // Decision 647: the walk. A problem opens on "Is this what you see?". Then each check is walked a step at a
+  // time: test it; when it is not fine, fix it, test it again, and try the robot: is the problem gone?
+  let seen = false;          // the person said this is what they see
+  let again = -1;            // the check being tested again after its fix
+  let goneAsk = -1;          // the check whose fix held: is the problem itself gone?
+  let solved = -1;           // the check whose fix ended it
+  let fixedSet = new Set();  // checks fixed that didn't end it
+  let tries = {};            // check -> times its fix was tested again and it was still not fine
+  let skips = {};            // decision 650: check -> 1 put off until the others are done, 2 couldn't tell
+  function resetWalk() { again = -1; goneAsk = -1; solved = -1; fixedSet = new Set(); tries = {}; skips = {}; }
+  // What the case's record says of the walk, so a problem opened again carries on at the same step.
+  function walkFromCase(c) {
+    if (!c || c.status !== "open") return;
+    let redo = -1, held = -1;
+    const moved = () => { if (held >= 0) fixedSet.add(held); held = -1; };
+    for (const e of c.entries || []) {
+      if (e.kind === "note" || e.kind === "close" || e.kind === "reopen") { moved(); continue; }
+      if (e.kind !== "answer" || typeof e.check !== "number" || e.by === "tool") continue;
+      if (!e.a) { moved(); redo = e.why === "fixed" ? e.check : -1; }
+      else if (e.a === "yes" && e.check === redo) { held = redo; redo = -1; }
+      else if (e.a === "no" && e.check === redo) tries[redo] = (tries[redo] || 0) + 1;
+      else moved();
+    }
+    again = redo >= 0 ? redo : held;
+    goneAsk = held;
+  }
   // Decision 465: what the robot is doing, beside the question. The robot's stream has no history, so
   // the page keeps the last minute of the numbers a problem is usually read from; and the newest match
   // log's timeline, read once and kept until the tab is opened again.
@@ -252,13 +278,14 @@ const Trouble = (() => {
   function boardHtml() {
     const title = id => (symptoms.find(x => x.id === id) || {}).title || id;
     return `<section class="ts-board" aria-labelledby="ts-board-h">
-      <h3 id="ts-board-h" data-tip="trouble.entry">What does your robot look like it's doing wrong?</h3>
+      <h3 id="ts-board-h" tabindex="-1" data-tip="trouble.entry">What does your robot look like it's doing wrong?</h3>
       <div class="ts-groups">${entry.map(b => `<section class="ts-group" aria-labelledby="ts-g-${esc(b.key)}">
         <h4 id="ts-g-${esc(b.key)}"><span class="ts-group-ic">${branchIcon(b.key)}</span><span>${esc(b.label)}</span></h4>
         <p class="ts-group-d">${esc(b.looks_like)}</p>
         <ul class="ts-group-list">${b.symptoms.map(id => `<li><button class="ts-sym" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>${esc(title(id))}</button></li>`).join("")}</ul>
       </section>`).join("")}</div>
-      <p class="small ts-board-foot">None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button>.
+      <p class="small ts-board-foot">Not sure which? <button class="linkbtn" data-board="0" data-tip="trouble.questions" data-quiet>Answer one question at a time</button>.
+        None of these? <button class="linkbtn" data-home="all" data-tip="trouble.all">See all ${symptoms.length} problems, grouped</button>.
         Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.
         Just off the field? <button class="linkbtn" data-home="field" data-tip="trouble.field">Check the robot before it is switched off</button>.</p>
     </section>`;
@@ -473,10 +500,47 @@ const Trouble = (() => {
       </aside></div>`;
   }
 
+  // Decision 651: Start here asks one thing at a time: what the robot is doing wrong, then which
+  // problem is closest. Every problem on one page (the board) stays one press away, and a laptop
+  // that chose the board keeps it as its first page.
+  let pickGroup = null, boardFirst = false;
+  try { boardFirst = localStorage.getItem("slothtune.trouble.board") === "1"; } catch (e) { /* no storage: the questions each time */ }
+  function setBoard(on) {
+    boardFirst = on;
+    pickGroup = null;
+    try { localStorage.setItem("slothtune.trouble.board", on ? "1" : "0"); } catch (e) { /* not kept */ }
+    paintList();
+    focusPick();
+  }
+  function focusPick() {
+    const h = $("#ts-pick-h", root) || $("#ts-board-h", root);
+    if (h) h.focus();
+  }
+  function pickHtml() {
+    const g = entry.find(x => x.key === pickGroup);
+    const whole = `<button class="linkbtn" data-board="1" data-tip="trouble.board" data-quiet>${g ? "see" : "See"} every problem on one page</button>`;
+    if (!g) return `<section class="ts-board ts-pick" aria-labelledby="ts-pick-h">
+      <p class="ts-kicker">Question 1 of 2 \u00b7 Pick what you see it do, not what you think is broken.</p>
+      <h3 id="ts-pick-h" tabindex="-1" data-tip="trouble.entry">What is the robot doing wrong?</h3>
+      <div class="ts-pick-grid">${entry.map(x => `<button class="ts-pick-card" data-pick="${esc(x.key)}" data-tip="trouble.pick" data-quiet>
+        <span class="ts-group-ic">${branchIcon(x.key)}</span><span class="ts-pick-t">${esc(x.label)}</span><span class="ts-pick-s">${esc(x.looks_like)}</span></button>`).join("")}</div>
+      <p class="small ts-board-foot">Know which problem it is? ${whole}.
+        Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.
+        Just off the field? <button class="linkbtn" data-home="field" data-tip="trouble.field">Check the robot before it is switched off</button>.</p>
+    </section>`;
+    const sym = id => symptoms.find(x => x.id === id) || { title: id, looks_like: "" };
+    return `<section class="ts-board ts-pick" aria-labelledby="ts-pick-h">
+      <p class="ts-kicker"><button class="linkbtn" data-pick="" data-tip="trouble.pick-back" data-quiet>\u2039 Question 1</button> \u00b7 Question 2 of 2 \u00b7 ${esc(g.label)}</p>
+      <h3 id="ts-pick-h" tabindex="-1">Which of these is closest to what you see?</h3>
+      <div class="ts-pick-grid${g.symptoms.length > 6 ? "" : " two"}">${g.symptoms.map(id => `<button class="ts-pick-card" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
+        <span class="ts-pick-t">${esc(sym(id).title)}</span><span class="ts-pick-s">${esc(sym(id).looks_like)}</span></button>`).join("")}</div>
+      <p class="small ts-board-foot">None of these? Go back to question 1, or ${whole}.</p>
+    </section>`;
+  }
   function entryHtml() {
     if (!entry.length) return "";
     if (!causeStates && !causeLoading) loadCauses();
-    return `<div class="panel ts-entry">${flowHtml()}<div class="ts-entry-main">${boardHtml()}${laneHtml()}</div></div>`;
+    return `<div class="panel ts-entry">${flowHtml()}<div class="ts-entry-main">${boardFirst ? boardHtml() : pickHtml()}${laneHtml()}</div></div>`;
   }
 
   // The first page shows one view at a time: Start here (the one way in), every problem grouped, the
@@ -549,9 +613,11 @@ const Trouble = (() => {
     if (bqRun) bqRun.onclick = loadBq;
     const bqF = $("#bq-folder", root);
     if (bqF) bqF.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); loadBq(); } };
+    $$("[data-pick]", root).forEach(b => b.onclick = () => { pickGroup = b.dataset.pick || null; paintList(); focusPick(); });
+    $$("[data-board]", root).forEach(b => b.onclick = () => setBoard(b.dataset.board === "1"));
     $$("[data-home]", root).forEach(b => b.onclick = () => {
       homeView = b.dataset.home; lightsFrom = null; lightsReturn = null;
-      if (homeView === "symptoms") causeStates = null;   // the files, or the robot, may have changed
+      if (homeView === "symptoms") { causeStates = null; pickGroup = null; }   // the files, or the robot, may have changed; the questions start over
       paintList();
       if (homeView === "quality" && !bq && !bqBusy) loadBq();   // the saved runs alone take a moment
       if (homeView === "field" && !off && !offBusy) checkField(false);   // what is here already; Check now copies the log
@@ -706,7 +772,7 @@ const Trouble = (() => {
     let key = null;
     if (a && root.contains(a)) {
       if (a.id) key = `#${CSS.escape(a.id)}`;
-      else for (const k of ["data-light-dev", "data-home", "data-cat", "data-by", "data-light-go"]) {
+      else for (const k of ["data-light-dev", "data-home", "data-cat", "data-by", "data-light-go", "data-pick", "data-open"]) {
         if (a.hasAttribute(k)) { key = `[${k}="${CSS.escape(a.getAttribute(k))}"]`; break; }
       }
     }
@@ -734,8 +800,10 @@ const Trouble = (() => {
   }
   async function openNow(id, log) {
     App.show("trouble");
+    const same = !!current && current.id === id && seen;   // opened again from inside it (the network check)
     // Back returns to the list it was picked from: Start here, or every problem grouped.
     if (homeView !== "all") homeView = "symptoms";
+    pickGroup = (entry.find(b => b.symptoms.includes(id)) || {}).key || null;
     // Decision 464: the problem opens with its case: a new one, or the one left open, answers and all.
     const r = await App.api("/api/trouble/case", { action: "open", symptom: id, ...(log ? { log } : {}) }).catch(() => null);
     const ev = r && r.ev;
@@ -755,6 +823,12 @@ const Trouble = (() => {
     const was = r.restored || [];
     overs = new Set(was.map((x, i) => x && x.over ? i : -1).filter(i => i >= 0));   // decision 472
     answers = current.checks.map((c, i) => overs.has(i) ? "yes" : c.auto_answer || (was[i] && was[i].by === "you" ? was[i].a : null));
+    resetWalk();
+    walkFromCase(caseNow);
+    if (again >= 0 && answers[again] === "yes" && goneAsk < 0) again = -1;
+    // Decision 647: a problem picked from the list opens on what it looks like. One the logs sent here, or
+    // one already being worked, opens on its check.
+    seen = same || !!log || was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0;
     paint();
     focusNow();
   }
@@ -1020,9 +1094,11 @@ const Trouble = (() => {
       <ol class="ts-steps" aria-labelledby="ts-t${t}">${c.checks.map((k, i) => {
         if ((k.tier || 1) !== t) return "";
         const a = answers[i];
-        const state = a === "no" ? "found" : i === at ? "now" : a === "yes" ? "fine" : "ahead";
+        const state = a === "no" ? "found" : i === solved ? "fine" : i === at ? "now" : a === "yes" ? "fine" : "ahead";
         const glyph = { found: "\u2715", now: "\u203a", fine: "\u2713", ahead: "\u00b7" }[state];
-        const word = { found: "cause", now: "now", fine: overs.has(i) ? "your call" : k.auto_answer === "yes" || k.suggest === "yes" ? "fine, checked" : "fine", ahead: "" }[state];
+        const word = { found: "cause", now: i === goneAsk ? "try the robot" : i === again ? "test again" : "now",
+          fine: i === solved ? "fixed it" : fixedSet.has(i) || i === goneAsk ? "fixed" : overs.has(i) ? "your call" : k.auto_answer === "yes" || k.suggest === "yes" ? "fine, checked" : "fine",
+          ahead: skips[i] === 2 ? "couldn't tell" : skips[i] ? "put off" : "" }[state];
         const inner = `<span class="ts-g" aria-hidden="true">${glyph}</span><span class="ts-s">${esc(k.short || k.q)}</span><span class="ts-w">${word}</span>`;
         return `<li class="ts-step" data-state="${state}"${i === at ? ' aria-current="step"' : ""}>${a ? `<button data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${inner}</button>` : `<span>${inner}</span>`}</li>`;
       }).join("")}</ol></li>`).join("")}</ol>`;
@@ -1118,35 +1194,139 @@ const Trouble = (() => {
         <tbody>${groups.map((g, n) => `<tr class="ts-flip"><th scope="row">${FLIP_ROW[g.what]}</th>${g.rows.map(cell(g, n)).join("")}${
           "<td></td>".repeat(Math.max(0, names.length - g.rows.length))}</tr>`).join("")}</tbody></table></div>`;
   }
+  // Decision 648: one step on the page at a time. The strip names the four a check can take, and which is on now.
+  const WALK = [["test", "Test"], ["fix", "Fix"], ["again", "Test again"], ["gone", "Problem gone?"]];
+  function walkHtml(now) {
+    const at = WALK.findIndex(w => w[0] === now);
+    return `<ol class="ts-walk" aria-label="The steps of this check" data-tip="trouble.walk" data-quiet>${WALK.map(([k, t], n) =>
+      `<li class="${n === at ? "on" : n < at ? "done" : ""}"${n === at ? ' aria-current="step"' : ""}><span class="ts-walk-n" aria-hidden="true">${n < at ? "\u2713" : n + 1}</span>${t}</li>`).join("")}</ol>`;
+  }
+  // A check's words, a sentence at a time. A question stays with its answer ("Files changed? Deploy them."); a
+  // full stop inside a number, a file's name or "(...)" ends nothing.
+  function sentences(text) {
+    const s = String(text || ""), out = [];
+    let from = 0;
+    for (let i = 0; i < s.length; i++) {
+      if (!".!?".includes(s[i])) continue;
+      let j = i + 1;
+      while (j < s.length && "\"')".includes(s[j])) j++;
+      const next = s.slice(j).trimStart();
+      if (j < s.length && (!/\s/.test(s[j]) || !/^[A-Z0-9'"(]/.test(next))) continue;
+      if (/\b(e\.g|i\.e|vs)\.$/.test(s.slice(from, i + 1))) continue;
+      const part = s.slice(from, j).trim();
+      if (part) out.push(part);
+      from = j;
+      i = j - 1;
+    }
+    const rest = s.slice(from).trim();
+    if (rest) out.push(rest);
+    return out.reduce((m, p) => { if (m.length && m[m.length - 1].endsWith("?")) m[m.length - 1] += " " + p; else m.push(p); return m; }, []);
+  }
+  // How to check: what to do first, on a line of its own; what it tells you after it.
+  const howHtmlOf = k => { const p = sentences(k.how); return `<div class="ts-look"><b>How to check:</b>${p.map((x, n) => `<span${n ? ' class="ts-look-more"' : ""}>${Learn.link(x, 2)}</span>`).join("")}</div>`; };
+  // The fix, a step a line when it has more than one.
+  const fixHtmlOf = k => { const p = sentences(k.fix); return p.length > 1 ? `<ol class="ts-do">${p.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<span>${esc(k.fix)}</span>`; };
   function nodeHtml(c, i) {
-    const k = c.checks[i], a = answers[i], t = k.tier || 1;
+    const k = c.checks[i], a = answers[i];
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
     const au = k.auto || {}, from = [(au.lint || k.code) && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
-    const look = `<div class="ts-look"><b>Look at:</b> ${Learn.link(k.how, 2)}</div>${codeHtml(k)}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
+    const retest = again === i, fixing = a === "no";
+    // On the Fix step only what was found is shown: not a hint to connect, or a "looks fine".
+    const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;
+    const look = `${howHtmlOf(k)}${codeHtml(k)}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
+    const go = k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : "";
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
-    return `<div class="ts-node-body"><div class="ts-kicker">Tier ${t} · check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span></div>
-      ${a === "no" ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join(from.length ? '<span class="small muted">or</span>' : "")}</div>`}
-      <h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>
-      ${evidenceHtml(k, i)}${lastRunHtml(k)}
-      ${a === "no" ? "" : look}
-      ${moves && a !== "no" ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
-      ${a === "no" ? `<div class="ts-note bad"><b>Cause:</b><span>${esc(k.if_no)}</span><b>Fix:</b><span>${esc(k.fix)}</span></div>
-          ${flipsHtml(k, i)}${look}` : ""}</div>
-      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${a === "no" ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}<button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet>I fixed it, check again</button>${
-            k.auto_answer === "no" ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet>Not the cause here: go on</button>` : ""}</div>`
-        : `<div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet>Yes, fine <kbd>Y</kbd></button>
-           <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet>No <kbd>N</kbd></button></div>
-           ${k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : ""}`}</div>`;
+    return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
+      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}</div>
+      ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
+        : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>`}
+      ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Do the same check the same way: only what you find now counts.</span></div>` : ""}
+      ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>Tested again, and it is still not fine.</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
+      ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join('<span class="small muted">or</span>')}</div>`}
+      ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
+      ${fixing ? "" : `${look}${go}`}
+      ${moves && !fixing ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
+      ${fixing ? `<div class="ts-note bad"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
+          <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
+          ${flipsHtml(k, i)}${go}` : ""}</div>
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">Test it again.</span></button>
+            <button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button></div>${
+            k.auto_answer === "no" ? `<div class="row"><button class="btn small" data-over="${i}" data-tip="trouble.over" data-quiet>Not the cause here: go on</button></div>` : ""}`
+        : `<p class="ts-ask" id="ts-ask">What did you find?</p>
+           <div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet><span class="ts-a-t">Yes <kbd>Y</kbd></span><span class="ts-a-d">${retest ? "It is fine now. Try the robot." : "That part is fine. Next check."}</span></button>
+           <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
+           ${retest || skips[i] === 2 ? "" : `<div class="row"><button class="btn small" data-skip="${i}" data-tip="trouble.skip" data-quiet>${skips[i] ? "I still can't tell" : "I can't tell: come back to it"}</button></div>`}`}</div>`;
+  }
+  // Decision 647: a problem opens on what it looks like, so the checks start on the right problem.
+  function introHtml(c) {
+    const tip = TIPS["trouble.sym." + c.id] || [];
+    const n = c.checks.length, by = k => c.checks.filter(x => x.where === k).length;
+    const where = [[n - by("BLOCKS") - by("FIELD"), "at the laptop or with the robot disabled"], [by("BLOCKS"), "with the robot on blocks"], [by("FIELD"), "on the floor"]]
+      .filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
+    const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
+      .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
+    return `<div class="ts-node-body ts-intro"><div class="ts-kicker">Before the checks</div>
+      <h2 class="ts-q" id="ts-q" tabindex="-1">Is this what you see?</h2>
+      <p class="ts-looks">${esc(c.looks_like)}</p>
+      ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
+      <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>
+        ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}${tip[1] ? `<span>${esc(tip[1])}</span>` : ""}
+        <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div>
+      ${near.length ? `<div class="ts-near"><b>Not quite it? Close to it:</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : ""}</div>
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>
+        <div class="ts-answer"><button class="btn" data-start data-tip="trouble.start" data-quiet><span class="ts-a-t">Yes, that's it <kbd>Y</kbd></span><span class="ts-a-d">Start the checks.</span></button>
+          <button class="btn" data-not-it data-tip="trouble.not-it" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">Back to the list.</span></button></div></div>`;
+  }
+  // The fix held on its check: now the robot itself. Gone ends the problem; not gone, the next check.
+  function goneHtml(c, i) {
+    const k = c.checks[i];
+    return `<div class="ts-node-body">${walkHtml("gone")}
+      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · fixed: ${esc(k.short || k.q)}</div>
+      <h2 class="ts-q" id="ts-q" tabindex="-1">Now try the robot. Is the problem gone?</h2>
+      <div class="ts-note"><b>The problem was:</b><span>${esc(c.title)}. ${esc(c.looks_like)}</span></div>
+      <p class="ts-look">Do what made it happen before, the same way, and watch for it. Change nothing else first: one fix, then one test.</p></div>
+      <div class="ts-node-foot"><div class="ts-answer"><button class="btn" data-gone="yes" data-tip="trouble.gone-yes" data-quiet><span class="ts-a-t">Yes, it's gone <kbd>Y</kbd></span><span class="ts-a-d">Solved. Close it as fixed.</span></button>
+        <button class="btn" data-gone="no" data-tip="trouble.gone-no" data-quiet><span class="ts-a-t">No, it still happens <kbd>N</kbd></span><span class="ts-a-d">There is more. Next check.</span></button></div></div>`;
+  }
+  function solvedHtml(c, i) {
+    const k = c.checks[i], n = answers.filter(a => a === "yes").length;
+    return `<div class="ts-node-body"><div class="ts-kicker">Check ${i + 1} of ${c.checks.length}</div>
+      <h2 class="ts-q ok-t" id="ts-q" tabindex="-1">Solved.</h2>
+      <div class="ts-note ok"><b>What was wrong:</b><span>${esc(k.if_no)}</span><b>What fixed it:</b>${fixHtmlOf(k)}</div>
+      <p class="ts-look">${n} check${n === 1 ? "" : "s"} answered to get here.${caseNow ? " It is closed as fixed, with everything that was tried, under History." : ""}</p>
+      <p class="small muted">Tell a mentor what it was. If it comes back, the same fix keeps coming undone: look for why.</p></div>
+      <div class="ts-node-foot"><div class="row"><button class="btn primary" data-done data-tip="trouble.back" data-quiet>Back to all problems</button>
+        <button class="btn" data-came-back data-tip="trouble.came-back" data-quiet>It came back: carry on</button></div></div>`;
+  }
+  // Every check answered and none the cause: what to do next, in order.
+  function doneHtml(c) {
+    const lost = c.checks.map((k, i) => [k, i]).filter(([, i]) => skips[i] === 2 && answers[i] === null);
+    const fixed = [...fixedSet].map(i => c.checks[i]).filter(Boolean);
+    return `<div class="ts-node-body"><h2 class="ts-q" id="ts-q" tabindex="-1">${lost.length ? "Not found yet: some checks are still open." : "Every usual cause checked out."}</h2>
+      ${fixed.length ? `<div class="ts-note"><b>Fixed on the way, and the problem still happens:</b>${fixed.map(k => `<span>${esc(k.short || k.q)}</span>`).join("")}</div>` : ""}
+      ${lost.length ? `<div class="ts-note warn"><b>You couldn't tell on ${lost.length === 1 ? "this check" : "these checks"}. Do ${lost.length === 1 ? "it" : "them"} with a mentor first:</b>
+          <ul class="ts-lost">${lost.map(([k, i]) => `<li><button class="linkbtn" data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${esc(k.short || k.q)}</button></li>`).join("")}</ul></div>` : ""}
+      <div class="ts-fixit"><b>What to do next, in order:</b><ol class="ts-do">
+        <li>Try the robot once more. If the problem is gone, close it as fixed under What we tried.</li>
+        <li>Record a capture while the problem happens: the Guide's Sensor health step.</li>
+        <li>Bring the saved run to a mentor: the Runs tab has the data.</li>
+        <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div></div>
+      <div class="ts-node-foot"><div class="row"><button class="btn small primary" data-act='${esc(JSON.stringify({ type: "run", test: "capture" }))}' data-tip="trouble.action" data-quiet>Open Sensor health in the Guide</button></div></div>`;
   }
   function paint() {
     const c = current;
-    const firstOpen = answers.findIndex(a => a === null);
+    // Decision 650: a check put off waits until the others are answered; one a person couldn't tell twice is
+    // left for a mentor and named at the end.
+    const fresh = answers.findIndex((a, i) => a === null && !skips[i]);
+    const firstOpen = fresh >= 0 ? fresh : answers.findIndex((a, i) => a === null && skips[i] === 1);
     const failed = answers.indexOf("no");
     // Decision 505: the check the logs point at, until it is ruled out: before one the robot's files fail
     // (a current limit a little high has nothing to do with a controller that left the CAN bus).
     const said = logFirst ? c.checks.findIndex((k, i) => k.from_log && answers[i] !== "yes") : -1;
-    const at = said >= 0 ? said : failed >= 0 ? failed : firstOpen;
-    const k = at >= 0 ? c.checks[at] : null;
+    // The walk first: the fix that ended it, the robot being tried, then the check being tested again.
+    const walking = again >= 0 && answers[again] !== "yes";
+    const at = solved >= 0 ? solved : goneAsk >= 0 ? goneAsk : walking ? again : said >= 0 ? said : failed >= 0 ? failed : firstOpen;
+    const k = at >= 0 && seen ? c.checks[at] : null;
     // Its picture: the robot itself for a hand test (decision 116), else where to look on FIRST's drawing.
     const robotAt = k && k.handtest ? at : -1;
     const artAt = robotAt < 0 && k && k.figure ? at : -1;
@@ -1181,23 +1361,28 @@ const Trouble = (() => {
         <div class="row"><button class="btn" data-cd-q="${esc(c.title)}" data-tip="trouble.cd-problem" data-quiet>Search Chief Delphi</button>
           <button class="btn" data-discord data-tip="trouble.discord" data-quiet>Open the FRC Discord</button>
           ${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord data-tip="trouble.yagsl-discord" data-quiet>YAGSL Discord</button>` : ""}
+          ${seen ? `<button class="btn" data-looks data-tip="trouble.looks" data-quiet>What it looks like</button>` : ""}
           <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div></div>
-        <div class="ts-head-body"><p class="hint wide">${esc(c.looks_like)}
-        Yes means that part is fine; the first No is usually the cause.</p>
-        <div class="ts-head-notes">${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
+        ${(c.unasked || []).length || c.before ? `<div class="ts-head-body"><div class="ts-head-notes">
         ${(c.unasked || []).length ? `<div class="callout warn ts-unasked"><span><b>The robot's files have ${c.unasked.length === 1 ? "an error" : c.unasked.length + " errors"} these checks don't ask about:</b> ${esc(c.unasked.slice(0, 2).join("; "))}${c.unasked.length > 2 ? `; and ${c.unasked.length - 2} more` : ""}.</span>
           <button class="btn small" data-open-config data-tip="trouble.unasked" data-quiet>Open the Config tab</button></div>` : ""}
-        ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div></div>
+        ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div>` : ""}</div>
       <div class="ts-run">
-        <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, at)}</nav>
-        <section class="panel ts-node">${at >= 0 ? nodeHtml(c, at)
-          : `<div class="ts-node-body"><h2 class="ts-q" id="ts-q" tabindex="-1">Every usual cause checked out.</h2>
-             <p>Record a capture while the problem happens (the Guide's Sensor health step), then bring the saved run to a mentor: the Runs tab has the data.</p></div>`}</section>
+        <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, seen ? at : -1)}</nav>
+        <section class="panel ts-node">${!seen ? introHtml(c) : solved >= 0 ? solvedHtml(c, solved) : goneAsk >= 0 ? goneHtml(c, goneAsk)
+          : at >= 0 ? nodeHtml(c, at) : doneHtml(c)}</section>
         ${side}
       </div>
       <div class="vw" role="status" id="ts-said"></div>
     </div>`;
     $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
+    $$("[data-start]", root).forEach(b => b.onclick = () => { seen = true; paint(); focusNow(); });
+    $$("[data-not-it], [data-done]", root).forEach(b => b.onclick = () => $("#tr-back", root).click());
+    $$("[data-looks]", root).forEach(b => b.onclick = () => { seen = false; paint(); focusNow(); });
+    $$(".ts-near [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.open));
+    $$("[data-gone]", root).forEach(b => b.onclick = () => gone(b.dataset.gone === "yes"));
+    $$("[data-came-back]", root).forEach(b => b.onclick = cameBack);
+    $$("[data-skip]", root).forEach(b => b.onclick = () => skip(+b.dataset.skip));
     $$("[data-side]", root).forEach(b => b.onclick = () => showSide(b.dataset.side));
     paintCase(true);
     sidePaint();
@@ -1274,6 +1459,10 @@ const Trouble = (() => {
   // A step already answered, opened again: it and every step after it are asked again.
   function reopen(i) {
     logFirst = false;
+    solved = -1;
+    goneAsk = -1;
+    if (again >= i) again = -1;
+    for (let k = i; k < answers.length; k++) { delete skips[k]; fixedSet.delete(k); }
     answers[i] = null;
     for (let k = i; k < answers.length; k++) overs.delete(k);
     for (let k = i + 1; k < answers.length; k++) answers[k] = current.checks[k].auto_answer || null;
@@ -1285,7 +1474,8 @@ const Trouble = (() => {
   root.addEventListener("keydown", e => {
     if (e.repeat || !e.target.closest || !e.target.closest(".ts-node") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    const b = e.key === "y" || e.key === "Y" ? $("[data-yes]", root) : e.key === "n" || e.key === "N" ? $("[data-no]", root) : null;
+    const b = e.key === "y" || e.key === "Y" ? $('[data-yes], [data-start], [data-gone="yes"]', root)
+      : e.key === "n" || e.key === "N" ? $('[data-no], [data-not-it], [data-gone="no"]', root) : null;
     if (b) { e.preventDefault(); b.click(); }
   });
 
@@ -1454,7 +1644,14 @@ const Trouble = (() => {
   // focus on Yes, Enter twice marked the next check fine with nobody reading it.
   function answer(i, v, over) {
     answers[i] = v;
+    delete skips[i];
     if (over) overs.add(i);   // decision 472: the tool flagged it, and a person says it is not the cause here
+    // Decision 648: a check tested again after its fix. Fine now: try the robot. Still not fine: back to the fix.
+    if (again === i) {
+      if (over) again = -1;
+      else if (v === "yes") goneAsk = i;
+      else tries[i] = (tries[i] || 0) + 1;
+    }
     // Decision 424: what this walk-through found is kept, so the next one can say "the same check
     // failed last week". Only a person's own answer: the check that failed, or every check passing.
     const all = current && answers.length === current.checks.length && answers.every(a => a === "yes");
@@ -1465,7 +1662,51 @@ const Trouble = (() => {
     paint();
     focusNow();
     const said = $("#ts-said", root);
-    if (said) said.textContent = over ? "Marked not the cause here." : v === "yes" ? "Marked fine." : "Cause found.";
+    if (said) said.textContent = over ? "Marked not the cause here." : goneAsk === i ? "Fine now. Try the robot." : v === "yes" ? "Marked fine." : "Cause found.";
+  }
+  // The robot was tried after a fix. Gone: the problem is closed as fixed. Not gone: that fix stays, and the
+  // next check starts.
+  function gone(yes) {
+    const i = goneAsk, k = current && current.checks[i];
+    if (!k) return;
+    goneAsk = -1;
+    again = -1;
+    const short = k.short || k.q;
+    if (yes) {
+      solved = i;
+      App.api("/api/trouble/outcome", { symptom: current.id, outcome: "fixed", check: i }).catch(() => {});
+      caseSend({ action: "close", result: "fixed", text: `The fix for "${short}" ended it.` });
+    } else {
+      fixedSet.add(i);
+      caseSend({ action: "note", text: `Fixed "${short}", and the problem still happens: on to the next check.` });
+    }
+    paint();
+    focusNow();
+    const said = $("#ts-said", root);
+    if (said) said.textContent = yes ? "Solved." : "Not gone yet. The next check.";
+  }
+  // Solved, and it came back: the same case again, and the checks after the one that was fixed.
+  async function cameBack() {
+    const i = solved;
+    if (caseNow && caseNow.status !== "open") {
+      const r = await App.api("/api/trouble/case", { action: "reopen", id: caseNow.id }).catch(() => null);
+      if (r && r.ok && r.case) caseNow = r.case;
+    }
+    solved = -1;
+    if (i >= 0) fixedSet.add(i);
+    paint();
+    focusNow();
+  }
+  // Decision 650: "I can't tell" is no answer. The check waits until the others are done; a second time, it is
+  // left for a mentor and named at the end.
+  function skip(i) {
+    skips[i] = Math.min(2, (skips[i] || 0) + 1);
+    const k = current.checks[i];
+    caseSend({ action: "note", text: `Couldn't tell: "${k.short || k.q}". ${skips[i] === 1 ? "Put off until the other checks are done." : "Left for a mentor to look at."}` });
+    paint();
+    focusNow();
+    const said = $("#ts-said", root);
+    if (said) said.textContent = skips[i] === 1 ? "Put off. It comes back after the other checks." : "Left for a mentor.";
   }
   function focusNow() {
     const q = $("#ts-q", root);
@@ -1481,6 +1722,10 @@ const Trouble = (() => {
     current = fresh;
     if (r.case) caseNow = r.case;
     for (let k = i; k < answers.length; k++) { overs.delete(k); answers[k] = fresh.checks[k].auto_answer || null; }
+    // Decision 648: the same check again, as "Test again". One the tool now finds fine goes on to trying the robot.
+    again = i;
+    goneAsk = answers[i] === "yes" ? i : -1;
+    if (answers[i] === "no") tries[i] = (tries[i] || 0) + 1;
     paint();
     focusNow();
   }
@@ -1495,7 +1740,14 @@ const Trouble = (() => {
     if (!fresh || r.stale || opening || !Array.isArray(fresh.checks) || current !== old || fresh.checks.length !== answers.length) return;
     current = fresh;
     if (r.case) caseNow = r.case;
+    const was = answers.indexOf("no");
     answers = answers.map((a, k) => overs.has(k) ? "yes" : fresh.checks[k].auto_answer || (a && a === old.checks[k].auto_answer ? null : a));
+    // Decision 648: a cause the tool had found, and no longer finds: something was fixed in another tab. That
+    // check is tested again, or, where the tool now says it is fine, the robot is tried.
+    if (was >= 0 && answers[was] !== "no" && again < 0 && solved < 0 && goneAsk < 0) {
+      again = was;
+      if (answers[was] === "yes") goneAsk = was;
+    }
     paint();
   }
 

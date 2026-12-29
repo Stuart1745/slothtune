@@ -183,10 +183,11 @@ def flag_history(rows, robot, today=None):
 
 
 def add_outcome(robot, symptom, outcome, check=None, title=None, path=None, now=None):
-    """Keeps a walk-through's outcome: ``"cause"`` with the check that failed, or ``"clear"``. The
-    same one again within SAME_S is the same walk-through and is not written twice."""
+    """Keeps a walk-through's outcome: ``"cause"`` with the check that failed, ``"fixed"`` with the check whose
+    fix ended the problem (decision 649), or ``"clear"``. The same one again within SAME_S is the same
+    walk-through and is not written twice."""
     path, now = path or OUTCOMES, now or time.time()
-    if not symptom or outcome not in ("cause", "clear"):
+    if not symptom or outcome not in ("cause", "clear", "fixed"):
         return False
     for r in reversed(read(path, now)):
         if now - r["t"] > SAME_S:
@@ -207,6 +208,7 @@ def outcomes_for(robot, symptom, path=None, now=None, today=None):
         return None
     days = sorted({_day(r["t"]) for r in rows})
     causes = [r for r in rows if r.get("outcome") == "cause"]
+    fixed = [r for r in rows if r.get("outcome") == "fixed"]
     text = f"Walked through on {len(days)} earlier day{'s' if len(days) != 1 else ''}, the last on {runtrend.day_words(days[-1], today)}."
     if causes:
         top = {}
@@ -219,8 +221,11 @@ def outcomes_for(robot, symptom, path=None, now=None, today=None):
                      "coming undone needs a different fix: look for why it comes back.")
         else:
             text += f" It found: \"{causes[-1].get('title') or 'a failed check'}\"."
-    else:
+    elif not fixed:
         text += " Every check passed each time: the cause isn't one of these checks, or it comes and goes."
+    if fixed:   # decision 649: what ended it, said last so it is what a person reads before starting
+        text += (f" What ended it on {runtrend.day_words(_day(fixed[-1]['t']), today)}: the fix for "
+                 f"\"{fixed[-1].get('title') or 'a check'}\".")
     return {"times": len(rows), "days": len(days), "text": text,
             "last": [{"when": runtrend.day_words(_day(r["t"]), today), "outcome": r.get("outcome"),
                       "title": r.get("title") or ""} for r in rows[-5:]]}

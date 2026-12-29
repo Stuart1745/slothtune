@@ -2050,9 +2050,25 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 @keyframes ts-more { from, 97% { opacity: 1; } to { opacity: 0; } }
 .ts-kicker { font-size: 13px; color: var(--muted); }
 .ts-q { font-size: 20px; line-height: 1.3; margin: 0; }
-.ts-look { font-size: 16px; }
+.ts-look { font-size: 16px; display: grid; gap: 4px; margin: 0; }
+.ts-look-more { font-size: 14px; }
 .ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.ts-answer > .btn { min-height: 44px; font-size: 16px; font-weight: 700; }
+.ts-answer > .btn { display: grid; gap: 1px; justify-items: center; align-content: center; min-height: 56px; padding: 6px 10px; }
+/* Decision 648: the walk. A check's four steps as a strip, the one on the page marked; each answer says what it does. */
+.ts-walk { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 13px; }
+.ts-walk li { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 4px; border-radius: 999px; background: var(--seg); color: var(--muted); }
+.ts-walk li.done { color: var(--ink); }
+.ts-walk li.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+.ts-walk-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none;
+  background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 700; }
+.ts-a-t { font-size: 16px; font-weight: 700; }
+.ts-a-d { font-size: 13px; font-weight: 400; }
+.ts-ask { margin: 0; font-size: 14px; font-weight: 700; }
+.ts-asked, .ts-looks { margin: 0; }
+.ts-looks { font-size: 18px; line-height: 1.4; }
+.ts-fixit { display: grid; gap: 4px; font-size: 16px; }
+.ts-do { margin: 0; padding-left: 24px; display: grid; gap: 5px; }
+.ts-near ul, .ts-lost { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 2px; }
 .ts-answer kbd { font-size: 13px; color: var(--muted); margin-left: 4px; }
 .ts-note { display: grid; gap: 4px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
   border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
@@ -2069,7 +2085,7 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 table.t.ts-flips th, table.t.ts-flips td { padding: 3px 8px; vertical-align: middle; }
 .ts-unasked > .btn { margin-left: 8px; }   /* in the line, after the words: the head stays short */
 /* The head: what the problem looks like, and beside it its notes, so a note costs no height. */
-.ts-head-body { display: grid; grid-template-columns: minmax(0, 65ch) minmax(0, 1fr); gap: 6px 24px; align-items: start; margin-top: 6px; }
+.ts-head-body { display: grid; gap: 6px; margin-top: 6px; }
 .ts-head-body > p { margin: 0; }
 .ts-head-notes { display: grid; gap: 6px; align-content: start; }
 .tab .ts-head-notes .callout, .tab .ts-head-notes p { max-width: none; margin: 0; }
@@ -2301,11 +2317,26 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .ts-lane .ts-diag { margin: 0; }
 .ts-lane .ts-files { margin: 0; }
 .ts-cd { display: flex; gap: 6px; flex-wrap: wrap; }
+/* Start here's two questions (decision 651): one big choice a card, what it looks like under its name. */
+.ts-pick-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ts-pick-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ts-pick-card { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 2px; align-content: start;
+  min-height: 56px; padding: 9px 12px; text-align: left; border: 1px solid var(--rule); border-radius: 10px;
+  background: var(--panel); color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 3px var(--shadow-tone); }
+.ts-pick-card .ts-group-ic { grid-row: span 2; }
+.ts-pick-card:not(:has(.ts-group-ic)) { grid-template-columns: minmax(0, 1fr); }
+.ts-pick .ts-board-foot { max-width: none; }
+.ts-pick-t { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.ts-pick-s { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.ts-pick-card:hover { border-color: var(--accent); background: var(--seg-hover); }
+.ts-pick-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ts-cd input { flex: 1 1 140px; min-width: 0; }
 .ts-help > .btn { justify-self: start; }
 /* A laptop screen (740 px tall): the flow chart keeps its steps, numbers, arrows and how-common dots,
    but its where-you-work chips and its padding give way so the symptom board keeps room to read. */
 @media (max-height: 820px) {
+  .ts-board.ts-pick { gap: 6px; }
+  .ts-pick-card { padding: 6px 10px; }
   .ts-entry { gap: 8px; padding: 8px 12px; }
   .ts-flow { gap: 6px; }
   .ts-flow-step { padding: 5px 9px; }
@@ -2313,6 +2344,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-flow-d { font-size: 12.5px; line-height: 1.3; }
 }
 @media (max-width: 1100px) {
+  .ts-pick-grid, .ts-pick-grid.two { grid-template-columns: 1fr; }
   .ts-flow-steps { grid-template-columns: 1fr; gap: 6px; }
   .ts-flow-step + .ts-flow-step::before { display: none; }
   .ts-entry-main { grid-template-columns: 1fr; }
