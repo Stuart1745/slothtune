@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 655)
+## Through the night (2026-12-26 to 29, decisions 475 to 656)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1623,6 +1623,14 @@ they are seeing and walking them through testing and fixing the problem with del
   0.25 s ramp sets it ...). The run's report has the advice." It does not change the ramp itself: that stays a
   person's press on the report (the step-by-step tune still makes that shared change, as it has since decision
   180). Recommendation: keep.
+- **656. Troubleshoot's steps fit a laptop window more often.** Every one of the 38 problems was walked through
+  every check (Test, Fix, Test again, Problem gone?) in a browser: about 1,000 pages at each of the two window
+  sizes, no page error, and no page that scrolls. At 1536x740, though, 92 steps (one in ten) made the student scroll
+  inside the question card, 15 of them the first page. Now the first page lists the problems close to this one
+  right under what it looks like, in a row that wraps, and "What comes next" says one sentence about the checks
+  instead of two; and on a short window the card's spacing and headings are a little tighter (the words and the
+  buttons are the same). 46 steps still scroll inside at 1536x740, mostly ones that show the robot's own code, and
+  7 at 1920x940. Recommendation: keep.
 
 ## When the robots are back, in order
 

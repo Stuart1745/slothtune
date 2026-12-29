@@ -1274,10 +1274,10 @@ const Trouble = (() => {
       <h2 class="ts-q" id="ts-q" tabindex="-1">Is this what you see?</h2>
       <p class="ts-looks">${esc(c.looks_like)}</p>
       ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
+      ${near.length ? `<div class="ts-near"><b>Not quite it? Close to it:</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : ""}
       <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}
-        ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}${tip[1] ? `<span>${esc(tip[1])}</span>` : ""}
-        <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div>
-      ${near.length ? `<div class="ts-near"><b>Not quite it? Close to it:</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : ""}</div>
+        ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}
+        <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div></div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>
         <div class="ts-answer"><button class="btn" data-start data-tip="trouble.start" data-quiet><span class="ts-a-t">Yes, that's it <kbd>Y</kbd></span><span class="ts-a-d">Start the checks.</span></button>
           <button class="btn" data-not-it data-tip="trouble.not-it" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">Back to the list.</span></button></div></div>`;

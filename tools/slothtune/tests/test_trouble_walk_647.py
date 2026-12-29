@@ -105,6 +105,20 @@ class Page(unittest.TestCase):
         # Skipped when the logs sent the person here, or the case already holds their answers.
         self.assertIn('seen = same || !!log || was.some(x => x && x.by === "you")', self.js)
 
+    def test_the_first_page_fits_a_laptop(self):
+        # Decision 656: walking all 38 problems at 1536x740, 15 first pages scrolled inside their card.
+        # The problems close to this one come right under what it looks like, in a row that wraps, and
+        # "What comes next" keeps one sentence about the checks, not two.
+        intro = self._fn("introHtml", "goneHtml")
+        self.assertLess(intro.index("Close to it"), intro.index("What comes next"))
+        self.assertIn("tip[0]", intro)
+        self.assertNotIn("tip[1]", intro)
+        self.assertIn(".ts-near ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap;", self.css)
+        small = self.css[self.css.index("@media (max-height: 820px)"):]
+        small = small[:small.index("@media (max-width: 1100px)")]
+        for rule in (".ts-node, .ts-node-body { gap: 8px; }", ".ts-q { font-size: 18px; }", ".ts-answer > .btn { min-height: 52px; }"):
+            self.assertIn(rule, small)
+
     # ---- 648: test, fix, test again
     def test_each_check_is_walked_in_four_steps(self):
         self.assertIn('const WALK = [["test", "Test"], ["fix", "Fix"], ["again", "Test again"], ["gone", "Problem gone?"]];', self.js)
