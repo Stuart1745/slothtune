@@ -727,13 +727,13 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
     on = {i for i, d in enumerate(ds) if (d.get("enabled_s") or 0) > 0}
     heard = {i for i, d in enumerate(ds) if d.get("said", True)}
     judged = {i for i, d in enumerate(ds) if d.get("judged") == "enabled"}
-    needs = {"can_busy": {i for i in judged if ds[i].get("can_p95_pct") is not None},
+    needs = {"can_busy": {i for i in judged if ds[i].get("can_typical_pct") is not None},
              "cpu_full": {i for i in judged if ds[i].get("cpu_p95_pct") is not None}, "ds_stall": on, "log_cut": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
     clean = [_none_in(words, len(needs.get(kind, reads)), k, noun)
              for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
-                                             ("can_busy", f"The CAN bus over {dslog.CAN_BUSY_PCT}% busy while driving: no"),
+                                             ("can_busy", f"The CAN bus mostly over {dslog.CAN_BUSY_PCT}% busy while driving: no"),
                                              ("cpu_full", "The roboRIO's CPU full while driving: no"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
                                              ("log_cut", "The roboRIO restarting while enabled: none"),
@@ -1097,7 +1097,7 @@ CATALOG = {
                "sits.", "Mount it high and in the open."),
             _c("rare", "A failing radio", "The same in every place and every match.", "Swap the radio.")],
         "learn": ["robot_network"]},
-    # Decision 630: the Driver Station's reading, while the robot was enabled.
+    # Decision 630: the Driver Station's reading, while the robot was enabled and no saved Sloth Tune test ran (631).
     "can_busy": {
         "title": "The CAN bus was busy while driving", "level": "warn",
         "what": f"Over {dslog.CAN_BUSY_PCT}% there is little room for a burst: messages wait their turn, so commands and "
@@ -1859,10 +1859,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
                 add("ds_link", None, i, f"Trip time {trip.get('median')} ms typically ({trip.get('p95')} ms at worst); "
                     f"packet loss {loss.get('mean')}% on average.", dsrc)
             if d.get("judged") == "enabled":     # decision 630
-                can, cpu = d.get("can_p95_pct") or 0, d.get("cpu_p95_pct") or 0
+                can, cpu = d.get("can_typical_pct") or 0, d.get("cpu_p95_pct") or 0
                 if can > dslog.CAN_BUSY_PCT:
                     bus = f"CAN bus {d['can_bus']}" if d.get("can_bus") is not None else "The CAN bus"
-                    add("can_busy", None, i, f"{bus} was over {can:g}% busy for 5% of the time enabled.", dsrc, can)
+                    add("can_busy", None, i, f"{bus} was {can:g}% busy typically and {d.get('can_p95_pct'):g}% at worst (95%) while enabled.", dsrc, can)
                 if cpu > dslog.CPU_FULL_PCT:
                     add("cpu_full", None, i, f"The CPU was over {cpu:g}% for 5% of the time enabled.", dsrc, cpu)
 

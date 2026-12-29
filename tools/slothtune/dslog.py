@@ -1627,6 +1627,7 @@ def told_findings(told, where="In the last session"):
 # starts measured. In one real session it never came: 260 s of the code setting up controllers that
 # didn't answer, and the tool skipped the session because it "never heard the robot".
 NO_CODE_S = 30.0                # the roboRIO answering this long with no robot code: the code isn't starting
+TEST_FAST_S = (2.0, 4.0)        # a test's fast status frames begin this long before its samples, and end this long after
 JUDGED_MIN_S = 10.0             # enabled this long: the link, the CPU and the bus are judged on that time alone (629)
 OVERRUN_RATE_MIN_S = 60.0       # the robot code heard this long before overruns are given as so many a minute
 RIO_VOLTS = 1.0                 # with no roboRIO the battery reads 0
@@ -1849,9 +1850,15 @@ def summary(log, events=(), name="", tests=None):
                    **({"test": x["test"]} if x.get("test") else {})) for x in lk["stalls"]]
     on = [i for i in range(first, last + 1) if conn[i]]
     # Decision 629: 20 quiet minutes in the queue made a match's slow link and full CPU read as fine.
-    judged = [i for i in on if log["enabled"][i]]
+    # Decision 631: nor are Sloth Tune's own tests driving. A test has the swerve's controllers report every 5 ms,
+    # and the bus that ran 45% full in the sessions of December 2026 ran 76% full through them.
+    began = float(log.get("start") or 0.0)
+    ours = [(w[0] - began - TEST_FAST_S[0], w[1] - began + TEST_FAST_S[1]) for w in tests or ()
+            if w[1] - began > -10 and w[0] - began < len(conn) * PERIOD + 10]
+    alone = [i for i in on if not any(a <= i * PERIOD <= b for a, b in ours)] if ours else on
+    judged = [i for i in alone if log["enabled"][i]]
     driving = len(judged) * PERIOD >= JUDGED_MIN_S
-    judged = judged if driving else on
+    judged = judged if driving else alone or on
     trip = [log["trip_ms"][i] for i in judged]
     loss = [log["loss"][i] for i in judged]
     brown, off = brownouts(log)
@@ -1882,7 +1889,8 @@ def summary(log, events=(), name="", tests=None):
             "brownouts": len(brown), "switched_off": len(off), "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(100 * _pct([log["cpu"][i] for i in judged], 0.95), 1) if on else None,
             "can_p95_pct": round(100 * _pct([log["can"][i] for i in judged], 0.95), 1) if on else None,
-            "judged": "enabled" if driving else "all",
+            "can_typical_pct": round(100 * _pct([log["can"][i] for i in judged], 0.5), 1) if on else None,
+            "judged": "enabled" if driving else "all", "tests_out": len(ours),
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "overrun_steps": _overrun_steps(events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
@@ -2193,8 +2201,8 @@ def _at(changes, t):
 
 
 def _first_ds_can(samples, heard):
-    """The busiest CAN bus while the robot was heard: ``(its 95% use in percent, its number)``, or
-    ``(None, None)`` when the log has none. A SystemCore has several buses; one with nothing on it reads 0."""
+    """The busiest CAN bus while the robot was heard: ``(its 95% use in percent, its number, its typical use)``, or
+    three times None when the log has none. A SystemCore has several buses; one with nothing on it reads 0."""
     buses = {}
     for t, v in samples:
         if isinstance(v, (list, tuple)) and any(a <= t <= b for a, b in heard):
@@ -2202,7 +2210,7 @@ def _first_ds_can(samples, heard):
                 if isinstance(x, (int, float)) and 0 <= x <= 100:
                     buses.setdefault(i, []).append(x)
     top = max(((_pct(xs, 0.95), -i) for i, xs in buses.items()), default=(0, 0))
-    return (round(top[0], 1), -top[1]) if top[0] else (None, None)
+    return (round(top[0], 1), -top[1], round(_pct(buses[-top[1]], 0.5), 1)) if top[0] else (None, None, None)
 
 
 def _first_ds_laptop(cpu, batt, end):
@@ -2305,7 +2313,7 @@ def first_ds_summary(log, name=""):
         """The samples from while the robot was enabled; all of them when that was short or has none."""
         return ([x for x in samples if any(a <= x[0] <= b for a, b in on)] if driving else []) or samples
 
-    can, can_bus = _first_ds_can(judged(S("Status/Resources/CanBusUtilizations")), heard)
+    can, can_bus, can_mid = _first_ds_can(judged(S("Status/Resources/CanBusUtilizations")), heard)
     if can is None:
         lacks.append("CAN use")
     if not any(pings.values()):
@@ -2349,7 +2357,7 @@ def first_ds_summary(log, name=""):
             "lost_packets": int(max(lost) - min(lost)) if lost else None,
             "brownouts": brown, "min_volts": round(min(volts), 2) if volts else None,
             "cpu_p95_pct": round(_pct(cpu, 0.95), 1) if cpu else None,
-            "can_p95_pct": can, "can_bus": can_bus, "judged": "enabled" if driving else "all",
+            "can_p95_pct": can, "can_bus": can_bus, "can_typical_pct": can_mid, "judged": "enabled" if driving else "all",
             "laptop": _first_ds_laptop(S("Status/DriverStation/DsCpuUtilization"), S("Status/DriverStation/DsBattery"), end),
             "alerts": _first_ds_alerts(s, heard, end),
             "ping_bad": _first_ds_pings(pings, heard), "messages": msgs.most_common(8), "errors": errs.most_common(8), "crashes": crashes[:5],
@@ -2509,10 +2517,16 @@ def checks(s):
                             "and plug the laptop in."))
     can = s.get("can_p95_pct")
     if can is not None:
-        busy = can > CAN_BUSY_PCT
+        mid = s.get("can_typical_pct")
+        mid = can if mid is None else mid
+        busy, bursts = mid > CAN_BUSY_PCT, mid <= CAN_BUSY_PCT < can
         which = f"CAN bus {s['can_bus']}, the busiest," if s.get("can_bus") is not None else "The CAN bus"
-        out.append(_check("dslog-can", "warn" if busy else "ok",
-                          f"{which} was {can:g}% busy at worst (95%){then}",
+        out.append(_check("dslog-can", "warn" if busy else "info" if bursts else "ok",
+                          f"{which} was {mid:g}% busy typically, {can:g}% at worst (95%){then}",
+                          f"Over {CAN_BUSY_PCT}% only in bursts. Sloth Tune's own tests do that: they have the swerve's "
+                          "controllers report every 5 ms. The tests whose runs are saved here are left out; one that was "
+                          "stopped, or run from another laptop, is not. If no test was run, look for what the code "
+                          "does then." if bursts else
                           "A busy CAN bus delivers commands and readings late, so the robot lurches or stutters. "
                           "Slow the status frames the code never reads (REVLib's signals settings), and check "
                           "the bus for a bad joint that makes devices resend." if busy else "Room to spare on the CAN bus."))

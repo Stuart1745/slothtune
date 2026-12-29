@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 630)
+## Through the night (2026-12-26 to 27, decisions 475 to 631)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1484,15 +1484,18 @@ Looked at and left alone, so nobody chases them again:
   longer. The comparison is a test, so a new number that a wait changes is caught. Recommendation: keep.
 - **629. The Driver Station's numbers are judged on the driving too.** Trip time, packet loss, the roboRIO's CPU and the CAN bus were taken
   over the whole session, and most of a session is waiting: a slow link and a full CPU after 20 quiet minutes read as fine. With 10 s or
-  more enabled they are now taken from that time alone, and say so, for both Driver Stations' logs. This one is seen on real logs: of 48
-  sessions on the laptop 16 drove that long, and four of them come out differently. In two the CAN bus was 85.5% busy while driving and had
-  read as 60 to 64%; in one the trip time's worst was 54 ms and had read as 8; and one loses a trip time warning that the time disabled had
-  given it. Recommendation: keep.
+  more enabled they are now taken from that time alone, and say so, for both Driver Stations' logs. Of 48 real sessions on the laptop 16
+  drove that long. What this alone made of their CAN bus was wrong, and 631 mends it. Recommendation: keep.
 - **630. After the match says when the CAN bus or the CPU was full while driving.** Both were only on the network check's list, for the newest
   session. After the match, which looks across sessions, listed the CAN bus among what a Driver Station log can't show. Each now has its row,
   with the network check's limits (over 70% of the bus, over 95% of the CPU), its causes and a link to the Troubleshoot check, and is said to
-  be clean when it was. A match log's own CAN budget says which SPARKs send the most, so when it speaks the row leaves the report. Of one
-  robot's last eight sessions on the laptop four have the row, 98% at worst. Recommendation: keep.
+  be clean when it was. A match log's own CAN budget says which SPARKs send the most, so when it speaks the row leaves the report.
+  Recommendation: keep, with 631.
+- **631. Sloth Tune's own tests are not the robot's driving.** 629 and 630 first blamed the robot for a bus up to 98% full. Set beside the
+  saved runs, that was Sloth Tune: a test has the swerve's controllers report every 5 ms, and the bus ran 76% full through the tests and 45%
+  outside them. The time of every saved test is now left out of the link, the CPU and the bus, and the bus is called busy by what it typically
+  was. Full only in bursts is a note that names an unsaved test as a likely reason. None of the 16 real sessions has a busy bus now; they
+  typically ran 29 to 50% full. Three keep a slow link and one of those lost packets. Recommendation: keep.
 
 ## When the robots are back, in order
 

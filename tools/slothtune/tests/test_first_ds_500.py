@@ -51,7 +51,7 @@ class Can(unittest.TestCase):
         s, c = by(session(**{"Status/Resources/CanBusUtilizations": [(t, [20.0, 82.0, 0.0]) for t in range(2, 39)]}))
         self.assertEqual((s["can_p95_pct"], s["can_bus"]), (82.0, 1))
         self.assertEqual((c["dslog-can"]["level"], c["dslog-can"]["title"]),
-                         ("warn", "CAN bus 1, the busiest, was 82% busy at worst (95%) while enabled"))
+                         ("warn", "CAN bus 1, the busiest, was 82% busy typically, 82% at worst (95%) while enabled"))
         self.assertNotIn("CAN use", s["lacks"])
 
     def test_only_while_the_robot_was_heard(self):
