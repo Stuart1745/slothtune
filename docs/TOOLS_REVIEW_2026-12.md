@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 632)
+## Through the night (2026-12-26 to 27, decisions 475 to 633)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1500,6 +1500,12 @@ Looked at and left alone, so nobody chases them again:
   tests. Freezes were already set apart (474) and link drops are no more common in a test, but 623 of 1068 loop overruns came during one, and
   the network check put them all on the robot code. They are left out of the count, its rate and the slowest part, and said on their own. The
   robot code still overran 445 times without them. Recommendation: keep.
+- **633. A late answer is not a disabled robot.** Looking at when the loops ran late, nearly every one while enabled was within half a second
+  of the robot being "disabled". The robot answers about every 20 ms and so does the Driver Station's log, so one record in six has no answer
+  in it yet, and Sloth Tune read each as "not enabled": 11,146 enabled stretches in one session. The enabled time was a fifth too short, and
+  anything that asked "was it enabled just then?" could be wrong one time in six. A gap of a record or two (under what counts as a dropped link) with the same
+  mode each side now keeps that mode. Checked against 175 of Sloth Tune's saved tests, where the robot has to be enabled: the log said so for
+  81% of their time before and 98.6% after. No drop, freeze or warning changed in the 48 real sessions. Recommendation: keep.
 
 ## When the robots are back, in order
 

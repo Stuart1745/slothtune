@@ -116,7 +116,21 @@ def read_dslog(data):
         n = data[pos + 13]
         out["pdh_amps"].append(_pdh_amps(data[pos + 15:pos + 46]) if n == 33 and pos + 47 <= len(data) else None)
         pos += 14 + (n if n in (25, 33) else 0)
+    _hold(out)
     return out
+
+
+def _hold(log):
+    """Decision 633: a record or two with no mode (under MIN_DROP) between two of the same mode is that mode.
+
+    The robot answers about every 20 ms and so does the log, so an answer that comes a moment late leaves a
+    record without one: one in six in the real sessions, thousands in each. Read as "not enabled", they made
+    the enabled time a fifth too short, and the robot disabled one moment in six of its driving."""
+    conn, on, auto = log["connected"], log["enabled"], log["auto"]
+    for i, n in _runs([not c for c in conn]):
+        z = i + n
+        if n < MIN_DROP and 0 < i and z < len(conn) and (on[i - 1], auto[i - 1]) == (on[z], auto[z]):
+            conn[i:z], on[i:z], auto[i:z] = [True] * n, [on[z]] * n, [auto[z]] * n
 
 
 def _pdh_amps(b):
@@ -352,7 +366,7 @@ def link(log, offset=0.0, tests=None):
                       "volts": round(min(volts), 2) if volts else None,
                       "signal": mid([log["wifi_db"][j] for j in before if log["wifi_db"][j] > 0]),
                       "mbit": mid([log["wifi_mb"][j] for j in before if log["wifi_mb"][j] > 0])})
-        # Not enabled in the second before it: one record alone reads "not enabled" now and then.
+        # Not enabled in the second before it: a record or two alone can read "not enabled" (see _hold).
         if (not any(log["enabled"][max(first, i - LINK_BEFORE):i]) and n * PERIOD < LINK_UP_MAX_S
                 and any(u <= i < u + up_n for u in ups)):
             drops[-1]["up"] = True
