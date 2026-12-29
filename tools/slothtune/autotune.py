@@ -562,8 +562,32 @@ class AutoTune(_Loop):
         return out
 
     # ------------------------------------------------------------------ the loop
+    SIM_WORDS = "the simulator's wheels ignore these gains, so there is nothing to search"
+
+    def _sim_round(self, test):
+        """Decision 637: one round in the simulator, and no search. Its wheels run on its own controllers:
+        202 runs on three simulators moved kP up to seven times over, and nothing changed."""
+        gains = self.runner.gains()
+        began = time.monotonic()
+        docs = self._round_runs(test, gains)
+        if docs is not None and not self._stop:
+            for p in self.pods:
+                p.best = self._record(p, docs, gains)[0]
+                p.best["advice"] = None
+                p.status, p.reason = "stopped", "One round: " + self.SIM_WORDS + "."
+            self.round += 1
+            self.round_s.append(time.monotonic() - began)
+        if self.state != "stopped":
+            self.state = "stopped" if self._stop else "finished"
+            if not self._stop:
+                self.message = ("Finished after one round: " + self.SIM_WORDS + ", and no gain was changed. To watch a tune "
+                                "search, run it on the practice pods; the robot's own tune runs on the robot.")
+
     def run(self):
         test = TESTS[self.loop]
+        if _in_sim(self.runner):
+            self._sim_round(test)
+            return
         ff_done = False
         if self.explore:
             self._plan_explore(self.runner.gains())
@@ -1909,6 +1933,8 @@ class FullTune(_Loop):
                 summary = (f"kV {min(kvs):.3g}-{max(kvs):.3g}, each wheel's median of {sub.round} run(s)"
                            + (" (settled early)" if sub.settled_at else "") if kvs else "no feedforward fit")
                 self.ff_none[st["where"]] = not kvs
+            elif _in_sim(self.runner):
+                summary = "one round: " + sub.SIM_WORDS if best else "no score"
             else:
                 low, high = (min(best), max(best)) if best else (None, None)
                 summary = ("no score" if low is None else f"best {low}" if low == high else f"best {low}-{high}") + f", {sub._met_words(met)}"
@@ -1932,6 +1958,8 @@ class FullTune(_Loop):
             if not self._stop:
                 self._decide_heading_correction()
             self.message = self.message if self._stop else (
+                f"Finished: {len(ran)} stage(s) run in the simulator. It shows how Tune everything goes; none of its "
+                "numbers belong in the robot's files." if _in_sim(self.runner) else
                 f"Finished: {len(ran)} stage(s) tuned. The robot runs the best gains of each; Save writes them"
                 + ("" if self.ff_floor else " (the PID: the feedforward is kept from the floor stage)") + "."
                 + (" Heading correction is on: Save keeps it on." if self.heading_on else ""))

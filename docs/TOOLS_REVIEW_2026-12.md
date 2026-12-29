@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 636)
+## Through the night (2026-12-26 to 27, decisions 475 to 637)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1522,6 +1522,13 @@ Looked at and left alone, so nobody chases them again:
   the volts still as high, was stopped by something: one finding says so, in place of one a wheel that blamed the current limit, and no gains come
   from it (one such run had fitted "ok" with a kV 32% too high). None of the 13 saved feedforward runs is caught by it. The simulator has no
   friction, so a kS of -0.1 V is no fault there, and which motor its wheels turn like says nothing of the robot's. Needs the library deployed for the ramp; that part is the simulator's only. Recommendation: keep.
+- **637. A steering or drive tune in the simulator is one round, and its runs give no advice about gains.** Every auto-tuner was
+  rehearsed on the three simulators: all ended, none threw an error. But the simulator's wheels run on its own controllers: over 202 runs
+  with kP moved up to seven times over, nothing changed by more than 2.5%. The tuner searched anyway for up to 4 minutes, and the runs
+  still advised a new ramp, a new feedforward measurement or saving the gains. Now a run there says the gains do nothing and points to
+  the practice pods, and a tune stops after one round with nothing changed (steering 59 to 20 s, drive 238 to 16 s). A wheel
+  that doesn't turn as told is still reported. The steering rise time there was always "never finished": it was timed on the motor's
+  encoder, which the simulator never turns. It is now timed on the absolute encoder. Runs on a robot are judged as before. Recommendation: keep.
 
 ## When the robots are back, in order
 

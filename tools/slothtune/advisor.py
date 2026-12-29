@@ -246,6 +246,15 @@ def score(targets):
     return s if all(t["met"] for t in targets) else min(s, 99)
 
 
+def _sim_only(report):
+    """Decision 637: a simulated wheel ignores its gains (202 runs on three simulators, kP moved up
+    to seven times over: nothing changed by more than 2.5%), so a steering or drive run there gives no advice about them: only that, a wheel that
+    did not turn as told, and samples that never arrived."""
+    if report.get("env") == "SIM" and not report.get("practice"):
+        report["findings"] = [f for f in report["findings"] if f.get("level") == "error"
+                              or f.get("code") in ("steer.sim_no_effect", "drive.sim_no_effect", "run.holes")]
+
+
 def _finish(report):
     targets = report.get("targets", [])
     report["score"] = score(targets)
@@ -551,7 +560,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
                                 amp_limit=current_limit)
         summ = A.summarize_steps(steps)
         timing = summ
-        if on_motor and ch.get(f"m{i}.motor"):
+        if on_motor and ch.get(f"m{i}.motor") and env != "SIM":   # decision 637: the simulator never turns the motor's encoder
             ym = _on_target_turn(ch[f"m{i}.motor"], [a if A.finite(a) else b for a, b in zip(absolute, sp)])
             timing = A.summarize_steps(A.analyze_steps(t, sp, ym, volts, tol_abs=1.0, u_max=u_cap, amps=amps,
                                                        amp_limit=current_limit))
@@ -718,7 +727,8 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
         F.append(finding(
             "info", "Simulation: gains have no effect here",
             "YAGSL drives simulated modules with its own controller, so this run proves the test "
-            "and the tools work. Tune on blocks first, then on the floor.", code="steer.sim_no_effect"))
+            "and the tools work: there is nothing here to change or save. To see what each gain does, use the "
+            "practice pod. On the robot, tune on blocks first, then on the floor.", code="steer.sim_no_effect"))
     if env == "BLOCKS":
         F.append(finding(
             "info", "On blocks: confirm on the floor before keeping these",
@@ -936,6 +946,7 @@ def steer_report(result, gains=None, current_limit=STEER_CURRENT_LIMIT_DEFAULT, 
     sse = f"{worst['sse']:.2f}°" if A.finite(worst["sse"]) else "never settled"
     report["summary"] = (f"Steering: {met} of {len(report['targets'])} goals met; large-step rise "
                          f"{rise}, overshoot {worst['os']:.0f}%, small-step error {sse}.")
+    _sim_only(report)
     _practice_note(result, report)
     return _finish(report)
 
@@ -1253,7 +1264,10 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
             "run to confirm direction and delay; tune the velocity loop on the floor.", code="drive.on_blocks"))
     if env == "SIM":
         F.append(finding("info", "Simulation: gains have no effect here",
-                         "This proves the test runs. Tune on the floor.", code="drive.sim_no_effect"))
+                         "The simulator's wheels run on its own controllers, which hold a speed 15 to 30% low "
+                         "whatever the gains or the feedforward. This proves the test runs: there is nothing here "
+                         "to change or save. To see what each gain does, use the practice pod; tune the robot on "
+                         "the floor.", code="drive.sim_no_effect"))
 
     if A.finite(dead_t) and dead_t > DRIVE_TARGETS["dead_time_s"]:
         # Attribute the delay before prescribing for it: ramp first, then the sensor filter.
@@ -1398,6 +1412,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     report["summary"] = (f"Drive: {met} of {len(report['targets'])} goals met; delay "
                          f"{dead_t * 1000 if A.finite(dead_t) else float('nan'):.0f} ms, overshoot "
                          f"{os_:.0f}%, speed error {sse_frac * 100 if A.finite(sse_frac) else float('nan'):.1f}%.")
+    _sim_only(report)
     _practice_note(result, report)
     return _finish(report)
 

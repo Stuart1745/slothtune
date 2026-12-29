@@ -188,6 +188,7 @@ const AutoTuneUI = (() => {
       ${robot ? `<p class="small">${where ? `The robot is <b>${esc(where)}</b>.` : "Where the robot is: <b>not said yet</b>."}
         <button class="btn small" id="at-where" data-tip="header.env">${where ? "Change where it is" : "Say where it is"}</button></p>` : `<p class="small">On the four practice pods: nothing moves, so this shows how the tuner works.</p>`}</div>
       ${blocker ? `<div class="callout warn">${esc(blocker)}</div>` : ""}
+      ${robot && env === "SIM" && o.loop !== "heading" ? `<div class="callout">The simulator's wheels ignore the steering and drive gains, so ${o.full ? "those stages run" : "this runs"} one round and ${o.full ? "change" : "changes"} nothing. To watch a tune search, run it on the practice pods.</div>` : ""}
       ${floorOnly ? `<div class="callout warn">On blocks the wheels carry no weight: the feedforward it measures here (each free wheel's kS and kV) is used live for this tune only, and Save keeps the PID. Measure the feedforward on the floor to keep it.</div>` : ""}
       ${ownNote}
       ${fullPlan}
