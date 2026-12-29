@@ -245,8 +245,9 @@ class Troubleshoot(unittest.TestCase):
         # dslog-no-code (decision 486) shares the crash's check: the log's records, not said in words.
         # dslog-stall shares the loop check with the library's own word (decision 488): the log's records again.
         # dslog-pdh-gone shares the CAN plug check with the drops (decision 493): the log's records once more.
+        # dslog-code-restart and dslog-rio-restart share the crash's (decision 623): what lies between two logs.
         wired = ({x for ids in self.WIRED.values() for x in ids}
-                 - {"dslog-laptop-cpu", "dslog-no-code", "dslog-stall", "dslog-pdh-gone"})
+                 - {"dslog-laptop-cpu", "dslog-no-code", "dslog-stall", "dslog-pdh-gone", "dslog-code-restart", "dslog-rio-restart"})
         self.assertEqual(wired, IDS - {"dslog-rails", "dslog-estop"},
                          "the rails have no check that asks about them; an E-stop in an older session is not the "
                          "robot E-stopped now, which the robot itself says (decision 479)")
@@ -305,7 +306,8 @@ class AfterTheMatch(unittest.TestCase):
         self.assertEqual([x["counts"] for x in PM.issues([dict(match, events=[])], ds) if x["kind"] == "dropout"], [[1]])
 
     def test_every_kind_has_its_words_causes_and_a_real_problem_to_open(self):
-        self.assertEqual(set(PM.TOLD_KINDS), {f["kind"] for f in D.told_findings(D._told(EVERYTHING))} - {"joystick"})
+        told = dict(D._told(EVERYTHING), restarts=[{"at_s": 400.0, "length_s": 28.0, "kind": k} for k in ("code", "rio")])
+        self.assertEqual(set(PM.TOLD_KINDS), {f["kind"] for f in D.told_findings(told)} - {"joystick"})
         for kind in set(PM.TOLD_KINDS.values()):
             cat = PM.CATALOG[kind]
             self.assertTrue(cat["title"] and cat["what"] and cat["level"] in ("bad", "warn"), kind)

@@ -38,7 +38,7 @@ import re
 
 from . import logsummary as L
 
-ACT_VERSION = 4
+ACT_VERSION = 5
 COMMANDS = "/RealOutputs/SlothTune/Commands/"
 ACTIVE, ENDED = COMMANDS + "Active", COMMANDS + "Ended"
 CONSOLE = "/RealOutputs/Console"
@@ -796,7 +796,7 @@ def _ds_marks(log, events, ph, period, tests=()):
     every error and warning the Driver Station was told (the same
     line again within :data:`SAME_S`, its numbers ignored, is counted on the first). A freeze that came
     as a Sloth Tune test started or ended is a note, not a problem (decision 474)."""
-    from . import dslog
+    from . import dsjoin, dslog
 
     out = []
 
@@ -822,6 +822,12 @@ def _ds_marks(log, events, ph, period, tests=()):
             continue
         volts = f" The battery read {x['volts']:.1f} V just before." if x.get("volts") else ""
         mark(x["t"], x["s"], "error", f"Nothing from the robot for {x['s']:.1f} s: the link dropped.{volts}", "drop")
+    for x in dsjoin.restarts(log):       # decision 623
+        mark(x["at_s"], x["length_s"] or 0.0, "error", ("The robot code stopped with the robot enabled, and had to start again: the "
+             "roboRIO went on answering." if x["kind"] == "code" else "Everything from the robot stopped at once with the robot "
+             "enabled, and the robot code started from the beginning: the roboRIO restarted.")
+             + (f" It was {x['length_s']:.0f} s without its code." if x["length_s"] else " It had not come back when the log ended."),
+             "restart")
     real, off = dslog.brownouts(log)
     for s, n in real:
         mark(s * period, n * period, "error", f"Brownout for {n * period:.2f} s: the battery sagged far enough "
@@ -911,12 +917,13 @@ def read_ds(log, events=(), name=None, tests=None):
 
 def read_ds_file(dsl, dse=None, cache=None):
     """:func:`read_ds` for a session's files, kept beside After the match's reads like :func:`read_file`."""
-    from . import dslog
+    from . import dsjoin, dslog
 
-    raw = "|".join(f"{os.path.abspath(p)}|{os.stat(p).st_size}|{int(os.stat(p).st_mtime)}" for p in (dsl, dse) if p)
+    files = dsjoin.chain(dsl)           # decision 623: with the logs that carry on from it
+    raw = "|".join(f"{os.path.abspath(p)}|{os.stat(p).st_size}|{int(os.stat(p).st_mtime)}" for p in [*files, dse] if p)
     # The read also holds the tests saved while the session ran: a run saved since is a new read.
     tests = dslog.test_windows()
-    born, last = dslog.start_of(dsl), os.stat(dsl).st_mtime
+    born, last = dslog.start_of(dsl), os.stat(files[-1]).st_mtime
     mine = [w for w in tests if born is None or (w[1] > born - 10 and w[0] < last + 10)]
     raw += "|" + hashlib.sha1(repr(mine).encode()).hexdigest()[:12]
     kept = os.path.join(cache, "act_" + hashlib.sha1(f"{raw}|ds{ACT_VERSION}".encode()).hexdigest()[:20] + ".json") if cache else None
@@ -926,15 +933,7 @@ def read_ds_file(dsl, dse=None, cache=None):
                 return json.load(fh)
         except (OSError, ValueError):
             pass
-    with open(dsl, "rb") as fh:
-        log = dslog.read_dslog(fh.read())
-    events = []
-    if dse:
-        try:
-            with open(dse, "rb") as fh:
-                events = dslog.read_dsevents(fh.read())
-        except Exception:  # noqa: BLE001 - a damaged messages file is a session with no messages
-            events = []
+    log, events = dsjoin.read(dsl)      # a damaged messages file is a session with no messages
     out = read_ds(log, events, os.path.basename(dsl)[:-len(".dslog")], mine)
     if kept:
         try:

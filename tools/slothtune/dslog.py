@@ -57,6 +57,7 @@ RHYTHM_SHARE = 0.05             # ... and at least this share of the session's s
 TRACE_NEAR_S = 1.0              # the robot's own overrun report this close to a stall is about that stall
 DISK_LOW_MB = 50                # REVLib's status logger deletes its oldest logs under this (its own message)
 LOSS_NEAR = 5                   # records (0.1 s) each side of a gap where a lost packet counts toward a drop
+RADIO_BACK_S = 20.0             # a lost link this long is a radio restarting (about a minute) sooner than a loose cable
 LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
 # Decision 474: a stall this long before to this long after a Sloth Tune test started, or ended, is the
 # test's own (it sets the motor controllers' signal speeds, and the loop waits for each one). Seen in the
@@ -235,7 +236,13 @@ def _gap_kind(log, i, n, first, last):
 
     With the robot answering normally, three records in a row hold identical numbers 7% of the time (the
     same 48 sessions), so a short gap with nothing new is a drop only when a packet was lost in it or
-    within LOSS_NEAR records of it; from STILL_DROP records it is one without that."""
+    within LOSS_NEAR records of it; from STILL_DROP records it is one without that.
+
+    Decision 623: a gap across two of the Driver Station's logs (``log["breaks"]``, dsjoin.py) is a drop when
+    only the link was lost, and ``"restart"`` when the robot code had to start again."""
+    for b in log.get("breaks") or ():
+        if i <= b["at"] < i + n:
+            return "drop" if b["kind"] == "link" else "restart"
     inside = range(i, i + n)
     if any(len({round(log[k][j], 3) for j in inside}) > 1 for k in ("volts", "cpu", "can")):
         return "stall"
@@ -1192,6 +1199,52 @@ def after_reboot(names):
                       "homed again.")) if kind in kinds)
 
 
+# Decision 623: what a restart of the robot code takes with it (both robots' code: YAGSL's heading starts at 0
+# where the robot faces, PathPlanner's chooser at its default, a gain tried live at the saved one).
+AFTER_RESTART = (" Once the code is back, field-relative forward is whichever way the robot faced as it started: turn the "
+                 "robot to face straight away from the driver station and press the zero-gyro button. The auto chooser is back "
+                 "on its default pick.")
+
+
+def _out_for(r):
+    """How long a restart left the robot without its code, in words."""
+    return ("and it had not come back when the log ended" if r["length_s"] is None
+            else f"and it was {r['length_s']:.0f} s before it reported again")
+
+
+def _restart_findings(told, where, add):
+    """Decision 623: the robot code starting again with the robot being driven, when no crash was printed. One
+    that was printed is the crash's own line, which then says this too (:func:`told_findings`)."""
+    left = [r for r in told.get("restarts") or [] if not any(_same_stop(c, r) for c in told.get("crashes") or [])]
+    code, rio = [r for r in left if r["kind"] == "code"], [r for r in left if r["kind"] == "rio"]
+    if code:
+        r = code[0]
+        add("code_restart", "dslog-code-restart", "fail",
+            f"The robot code stopped with the robot enabled, and had to start again{'' if len(code) == 1 else ', ' + _n_times(len(code))}",
+            f"{where}, {r['at_s']:g} s in, the robot code stopped reporting while the roboRIO went on answering, {_out_for(r)}. "
+            "The robot was enabled at that moment, and every motor stopped. No error was printed. A deploy, or Restart Robot Code, "
+            "with the robot enabled does this: ask first. If nobody did either, the program was ended from outside or crashed "
+            "below Java: the roboRIO out of memory, or a vendor library's own fault. Look on the roboRIO for a file named "
+            "hs_err_pid with that time, and at the last messages before it stopped." + AFTER_RESTART,
+            [{"sub": None, "count": 1, "text": f"{x['at_s']:g} s into the session, enabled: the robot code stopped, {_out_for(x)}. "
+              "The roboRIO went on answering, and no error was printed."} for x in code])
+    if rio:
+        r = rio[0]
+        add("rio_restart", "dslog-rio-restart", "fail",
+            f"The roboRIO restarted with the robot enabled{'' if len(rio) == 1 else ', ' + _n_times(len(rio))}",
+            f"{where}, {r['at_s']:g} s in, everything from the robot stopped at once with the robot enabled, and then the robot code "
+            f"started from the beginning, {_out_for(r)}. The roboRIO lost its power or rebooted. Robot off, tug its power plug and "
+            "that lead at the PDH, then the SB50, each battery lug and the main breaker. Switching the robot off while it is enabled "
+            "looks the same: ask first." + AFTER_RESTART,
+            [{"sub": None, "count": 1, "text": f"{x['at_s']:g} s into the session, enabled: everything from the robot stopped at once, "
+              f"then the robot code started from the beginning, {_out_for(x)}."} for x in rio])
+
+
+def _same_stop(crash, restart):
+    """Whether a printed crash is what a restart began with, or came while the code was still trying to start."""
+    return restart["at_s"] - CRASH_GROUP_S <= crash["at_s"] <= restart["at_s"] + (restart["length_s"] or float("inf"))
+
+
 def told_findings(told, where="In the last session"):
     """Decision 476: what the robot said (:func:`_told`) as findings a person reads, the worst first:
     ``[{"kind", "id", "level", "title", "why", "parts"}]``. ``id`` is the check's id; ``parts``
@@ -1226,12 +1279,17 @@ def told_findings(told, where="In the last session"):
             why += f" The first line of this robot's code in it is {first['where']}."
         why += (" It crashed while starting, so it never ran: nothing on the robot works until that is fixed."
                 if starting else " While the code restarts, nothing on the robot runs.")
+        drove = next((r for r in told.get("restarts") or [] if any(_same_stop(c, r) for c in crashes)), None)
+        if drove:       # decision 623
+            why += (f" The robot was enabled when the code stopped, {drove['at_s']:g} s into the session, {_out_for(drove)}."
+                    + AFTER_RESTART)
         why += (" The whole error and its stack are in the Driver Station's console, and in its log viewer for "
                 "that session. Fix it and deploy again.")
         add("crash", "dslog-crash", "fail", f"The robot code crashed {_n_times(len(crashes))}" + (" as it started" if starting else ""),
             why, [{"sub": None, "count": 1, "text": f"{c['at_s']:g} s into the session: the robot code crashed"
                    + (" as it started" if c["starting"] else "") + (f": {c['text']}" if c["text"] else "")
                    + (f" ({c['where']})." if c.get("where") else ".")} for c in crashes])
+    _restart_findings(told, where, add)
     outs = told.get("timeouts") or []
     if outs:
         # Without the log beside the messages (``enabled`` not known), each counts as stopping the robot.
@@ -1768,7 +1826,8 @@ def summary(log, events=(), name="", tests=None):
     the laptop it runs on (:func:`_laptop`, decision 482), None without a minute of it. ``switched_off``:
     the times the brownout flag came on only as the robot was switched off (:func:`brownouts`, decision
     483): they are not in ``brownouts``, and what the voltage read then is not in ``min_volts``.
-    ``said``: whether the session has its messages at all (decision 598).
+    ``said``: whether the session has its messages at all (decision 598). ``told["restarts"]``: the times the
+    robot code had to start again with the robot being driven (dsjoin.restarts, decision 623).
     ``coming_up``: the short gaps as the link came up (:func:`link`, decision 484): they are not in ``drops``.
     ``starting_s`` and ``no_code``: how long the roboRIO answered before the robot code reported, and when
     that was longer than a start takes (:func:`starting`, decision 486). ``pdh_gone``: when the PDH's
@@ -1802,6 +1861,11 @@ def summary(log, events=(), name="", tests=None):
                     bad[(part.strip() + (f" ({addr})" if addr else "")).strip()] += 1
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     starting_s, no_code = starting(log, events)
+    told = _estops_seen(_timeouts_seen(_told(events), log, lk, events), log)
+    if log.get("breaks"):
+        from . import dsjoin
+        again = dsjoin.restarts(log)
+        told = dict(told or {}, restarts=again) if again else told
     return {"name": name, "duration_s": round(len(conn) * PERIOD, 1), "heard_s": round(len(on) * PERIOD, 1),
             "starting_s": starting_s, "no_code": no_code, "pdh_gone": pdh_gone(log), "pdh_stayed": pdh_stayed(log, events),
             "said": bool(events),
@@ -1816,7 +1880,7 @@ def summary(log, events=(), name="", tests=None):
             "overruns": sum(1 for _, t in events if t and _OVERRUN.match(t)),
             "overrun_steps": _overrun_steps(events), "radio_fw": _radio_fw(events),
             "stall_clues": clues,
-            "rio": _storage(events), "team": _team(events), "told": _estops_seen(_timeouts_seen(_told(events), log, lk, events), log),
+            "rio": _storage(events), "team": _team(events), "told": told,
             "while_enabled": _while_enabled(log, on), "laptop": _laptop(events),
             "wifi": {"signal": lk["signal"], "mbit": lk["mbit"]},
             "ping_bad": dict(bad.most_common()), "messages": msgs.most_common(8)}
@@ -1854,14 +1918,15 @@ def _latest_of_both(dirs, first):
 
 
 def _latest_dslog(found):
-    for dslog, dsevents in found:
+    from . import dsjoin
+    seen = set()
+    for dslog, _ in found:
         try:
-            with open(dslog, "rb") as fh:
-                log = read_dslog(fh.read())
-            events = []
-            if dsevents:
-                with open(dsevents, "rb") as fh:
-                    events = read_dsevents(fh.read())
+            dslog = dsjoin.head(dslog)      # decision 623: a log that carries on from another is part of it
+            if dslog in seen:
+                continue
+            seen.add(dslog)
+            log, events = dsjoin.read(dslog)
         except (OSError, ValueError, struct.error):
             continue
         s = summary(log, events, os.path.basename(dslog)[:-6])
@@ -2367,7 +2432,9 @@ def checks(s):
                           f"{where}, the robot went quiet "
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
-                          "or the radio rebooting." + _drop_volts(drops) + _drop_side_words(drops) + _coming_up(s)))
+                          "or the radio rebooting."
+                          + (f" {longest:.0f} s is about as long as a radio takes to restart: look at its power first."
+                             if longest >= RADIO_BACK_S else "") + _drop_volts(drops) + _drop_side_words(drops) + _coming_up(s)))
     elif not s.get("heard_s") and s.get("starting_s"):       # decision 486
         out.append(_check("dslog-drops", "info", "The Driver Station's log heard the roboRIO, never the robot code",
                           f"{where} the roboRIO answered for {s['starting_s']:g} s and the robot code never reported, so there "

@@ -1403,13 +1403,8 @@ def cmd_dslog(args, out):
             return out.done(out.fail(f"Can't read that FIRST Driver Station log: {e}", code="BAD_ARGS"))
     elif args.file:
         try:
-            with open(args.file, "rb") as fh:
-                log = dslog.read_dslog(fh.read())
-            ev = args.file[:-6] + ".dsevents" if args.file.endswith(".dslog") else None
-            events = []
-            if ev and os.path.exists(ev):
-                with open(ev, "rb") as fh:
-                    events = dslog.read_dsevents(fh.read())
+            from . import dsjoin
+            log, events = dsjoin.read(args.file)
         except (OSError, ValueError) as e:
             return out.done(out.fail(f"Can't read that Driver Station log: {e}", code="BAD_ARGS"))
         s = dslog.summary(log, events, os.path.basename(args.file)[:-6])

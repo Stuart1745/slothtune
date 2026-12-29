@@ -101,6 +101,16 @@ def _gyro_powered():
                  "CAN wires at both ends.", NETCHECK, None, SEE_FEED, tier=1, short="Gyro kept its power")
 
 
+def _code_kept_running():
+    """Decision 623: the robot code starting again mid-run, which starts the heading over."""
+    return check("Did the robot code run the whole time, with no restart after the heading was zeroed?",
+                 "Network check: it reads the Driver Station's last log for a crash or a restart. After the match lists it too.", DISABLED,
+                 "The code started again in the middle of the run. Its heading starts at whichever way the robot faced then.",
+                 "Face the robot straight away from the driver station and press the zero-gyro button. Then find why it restarted: "
+                 "see 'Stutters, browns out or reboots'.", NETCHECK,
+                 {"net": ["dslog-crash", "dslog-code-restart", "dslog-rio-restart"]}, tier=1, short="Robot code never restarted")
+
+
 # Where to look, on FIRST's drawing of the control system (web/frcmap.js: a view, parts to outline).
 def _spot(part, label):
     return {"part": part, "state": "here", "label": label}
@@ -384,6 +394,7 @@ SYMPTOMS = [
                   "Forward is wherever the robot faced when the heading was zeroed.",
                   "Face the robot away from the driver station and press the zero-gyro button "
                   "(Peashooter: Y).", None, tier=1, short="Zeroed facing away"),
+            _code_kept_running(),
             _gyro_powered(),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor, push it round by hand, watch the heading.",
@@ -2188,11 +2199,15 @@ MORE_EVIDENCE = {
     ("mechanism_off", "Shooter reaches its speed"): {"lint": ["setpoint_unreachable"]},
     ("gyro", "swervedrive.json names it"): {"lint": ["canandgyro_id_0", "yagsl2027_no_gyro", "yagsl2027_gyro_gone",
                                                     "yagsl2027_gyro_axis", "yagsl2027_gyro_channel"]},
-    ("no_robot_code", "Robot code running"): {"net": ["dslog-crash"]},
+    ("no_robot_code", "Robot code running"): {"net": ["dslog-crash", "dslog-code-restart"]},
+    # Decision 623: the code or the roboRIO starting again with the robot being driven (dsjoin.py).
+    ("cuts_out", "Robot code kept running"): {"net": ["dslog-code-restart"]},
+    ("cuts_out", "SB50 latched, lugs tight"): {"net": ["dslog-rio-restart"]},
+    ("hit_wall", "roboRIO, radio power held"): {"net": ["dslog-rio-restart"]},
     # Decision 476: what the robot code and its libraries said in words in the Driver Station's last
     # session (dslog.told_findings). None of them has an "ok": saying nothing proves nothing.
-    ("wont_enable", "Code survives Enable"): {"net": ["dslog-crash"]},
-    ("hit_wall", "Code keeps running after a hit"): {"net": ["dslog-crash"]},
+    ("wont_enable", "Code survives Enable"): {"net": ["dslog-crash", "dslog-code-restart"]},
+    ("hit_wall", "Code keeps running after a hit"): {"net": ["dslog-crash", "dslog-code-restart"]},
     ("nothing_moves", "Controller on port 0"): {"net": ["dslog-joystick"]},
     ("jerky", "Link steady in the log"): {"net": ["dslog-ds-slow", "dslog-comms-timeout"]},
     # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled

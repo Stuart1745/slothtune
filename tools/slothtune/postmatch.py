@@ -44,6 +44,7 @@ from . import autocompare as AC
 from . import buildquality as BQ
 from . import robotcontroller as CT
 from . import diagnose
+from . import dsjoin
 from . import dslog
 from . import logsummary as L
 from . import battery as BATT
@@ -54,7 +55,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 17                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 18                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -599,31 +600,29 @@ def ds_session_for(match, sessions):
         got = _first_ds_for(match, first)
         if got:
             return got
-    for dsl, dse in sessions:
+    for dsl, _ in sessions:
         m = _DS_NAME.search(os.path.basename(dsl))
         if not m:
             continue
         t0 = time.mktime(tuple(int(x) for x in m.groups()) + (0, 0, -1))
         if start <= t0 <= end and (best is None or t0 > best[0]):
-            best = (t0, dsl, dse)
+            best = (t0, dsl)
     if not best:
         return None
     try:
-        with open(best[1], "rb") as fh:
-            log = dslog.read_dslog(fh.read())
-        events = []
-        if best[2]:
-            with open(best[2], "rb") as fh:
-                events = dslog.read_dsevents(fh.read())
+        # Decision 623: back over a lost link, which the match log ran on through, and on to the robot code's
+        # next start, which began another match log.
+        begun = dsjoin.head(best[1], links_only=True)
+        log, events = dsjoin.read(begun, whole=False)
     except Exception:  # noqa: BLE001 - a damaged Driver Station log is just not evidence
         return None
     if not any(log["connected"]):
         return None
-    return dslog.summary(log, events, os.path.basename(best[1])[:-6])
+    return dslog.summary(log, events, os.path.basename(begun)[:-6])
 
 
-_DS_SUMMARY = {}         # {(path, mtime, size): summary or None}: a session is read once
-_DS_TEAM = {}            # {(path, mtime, size): the team its messages name}: from the small messages file
+_DS_SUMMARY = {}         # {dsjoin.stamp: summary or None}: a session is read once
+_DS_TEAM = {}            # {dsjoin.stamp: the team its messages name}: from the small messages file
 DS_LOOK = 40             # how many of the newest sessions the fallback looks through for this robot's
 
 
@@ -645,22 +644,19 @@ def _ds_summaries(sessions, team=None):
         if not m:
             continue
         try:
-            st = os.stat(dsl)
-            key = (dsl, st.st_mtime, st.st_size)
+            if dsjoin.before(dsl):
+                continue                    # decision 623: part of the one before it
+            key = dsjoin.stamp(dsl)
             if key not in _DS_SUMMARY:
-                events = []
                 if key not in _DS_TEAM:
+                    events = []
                     if dse:
                         with open(dse, "rb") as fh:
                             events = dslog.read_dsevents(fh.read())
                     _DS_TEAM[key] = dslog._team(events)
                 if team and _DS_TEAM[key] not in (None, team):
                     continue
-                if dse and not events:
-                    with open(dse, "rb") as fh:
-                        events = dslog.read_dsevents(fh.read())
-                with open(dsl, "rb") as fh:
-                    log = dslog.read_dslog(fh.read())
+                log, events = dsjoin.read(dsl)
                 read = dslog.summary(log, events, os.path.basename(dsl)[:-6])
                 _DS_SUMMARY[key] = read if _ds_counts(read) else None
             got = _DS_SUMMARY[key]
@@ -729,12 +725,13 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
     # needs one that was enabled, and what the robot code said needs the session's messages file.
     on = {i for i, d in enumerate(ds) if (d.get("enabled_s") or 0) > 0}
     heard = {i for i, d in enumerate(ds) if d.get("said", True)}
-    needs = {"ds_stall": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
+    needs = {"ds_stall": on, "log_cut": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
     clean = [_none_in(words, len(needs.get(kind, reads)), k, noun)
              for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
+                                             ("log_cut", "The roboRIO restarting while enabled: none"),
                                              ("no_code", "The robot code failing to start: no sign of it"),
                                              ("library_loop", "Sloth Tune's own library taking over half of the "
                                                               "robot's loop: it didn't say so"),
@@ -768,13 +765,14 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
 # Decision 476: dslog.told_findings' kinds as After the match's. A controller Sloth Tune's motor check
 # said dropped off the bus is the match log's own dropout. A missing controller button is left out: it
 # is how the Driver Station was set up that day, not something to repair on the robot.
-TOLD_KINDS = {"crash": "code_crash", "can_gone": "dropout", "spark_config": "spark_config", "spark_quiet": "spark_quiet",
+TOLD_KINDS = {"crash": "code_crash", "code_restart": "code_crash", "rio_restart": "log_cut", "can_gone": "dropout", "spark_config": "spark_config", "spark_quiet": "spark_quiet",
               "spark_kind": "spark_kind", "gyro_config": "gyro_config", "gyro_reboot": "gyro_reboot", "camera_gone": "camera_gone",
               "camera_name": "camera_name", "camera_version": "camera_version", "rio_rail": "rio_rail",
               "ds_slow": "ds_laptop", "comms_timeout": "comms_stop", "estop": "estop",
               "library_loop": "library_loop", "late_loops": "late_loops", "rebooted": "reboot"}
 # What a match log shows for itself: the Driver Station's word for the same thing is then not counted again.
-TOLD_OWN = ("dropout", "comms_stop", "estop", "reboot")      # decision 490: a match log's motor rows count reboots
+# Decision 623: and that it stopped with the robot enabled, which is what a restart of the roboRIO leaves in it.
+TOLD_OWN = ("dropout", "comms_stop", "estop", "reboot", "log_cut")      # decision 490: a match log's motor rows count reboots
 # Decision 485: REVLib saying a controller's reports stopped coming is the match log's own dropout, seen from
 # the code's side: a match whose log shows the dropout doesn't count it again.
 TOLD_SAME = {"spark_quiet": "dropout"}
@@ -1136,9 +1134,10 @@ CATALOG = {
     # is the title when the trouble names one device.
     "code_crash": {
         "title": "The robot code crashed", "level": "bad",
-        "what": "The robot code stopped with an error and had to start again. While it is down nothing on the robot "
+        "what": "The robot code stopped and had to start again. While it is down nothing on the robot "
                 "runs, and a crash as the code starts means it never ran at all. The Driver Station's messages name "
-                "the error and the line it came from.",
+                "the error and the line it came from, when the code printed one. After a restart with the robot being "
+                "driven, field-relative forward has to be zeroed again and the auto picked again.",
         "causes": [
             _c("common", "The code uses something that was never made (a null)", "A NullPointerException in the error; "
                "the line of the robot's own code is in the evidence.", "Make it before it is used."),
@@ -1147,6 +1146,11 @@ CATALOG = {
                "ID, and deploy again."),
             _c("less common", "A file the code reads is missing or misspelled on the robot: a path, an auto, a swerve "
                "json", "The error names the file.", "Deploy the file; match its name exactly, capitals included."),
+            _c("less common", "Someone deployed, or restarted the robot code, with the robot enabled", "Nothing was printed as it "
+               "stopped. Ask the drive team.", "Disable first, every time."),
+            _c("rare", "The program was ended from outside, or crashed below Java: the roboRIO out of memory, or a vendor library's "
+               "own fault", "Nothing was printed as it stopped, and nobody touched it. Look on the roboRIO for a file named "
+               "hs_err_pid with that time.", "Update that vendor library; stop what is filling the memory."),
             _c("rare", "A deploy that was cut short, so the robot runs half of a build", "It crashes right after a "
                "deploy that ended in an error.", "Deploy again, with the laptop on a cable.")],
         "learn": []},
@@ -1657,8 +1661,13 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
 
     for i, m in enumerate(matches):
         src = f"match log {m['name']}"
+        # Decision 623: a match log that stops is the roboRIO or only the code. The Driver Station heard which.
+        again = ((ds[i] or {}).get("told") or {}).get("restarts") or []
+        only_code = bool(again) and all(r["kind"] == "code" for r in again)
         for e in m.get("events") or []:
             kind, sub = _key(e)
+            if kind == "log_cut" and only_code:
+                continue                    # the code's own row has it, from the Driver Station's log below
             if not kind or (kind == "low_supply" and e.get("in_dip")):
                 continue
             add(kind, sub, i, f"{e['when']}: {e['text']}", src, e.get("value") if isinstance(e.get("value"), (int, float)) else None,

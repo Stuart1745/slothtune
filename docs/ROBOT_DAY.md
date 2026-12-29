@@ -84,6 +84,8 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | Read its count of lost Driver Station packets. | It matches Comms Faults on the Driver Station's CAN/Power tab (478). |
 | ☐ | Disabled: pull one mechanism controller's breaker for a second and push it back. | The motor check says it rebooted, and the link check counts no new freeze (491, 492). |
 | ☐ | Switch the robot off with the Driver Station still connected. | The link check still says No brownout (483). |
+| ☐ | Robot on blocks, sticks alone. Enable, wait 10 s, then press Restart Robot Code (Driver Station, Diagnostics tab) while it is still enabled. When it is back, run the link check. | It says the robot code stopped with the robot enabled and had to start again, about 28 s without it, and not that the link dropped (623). Forward then has to be zeroed again. |
+| ☐ | Same, but unplug the radio's power for a second with the robot enabled, and run the link check once the robot is back. | The link to the robot dropped, for about as long as the radio took, and nothing about the code restarting (623). |
 | ☐ | If it says under 50 MB is free: After the match, **Pull now**, then Utilities, Robot controller, **Old logs**. | The list matches what is there, the log being written is kept, and the free room goes up (462). |
 
 ### D. Tests that must notice a fault

@@ -242,7 +242,7 @@ def add_all(series, path, names=None, ds_files=(), fill=True):
     (``series.frames``, :func:`framegaps.measure`, on the match log's clock). Decision 436: the Driver
     Station's log, once lined up, leaves its drops and Wi-Fi numbers (``series.link``, :func:`dslog.link`).
     ``fill=False`` does only those: no readings are added to the series (build quality's own folder read)."""
-    from . import dslog, framegaps, revlog
+    from . import dsjoin, dslog, framegaps, revlog
 
     out = {"used": [], "unused": []}
     volts, on = _battery(series), series.get("/DriverStation/Enabled") or []
@@ -280,8 +280,7 @@ def add_all(series, path, names=None, ds_files=(), fill=True):
         return log, mids, log.enabled
 
     def ds(f):
-        with open(f, "rb") as fh:
-            log = dslog.read_dslog(fh.read())
+        log, _ = dsjoin.read(f, whole=False)
         return (log, [(i * dslog.PERIOD, v) for i, v in enumerate(log["volts"]) if log["connected"][i]],
                 [(i * dslog.PERIOD, v) for i, v in enumerate(log["enabled"])])
 
@@ -298,7 +297,8 @@ def add_all(series, path, names=None, ds_files=(), fill=True):
         if strangers and names:
             out["unused"].append("REV's own log has SPARKs no motor in the code matches: CAN ID "
                                  + ", ".join(str(c) for c in strangers) + ".")
-    hit = best(near["dslogs"], ds, "The Driver Station's log")
+    # Decision 623: a log that carries on from another after a lost link is read as part of it.
+    hit = best(list(dict.fromkeys(dsjoin.head(f, links_only=True) for f in near["dslogs"])), ds, "The Driver Station's log")
     if hit:
         series.link = dslog.link(hit[2], hit[3])
         got = fill and add_dslog(series, hit[2], hit[3], dslog.PERIOD)

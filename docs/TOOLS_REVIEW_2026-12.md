@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 622)
+## Through the night (2026-12-26 to 27, decisions 475 to 623)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1446,6 +1446,14 @@ Looked at and left alone, so nobody chases them again:
 - **622. The first day back is a list in the app.** What needs a real robot had grown to 54 checks in ROBOT_DAY.md, with boxes to tick on paper
   and nowhere to say what happened. Checklist, First day back… reads those same tables. Each check takes one of three answers and a note, for each
   robot. The report puts what went differently first. Notes stay on the laptop. Recommendation: keep.
+- **623. A run split across two Driver Station logs is read as one.** The Driver Station begins a new log whenever the robot code starts, and
+  whenever it loses the robot for about two seconds: in 48 real sessions no gap inside a log was longer than that. So a crash, a roboRIO
+  restarting or a radio going down in the middle of a match ended one log and began another. Network check read only the newest, and After the
+  match could say "no drops". Now a log that ends with the robot enabled is read together with the one that follows it, and the break has a
+  name: only the link, the robot code, or the whole roboRIO. The first is a dropped link with its real length. The other two are new findings
+  that say how long the robot was without its code and what has to be set again (forward, and the auto). All 20 breaks in the real sessions were
+  sorted correctly, and none of them was joined, because the robot was disabled each time. No real one with the robot enabled has been seen yet:
+  two checks for that are in ROBOT_DAY.md. Recommendation: keep.
 
 ## When the robots are back, in order
 
