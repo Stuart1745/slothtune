@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 625)
+## Through the night (2026-12-26 to 27, decisions 475 to 626)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1467,6 +1467,10 @@ Looked at and left alone, so nobody chases them again:
   apart were one dip. A point is now 0.1 s up to 20 minutes, and a wider one still keeps its lowest or highest. When the driving, with 5 s each
   side, is under 60% of the log, the timeline opens on it, a new Driving button comes back to it, and Problems says how many are in view ("2
   of 4"), so one in the wait is not missed. A 39-minute session reads in 0.4 s and draws in about 10 ms. Recommendation: keep.
+- **626. Long robot loops are counted while the robot was enabled.** The match log's check speaks when over 1% of the loops ran long, and it
+  counted the wait too: a match with 4% of them long, after 20 minutes in the queue, came to 0.4% and nothing was said. The number followed
+  from match to match had the opposite fault: the code's slow first loops, and a longer wait, made a match look worse than the one before.
+  Both now count enabled loops only. A log that doesn't say when the robot was enabled still counts them all. Recommendation: keep.
 
 ## When the robots are back, in order
 

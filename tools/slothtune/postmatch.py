@@ -55,7 +55,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 19                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 20                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -1734,7 +1734,7 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             if kind == "comms_stop":       # one event can be the count going up by several
                 groups[(kind, sub)]["counts"][i] += max(0, int(e.get("value") or 1) - 1)
         if (m.get("loop_overruns") or 0) > 0:
-            add("overrun", None, i, f"{m['loop_overruns']} loops ran longer than {L.OVERRUN_MS:g} ms.", src, m["loop_overruns"])
+            add("overrun", None, i, f"{m['loop_overruns']} loops ran longer than {L.OVERRUN_MS:g} ms while enabled.", src, m["loop_overruns"])
             groups[("overrun", None)]["counts"][i] = m["loop_overruns"]
         for s in (ends[i] or {}).get("steps") or []:
             if s.get("far"):

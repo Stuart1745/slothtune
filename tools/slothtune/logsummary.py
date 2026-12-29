@@ -770,6 +770,17 @@ def enabled_s(ph):
     return sum(b - a for a, b, name in ph if name != "disabled")
 
 
+def driven_loops(series, ph):
+    """Decision 626: how long each robot loop took while the robot was enabled, ms; every loop of a log that
+    doesn't say when that was. A robot waits its turn with its code running: counted in, 20 minutes of idle loops
+    hid the long ones of a match, and the code's slow first loops counted against every match."""
+    loops = [(t, v) for t, v in series.get("/RealOutputs/LoggedRobot/FullCycleMS") or [] if v is not None]
+    if not ph:
+        return [v for _, v in loops]
+    on = [(a, b) for a, b, name in ph if name != "disabled"]
+    return [v for t, v in loops if any(a <= t < b for a, b in on)]
+
+
 def looked(series):
     """``{kind: what the log lacks, or None when that check had something to read}`` (decision 391)."""
     ends = {k.rsplit("/", 1)[-1] for k in series if k.startswith("/RealOutputs/Motors/") and series[k]}
@@ -1037,7 +1048,7 @@ def summarize(series, wiring_map=None):
                 f["when"] = _when(t0, ph)
                 where_to_look.append(f)
 
-    cycles = [v for _, v in series.get("/RealOutputs/LoggedRobot/FullCycleMS", []) if v is not None]
+    cycles = driven_loops(series, ph)
     over = [v for v in cycles if v > OVERRUN_MS]
     events.sort(key=lambda e: e["t"])
 
@@ -1059,7 +1070,7 @@ def summarize(series, wiring_map=None):
                 seen_titles.add(f["title"])
                 findings.append(f)
     if over and len(over) > 0.01 * max(1, len(cycles)):
-        findings.append({"level": "warn", "title": f"{len(over)} robot loops ran long (worst {max(over):.0f} ms)",
+        findings.append({"level": "warn", "title": f"{len(over)} robot loops ran long while enabled (worst {max(over):.0f} ms)",
                          "why": "Each loop should take 20 ms. Long loops make the robot stutter and every "
                                 "control loop run late. AdvantageScope shows which part of the code took the "
                                 "time (LoggedRobot/UserCodeMS, GCTimeMS)."})
