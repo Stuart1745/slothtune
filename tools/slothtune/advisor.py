@@ -2342,7 +2342,7 @@ def steer_ratio_findings(result):
         if not absolute or (max(absolute) - min(absolute)) < 30:
             continue
         r = A.ratio(motor, absolute)
-        if A.finite(r) and abs(r - 1) > 0.03:
+        if A.finite(r) and abs(r) > 0.01 and abs(r - 1) > 0.03:
             real = (cfg or 0) * r
             known = [f"{n} ({v:.2f}:1)" for n, v in R.STEER if cfg and abs(v - real) / real < 0.03]
             out.append(finding(
@@ -2528,7 +2528,8 @@ def slip_report(result, ctx=None):
     # Decision 606: a wheel with no power, or whose current can't be read, "never slipped" either. Any of the
     # four can be the one that slips first, so no limit comes from a run that left one out.
     weak = [names[i] for i in mods if not A.finite(report["modules"][names[i]]["peak_a"])
-            or (ceiling and i not in slid and report["modules"][names[i]]["peak_a"] < PUSHED * ceiling)]
+            or (ceiling and i not in slid and report["modules"][names[i]]["peak_a"] < PUSHED * ceiling)
+            or (i in slid and report["modules"][names[i]]["peak_a"] < 1.0)]      # it can't slip on no current
     if weak or not mods:
         found_words = f" {', '.join(f'{k} slipped at {a:.0f} A' for k, a in found.items() if A.finite(a))}." if any(A.finite(a) for a in found.values()) else ""
         most = {k: report["modules"][k]["peak_a"] for k in weak}
@@ -2537,8 +2538,8 @@ def slip_report(result, ctx=None):
         if (result.get("outcome") or "DONE") == "DONE":
             F.append(finding(
                 "error", f"Not tested: {', '.join(weak)}" if mods else "No wheel's current was recorded",
-                ("; ".join(f"{k} " + (f"only reached {a:.0f} A of the {ceiling:.0f} A ceiling" if A.finite(a) else "sent no current reading")
-                           for k, a in most.items()) + ", and it didn't slip: so this doesn't show how well it grips."
+                ("; ".join(f"{k} " + (f"only reached {a:.0f} A" + (f" of the {ceiling:.0f} A ceiling" if ceiling else "") if A.finite(a)
+                                      else "sent no current reading") for k, a in most.items()) + ". So this doesn't show how well it grips."
                  if mods else "Nothing to judge.") + found_words + " The wheel that slips first sets the limit, so none is suggested. Check "
                 "that motor's power (its breaker and power leads) and its controller's lights, charge the battery, and run it again.",
                 {"type": "run", "test": "slip", "env": "FIELD"}, code="slip.not_pushed", part=weak or None))
@@ -3065,12 +3066,72 @@ def gyro_stuck(result):
         {"type": "troubleshoot", "symptom": "gyro"}, code="gyro.stuck")
 
 
+# Decision 607: a pod that is moving never sends one exact number twenty times over. In 182 real runs the longest
+# such stretch while it should have been moving is 0.085 s (steering) and none at all (drive speed).
+FROZEN_STEER_S, FROZEN_DRIVE_S, FROZEN_MIN = 0.4, 0.5, 10
+FROZEN_STEP_DEG, FROZEN_MPS = 8.0, 0.3
+
+
+def _held(xs):
+    """``(first, last)`` of each stretch of ``xs`` that is one exact number, or no number."""
+    same = lambda a, b: a == b or not (A.finite(a) or A.finite(b))  # noqa: E731
+    xs, a = [x if x is not None else float("nan") for x in xs], 0
+    for k in range(1, len(xs) + 1):
+        if k == len(xs) or not same(xs[k], xs[a]):
+            if k - a >= FROZEN_MIN:
+                yield a, k - 1
+            a = k
+
+
+def pods_frozen(result):
+    """The finding for swerve modules whose readings stopped changing while they should have been moving, or
+    None: ``part`` names them. The robot stops a test when the gyro goes quiet, not when a pod does, and the
+    steering score takes the middle of its steps, so half of them could be frozen and it said 99."""
+    ch, test = result.get("channels") or {}, result.get("test")
+    if result.get("practice") or result.get("env") == "SIM" or test in ("slip", "capture", "pdh_map"):
+        return None
+    t, kind = ch.get("t") or [], "steer" if test == "steer_step" else "v"
+    pods = [i for i in _modules_in(ch, kind) if len(ch[f"m{i}.{kind}"]) == len(t)]
+    speed = lambda xs, k: abs(xs[k]) if k < len(xs) and xs[k] is not None and A.finite(xs[k]) else 0.0  # noqa: E731
+    out = {}
+    for i in pods:
+        sp = ch.get(f"m{i}.sp") or []
+        others = [ch[f"m{j}.v"] for j in pods if j != i] if kind == "v" else []
+        for a, b in _held(ch[f"m{i}.{kind}"]):
+            if kind == "steer":
+                turn = next((k for k in range(a + 1, min(b + 1, len(sp))) if None not in (sp[k], sp[k - 1])
+                             and abs((sp[k] - sp[k - 1] + 180) % 360 - 180) >= FROZEN_STEP_DEG), None)
+                if turn is not None and t[b] - t[turn] >= FROZEN_STEER_S:
+                    out[i] = t[turn]
+            elif t[b] - t[a] >= FROZEN_DRIVE_S:
+                # Moving: most of the others roll, or (a pod on its own) it was told to.
+                on = sum(1 for k in range(a, b + 1) if (A.median([speed(o, k) for o in others]) if len(others) >= 2
+                                                        else speed(sp, k)) > FROZEN_MPS)
+                if on > 0.9 * (b - a + 1):
+                    out[i] = t[a]
+            if i in out:
+                break
+    if not out:
+        return None
+    names = _module_names(result, max(out) + 1)
+    who = [names[i] for i in out]
+    when = "; ".join(f"{names[i]} from {s - t[0]:.1f} s" for i, s in out.items())
+    many = len(who) > 1
+    return finding(
+        "error", f"{', '.join(who)} stopped sending {'steering angles' if kind == 'steer' else 'wheel speeds'} during the test",
+        f"The reading stayed on one exact number while the pod should have been moving ({when}). Even a jammed pod's last "
+        f"digits move, so the robot had stopped hearing from {'those controllers' if many else 'that controller'}: look at its "
+        "status light, then its CAN and power connectors (tug each one). Nothing in this run is scored, since the robot was "
+        "driving on a pod it couldn't read.",
+        {"type": "troubleshoot", "symptom": "motor_dead"}, code="pod.frozen", part=who if many else who[0])
+
+
 def _analyze_test(result, gains=None, **kw):
     test = result.get("test")
     if len((result.get("channels") or {}).get("t", [])) < 5:
         return no_data_report(result)
-    if test in GYRO_TESTS:
-        stuck = gyro_stuck(result)
+    if test in WHEEL_TESTS or test == "steer_step":
+        stuck = (gyro_stuck(result) if test in GYRO_TESTS else None) or pods_frozen(result)
         if stuck:
             return {"test": test, "env": result.get("env", ""), "summary": stuck["title"] + ". Not scored.", "findings": [stuck],
                     "targets": [], "score": None, "cost": None, "next": stuck, "modules": {}}

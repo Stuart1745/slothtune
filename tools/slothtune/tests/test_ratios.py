@@ -10,7 +10,7 @@ def floor_ff_run(scale_by_module, env="FIELD", steps=600, dt=0.01):
     """A drive_ff-shaped run where module i reports scale[i] times the true travel."""
     ch = {"t": [k * dt for k in range(steps)], "phase": [1] * steps}
     for i, s in enumerate(scale_by_module):
-        ch[f"m{i}.v"] = [1.0 * s] * steps
+        ch[f"m{i}.v"] = [s * (1.0 + 1e-4 * (k % 3 - 1)) for k in range(steps)]   # a real reading's last digits move (607)
         ch[f"m{i}.pos"] = [k * dt * s for k in range(steps)]
         ch[f"m{i}.volts"] = [3.0] * steps
     return {"test": "drive_ff", "env": env, "channels": ch,

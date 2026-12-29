@@ -775,6 +775,18 @@ class AutoTune(_Loop):
                 if d is None:
                     self.level_now = None
                     return None
+                quiet = advisor.pods_frozen(d)
+                if quiet:
+                    # Decision 607: a pod the robot stopped hearing from scores nothing, and the search would go on
+                    # to its last round. Nothing more runs until a person has looked at it.
+                    self.level_now = None
+                    self.state, self.message = "stopped", f"Stopped: {quiet['title']}. {quiet['why']}"
+                    bad = quiet["part"] if isinstance(quiet["part"], list) else [quiet["part"]]
+                    for p in self.pods:
+                        if p.status == "tuning":
+                            p.status, p.reason = "stopped", ("Needs a person: it stopped reporting during the test." if p.name in bad
+                                                             else f"Stopped because {', '.join(bad)} stopped reporting.")
+                    return None
                 docs.append(dict(d, gains=gains, _level=lv) if self.leveled else dict(d, gains=gains))
         self.level_now = None
         return docs

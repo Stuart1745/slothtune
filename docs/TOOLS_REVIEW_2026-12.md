@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 606)
+## Through the night (2026-12-26 to 27, decisions 475 to 607)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1380,6 +1380,12 @@ Looked at and left alone, so nobody chases them again:
   how much current it carried, so a wheel with no power "never slipped up to 60 A" and the run scored 100 and offered the limit to save. A
   wheel now counts when it slipped or carried 90% of the ceiling; otherwise the report names it, says what to check and suggests nothing.
   A run with one unreadable current no longer stops the report from opening. Recommendation: keep.
+- **607. A pod that stops reporting during a test is named, and the run isn't scored.** The robot stops a test when the gyro goes quiet, but
+  not when a pod does. The steering score takes the middle of its steps, so a pod frozen for half of them still scored 99; a straight line
+  or a spin with a dead pod scored 100. A reading that holds one exact number for half a second while the pod should move (0.4 s for
+  steering) now says which pod, from when, and to check its light and connectors, and an auto-tune stops there instead of searching on. In
+  182 real runs the longest such stretch is 0.085 s.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

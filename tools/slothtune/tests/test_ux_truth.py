@@ -135,14 +135,14 @@ class APersonsAbortIsAStop(unittest.TestCase):
 
     def test_a_fault_seen_before_you_stopped_stays(self):
         ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
-        ch["m0.steer"] = [ch["m0.steer"][0]] * len(ch["m0.steer"])
+        ch["m0.steer"] = [ch["m0.steer"][0] + 0.01 * (k % 3) for k in range(len(ch["m0.steer"]))]   # jammed, still reporting
         rep = advisor.analyze({"test": "steer_step", "channels": ch, "env": "BLOCKS", "outcome": "ABORTED",
                                "message": "Aborted from the laptop.", "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
         self.assertEqual([f["title"] for f in rep["findings"]], ["Stopped by you (ABORT)", "frontleft: steering barely moved"])
 
     def test_a_pod_that_ignores_its_setpoint_is_still_flagged(self):
         ch = plant.steer_step(rehearse.STEER_PATTERN, kP=0.01)
-        ch["m0.steer"] = [ch["m0.steer"][0]] * len(ch["m0.steer"])
+        ch["m0.steer"] = [ch["m0.steer"][0] + 0.01 * (k % 3) for k in range(len(ch["m0.steer"]))]   # jammed, still reporting
         rep = advisor.analyze({"test": "steer_step", "channels": ch, "env": "BLOCKS", "outcome": "DONE",
                                "robot": {"modules": ["frontleft"]}}, {"Steer/kP": 0.01})
         self.assertIn("frontleft: steering barely moved", [f["title"] for f in rep["findings"]])
