@@ -229,7 +229,8 @@ const LogCheck = (() => {
         <ul class="pm-list" style="--n:${ms.length}">${xs.map(x => issueRow(x, idx(x))).join("")}</ul>` : "";
       const clean = rep.clean || [], cant = rep.cant_see || [];
       const mins = s => s < 90 ? `${Math.round(s)} s` : `${(s / 60).toFixed(1)} min`;
-      body.innerHTML = (all.length ? head("oldest to newest") : `<div class="callout good small">Nothing to fix in the last ${many}${rep.enabled_s ? ` (${mins(rep.enabled_s)} enabled)` : ""}. ${cant.length > 1 ? "Some things these logs couldn't show: see the bottom of the list. " : ""}${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
+      body.innerHTML = (all.length ? head("oldest to newest") : rep.enabled_s === 0 ? `<div class="callout small">The robot was never enabled in the last ${many}, so they can't say whether anything is wrong.</div>`
+        : `<div class="callout good small">Nothing to fix in the last ${many}${rep.enabled_s ? ` (${mins(rep.enabled_s)} enabled)` : ""}. ${cant.length > 1 ? "Some things these logs couldn't show: see the bottom of the list. " : ""}${o.shop ? "Still look and touch: the logs can't see everything." : "Still do the Post-flight checks: the logs can't see everything."}</div>`)
         + group(o.shop ? "Fix these first" : "Fix before the next match", 'data-tip="match.after-fix"', fix)
         + group("Keep an eye on", 'data-tip="match.after-watch"', watch)
         + group("Gone lately", 'data-tip="match.after-gone"', gone)
@@ -373,6 +374,8 @@ const LogCheck = (() => {
 
     // Hits and jams: each one, newest log first, with what went wrong in the seconds after it.
     function acuteHtml(ms, ac) {
+      const blind = rep.acute_blind || {}, seen = [["damage", "hard hits"], ["jam", "jams"]].filter(k => !blind[k[0]]);      // decision 604
+      if (!ac.length && seen.length < 2) return `<div class="callout small">${seen.map(k => `No ${k[1]} in the last ${n_(ms.length)}. `).join("")}${Object.values(blind).map(esc).join(" ")}</div>`;
       if (!ac.length) return `<div class="callout good small">No hard hits or jams in the last ${n_(ms.length)}.</div>
         <p class="small muted">A hard hit: the robot lost speed in an instant without the driver asking. A jam: a mechanism or steering motor powered and pulling current, but not turning.</p>`;
       const by = {};

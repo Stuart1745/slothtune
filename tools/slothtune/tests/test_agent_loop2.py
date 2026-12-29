@@ -174,7 +174,7 @@ class GradingTest(unittest.TestCase):
         t = [k * dt for k in range(n)]
         cmd = [0.0] * 30 + [1.0] * 100 + [0.0] * 170
         x = [0.0] * 30 + [odo_m * (k / 100) for k in range(100)] + [odo_m] * 170
-        ch = {"t": t, "cmd_vx": cmd, "x": x, "y": [0.0] * n, "heading": [0.0] * n}
+        ch = {"t": t, "cmd_vx": cmd, "x": x, "y": [0.0] * n, "heading": [0.001 * (k % 3) for k in range(n)]}
         if vision_m is not None:
             ch["vx_vision"] = [3.0] * 30 + [float("nan")] * 100 + [3.0 + vision_m] * 170
             ch["vy_vision"] = [1.0] * n

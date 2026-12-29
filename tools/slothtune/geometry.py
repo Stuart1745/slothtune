@@ -420,6 +420,10 @@ def gyro_still(capture):
                     "completely still while the gyro calibrates after power-on (the top bar shows it), keep it "
                     "away from motors' magnetic fields and vibration, and re-run this once it has warmed up. "
                     "AprilTags correct heading as they are seen."))
+    elif moved == 0 and capture.get("env") != "SIM":        # decision 603
+        F.append(_f("info", "The heading was one exact number the whole time",
+                    "Either the gyro is very steady, or the robot code isn't getting fresh readings from it. Turn the robot by "
+                    "hand and watch the heading: if it follows, there is no drift to fix."))
     else:
         F.append(_f("ok", f"Drift {abs(dpm):.2f} degrees a minute", "Fine for a match."))
     return {"drift_deg_per_min": dpm, "spread_deg": moved, "tilt_deg": tilt, "seconds": t[-1] - t[0],

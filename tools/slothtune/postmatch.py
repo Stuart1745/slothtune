@@ -1908,6 +1908,24 @@ def fault_title(key):
     return f"{'/'.join(parts[:-1]) or key} {word}", level
 
 
+def alerts_kept(m):
+    """Whether this log's robot counts its alerts. The library writes the counts once there is an alert, so a
+    log with none has no counts either: decision 604, the radio checks, which came in the same library and are
+    written from the start, say it is new enough. The page called such a robot's library too old."""
+    return bool(m.get("faults_logged") or m.get("radio_logged"))
+
+
+def acute_blind(reads, noun="match"):
+    """What Hits and jams can't say of these logs (decision 604): ``{kind: sentence}``, empty when at least one
+    log could show each."""
+    out = {}
+    for kind, word in (("damage", "Hard hits"), ("jam", "Jams")):
+        if reads and not any((m.get("enabled_s") or 0) > 0 and not (m.get("looked") or {}).get(kind) for m in reads):
+            lacks = next((m["looked"][kind] for m in reversed(reads) if (m.get("looked") or {}).get(kind)), None)
+            out[kind] = f"{word} can't be judged: " + (f"these {plural(noun)} don't have {lacks}." if lacks else "the robot was never enabled.")
+    return out
+
+
 def fault_rows(reads, noun="match"):
     """Every alert the robot raised across ``reads`` (oldest first): how many times it began in each, when
     (the times in each), whether it was still up when the log ended, and its trend in :func:`trend`'s words.
@@ -1918,7 +1936,7 @@ def fault_rows(reads, noun="match"):
     rows = []
     # Decision 599. The library writes its counts once there is one, so a log without any is judged by its motor rows.
     ran = [(r.get("enabled_s") is None or r["enabled_s"] >= SHORT_S)
-           and (bool(r.get("faults_logged")) or not (r.get("looked") or {}).get("watch")) for r in reads]
+           and (alerts_kept(r) or not (r.get("looked") or {}).get("watch")) for r in reads]
     for k in keys:
         per = [(r.get("faults") or {}).get(k) or {} for r in reads]
         counts = [p.get("count") or 0 for p in per]
@@ -2156,4 +2174,4 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
     acute_all = [dict(a, match=m["label"], file=m["name"]) for m in reversed(reads) for a in (m.get("acute") or [])]
     return {"ok": True, "matches": matches, "issues": found, "clean": clean, "cant_see": cant, "used": used, "unreadable": bad + partly(reads),
             "enabled_s": sum(m.get("enabled_s") or 0 for m in reads), "trends": trends(reads), "acute": acute_all, "faults": fault_rows(reads, noun),
-            "faults_logged": any(m.get("faults_logged") for m in reads)}
+            "faults_logged": any(alerts_kept(m) for m in reads), "acute_blind": acute_blind(reads, noun)}

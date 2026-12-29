@@ -2138,6 +2138,7 @@ def health_report(result):
               "targets": []}
     F = report["findings"]
     worst_noise, worst_gap = 0.0, 0.0
+    judged, compared, same = 0, 0, []      # decision 603: only what was measured is called healthy
     for i in mods:
         steer = ch[f"m{i}.steer"]
         motor = ch.get(f"m{i}.motor", [])
@@ -2146,7 +2147,11 @@ def health_report(result):
         moved = max(steer) - min(steer) if steer else 0.0
         report["modules"][names[i]] = {"noise_deg": noise, "motor_vs_absolute_deg": gap,
                                        "range_deg": moved, "mean_deg": A.mean(steer)}
-        if moved < 5:
+        if _stuck(t, steer) and result.get("env") != "SIM" and not result.get("practice"):
+            same.append(names[i])
+        elif moved < 5:
+            judged += 1
+            compared += bool(motor)
             worst_noise = max(worst_noise, noise)
             worst_gap = max(worst_gap, gap)
             if noise > 0.3:
@@ -2167,7 +2172,25 @@ def health_report(result):
     # Over a few seconds the gyro's noise is as big as its drift: a 3-second capture failed good
     # gyros 10-40% of the time. Drift is judged from 20 seconds or more (Calibrate's "Record a
     # minute still").
-    long_enough = len(t) > 10 and t[-1] - t[0] >= GYRO_DRIFT_MIN_S
+    stuck = gyro_stuck(result)
+    # Standing still, a good sensor may hold one number (no real capture here says), so these only ask for a hand check.
+    if stuck:
+        F.append(finding(
+            "info", "The gyro read one exact number all through",
+            "Either it is very steady, or the robot code isn't getting fresh readings, and a recording of a still robot can't "
+            "tell which. Turn the robot by hand and watch the heading on the Live tab: it should follow.", code="health.gyro_same"))
+    if same:
+        F.append(finding(
+            "info", f"{', '.join(same)}: the absolute encoder read one exact number all through",
+            "Either it is very steady, or it is unplugged and reading its default. Turn each of these wheels by hand and watch "
+            "its angle on the Live tab: it should follow. If it doesn't, check the encoder's cable at the SPARK's data port.",
+            code="health.encoder_same", part=same if len(same) > 1 else same[0]))
+    if not judged and not same:
+        F.append(finding("info", "The steering encoders weren't judged",
+                         "Their noise and agreement are measured on wheels standing still, and "
+                         + ("every wheel turned during this capture." if mods else "this capture has no steering angles."),
+                         code="health.not_still"))
+    long_enough = len(t) > 10 and t[-1] - t[0] >= GYRO_DRIFT_MIN_S and len(heading) > 10 and not stuck
     if long_enough:
         drift = (heading[-1] - heading[0]) / (t[-1] - t[0]) * 60
         if abs(drift) > 0.5:
@@ -2180,20 +2203,21 @@ def health_report(result):
         F.append(finding("info", f"Battery at rest {bus:.2f} V",
                          f"Under {battery.REST_LOW_V} V at rest, swap it and charge it: tuning numbers "
                          "move with the battery.", code="health.battery_rest"))
-    report["targets"] = [_grade("encoder noise at rest (deg)", worst_noise, 0.3),
-                         _grade("motor vs absolute (deg)", worst_gap, 2.0)]
+    report["targets"] = ([_grade("encoder noise at rest (deg)", worst_noise, 0.3)] if judged else []) \
+        + ([_grade("motor vs absolute (deg)", worst_gap, 2.0)] if compared else [])
     if long_enough:
         report["targets"].append(_grade("gyro drift (deg/min)", abs(drift), 0.5))
-    elif len(t) > 10:
-        F.append(finding("info", "Gyro drift not judged from a short capture",
+    elif len(t) > 10 and not stuck:
+        F.append(finding("info", "Gyro drift not judged from a short capture" if heading else "This capture has no gyro reading",
                          f"A capture under {GYRO_DRIFT_MIN_S:.0f} s can't tell drift from noise. The Calibrate "
                          "tab's Gyro panel records a minute standing still for that.", code="health.gyro_short"))
     if not F:
-        F.append(finding("ok", "Sensors healthy", "Quiet encoders, encoders agree"
+        F.append(finding("ok", "Sensors healthy", "Quiet encoders" + (", encoders agree" if compared else "")
                          + (", gyro steady." if long_enough else "."), code="health.ok"))
     # Only what was measured: a short capture says nothing about the gyro.
-    report["summary"] = (f"Health: noise {worst_noise:.2f}°, motor/absolute gap {worst_gap:.1f}°, "
-                         + (f"gyro drift {drift:.2f}°/min." if long_enough
+    report["summary"] = ("Health: " + (f"noise {worst_noise:.2f}°, " if judged else "encoder noise not judged, ")
+                         + (f"motor/absolute gap {worst_gap:.1f}°, " if compared else "")
+                         + ("gyro drift not judged (it read one exact number)." if stuck else f"gyro drift {drift:.2f}°/min." if long_enough
                             else f"gyro drift not judged (under {GYRO_DRIFT_MIN_S:.0f} s)."))
     return _finish(report)
 
@@ -2898,6 +2922,10 @@ def analyze(result, gains=None, **kw):
         b = battery.report(result, kv, ks, kw.get("max_speed"))
         rep["battery"] = b["battery"]
         rep["findings"].extend(b["findings"])
+    if result.get("test") in WHEEL_TESTS and result.get("test") not in GYRO_TESTS and isinstance(rep.get("findings"), list):
+        stuck = gyro_stuck(result)      # decision 603: this test doesn't use it; the next one may
+        if stuck:
+            rep["findings"].append(dict(stuck, level="warn"))
     for f in rep.get("findings") or []:
         if isinstance(f, dict) and not f.get("code"):
             f["code"] = auto_code(f.get("title"))   # decision 417: nothing a report says goes without one
@@ -2982,10 +3010,43 @@ def _stopped(result, rep):
     return rep
 
 
+# Decision 603: a working gyro never sits on one exact number. The fewest different headings in any of this
+# team's real runs is 7, from a robot standing on blocks for a few seconds.
+STUCK_SAMPLES, STUCK_S = 100, 1.5
+GYRO_TESTS = ("straight", "spin", "heading", "maneuver", "spin_ff")     # judged by the heading
+
+
+def _stuck(t, xs):
+    """Whether a recorded reading never changed at all, over long enough to tell. None counts as no reading."""
+    return (len(t) >= STUCK_SAMPLES and len(xs) >= STUCK_SAMPLES and t[-1] - t[0] >= STUCK_S
+            and len({x for x in xs if x is not None and A.finite(x)}) <= 1)
+
+
+def gyro_stuck(result):
+    """The finding for a gyro that never changed during a run on the real robot, or None. The robot stops a
+    test by itself when the gyro says it is disconnected; this is one that says it is fine."""
+    ch = result.get("channels") or {}
+    h = ch.get("heading")
+    if not h or result.get("practice") or result.get("env") == "SIM" or not _stuck(ch.get("t") or [], h):
+        return None
+    at = next((x for x in h if x is not None and A.finite(x)), None)
+    return finding(
+        "error", "The gyro never changed" + (f": it read {at:.1f}° for the whole run" if at is not None else ": it gave no heading"),
+        "Even on a robot standing still the last digits of a working gyro's reading move. One exact number all through "
+        "means the robot code is not getting fresh readings: check the gyro's power and its CAN or USB cable, and that "
+        "the imu type and id in swervedrive.json are this gyro's. Nothing that uses the heading can be judged until it moves.",
+        {"type": "troubleshoot", "symptom": "gyro"}, code="gyro.stuck")
+
+
 def _analyze_test(result, gains=None, **kw):
     test = result.get("test")
     if len((result.get("channels") or {}).get("t", [])) < 5:
         return no_data_report(result)
+    if test in GYRO_TESTS:
+        stuck = gyro_stuck(result)
+        if stuck:
+            return {"test": test, "env": result.get("env", ""), "summary": stuck["title"] + ". Not scored.", "findings": [stuck],
+                    "targets": [], "score": None, "cost": None, "next": stuck, "modules": {}}
     if test == "steer_step":
         return steer_report(result, gains, known_slack=kw.get("steer_backlash"),
                             **{k: v for k, v in kw.items() if k in ("current_limit", "tried", "encoder_warn_deg")})

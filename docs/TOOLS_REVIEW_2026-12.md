@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 602)
+## Through the night (2026-12-26 to 27, decisions 475 to 604)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1363,6 +1363,14 @@ Looked at and left alone, so nobody chases them again:
   any design it found nothing wrong with, also when it never found the mechanism's code or the design had no limit or target. It now lists
   what agrees and what it could not compare, with the reason, and doesn't call a design with nothing to compare a match. The same for a
   drivetrain design. Recommendation: keep.
+- **603. A gyro that never changes is not "Straight and true".** The robot stops a test when its gyro says it is disconnected. One that is
+  stuck but says it is fine read as a perfect straight line, and in a spin sent people to measure the module positions. In every real run
+  saved here a working gyro gave at least 7 different readings, even on blocks, so one exact number through a whole run is now the error
+  itself, and nothing else is judged. The standing-still check no longer says "encoders agree" with no motor angles, or "quiet" when every
+  wheel was turning, and asks for a turn by hand when a sensor held one exact number. Recommendation: keep.
+- **604. After the match's pages don't go green on empty logs.** "Nothing to fix" was green for logs in which the robot was never enabled, and "No hard hits or jams" for logs without the wheel or motor speeds that show them. The Alerts page
+  had it backwards: a robot that raised no alert was told its library was too old, because the library writes its first count with the first
+  alert. Each now says which it is. Recommendation: keep.
 
 ## When the robots are back, in order
 
