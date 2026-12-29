@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 668)
+## Through the night (2026-12-26 to 29, decisions 475 to 669)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1728,6 +1728,15 @@ they are seeing and walking them through testing and fixing the problem with del
   the new switch problem now say that, and say what did change: the power pin beside each input gives 3.3 V
   where the roboRIO's gave 5 V. Found while checking decision 667's wording against the documents.
   Recommendation: keep, and check it on the first production SystemCore the team gets.
+- **669. A problem for "Controllers drop off the CAN bus, or it shows CAN errors".** The CAN checks sat inside
+  other problems (a dead motor, nothing moves, cuts out), so a student who sees CAN errors, or several motors
+  stopping together, had no problem named for what they see. The new one (the 42nd, under "Works, then cuts
+  out") follows the chain one step to a check: each silent controller has power; the first one the robot
+  doesn't hear, in cable order; each device has its own ID (with the code's lines that make each SPARK); the
+  60-ohm reading; the plugs latched and their colors matched; a wiggle test; the bus's own error counts; drops
+  in the match log; how busy the bus is. Its buttons open the tools the Wiring tab already has: the chain, the
+  Termination check and the Wiggle test. "Enables, but nothing moves" now names a SPARK's CAN-fault light as
+  REV and the tool's own light reference do: orange and yellow, blinking slowly. Recommendation: keep.
 
 ## When the robots are back, in order
 

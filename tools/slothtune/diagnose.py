@@ -1632,7 +1632,7 @@ SYMPTOMS = [
                   tier=1, short="Controller on port 0"),
             check("Does every SPARK answer on CAN, with no faults?",
                   "Live view, or the session's controllers step: a SPARK the robot can't hear is missing there. Its light "
-                  "going red then yellow, a second each, is a CAN fault.", DISABLED,
+                  "blinking orange and yellow, slowly, is a CAN fault.", DISABLED,
                   "A break in the CAN chain: every SPARK past it is silent.",
                   "Wiggle along the chain to find it, robot disabled; then, robot off, reseat or "
                   "recrimp that plug.", None, {"monitor": ["faults"]}, SEE_CAN,
@@ -2011,6 +2011,102 @@ SYMPTOMS = [
                   "Drivers: back off a wall instead of pushing it. Keep the drive current limit near the slip "
                   "current.", {"type": "troubleshoot", "symptom": "motor_hot"},
                   {"monitor": ["stall", "motor_hot", "hot"]}, tier=3, short="Motors cool against a wall"),
+        ],
+    },
+    {
+        # Decision 669: the CAN bus by its own symptom. Its checks sat inside other problems (a dead motor, nothing
+        # moves, cuts out); a student who sees CAN errors had no problem named for them. This one follows the
+        # chain from the roboRIO to its far end, with the tools the Wiring tab already has.
+        "id": "can_errors",
+        "title": "Controllers drop off the CAN bus, or it shows CAN errors",
+        "looks_like": "Several motors stop together, or one comes and goes. A SPARK's light blinks orange and "
+                      "yellow, the Driver Station prints CAN errors or timeouts, or the Wiring tab shows "
+                      "controllers the robot can't hear.",
+        "note": "The CAN bus is one chain, from the roboRIO to the PDH. The roboRIO hears nothing past a break, so "
+                "the first silent controller says where to look. Each check is one step along that chain.",
+        "checks": [
+            check("Is every silent controller powered: its light on?",
+                  "A controller with no power is as silent as one with a broken CAN wire. Look at each one's "
+                  "light; the Wiring tab says which PDH port feeds it.", DISABLED,
+                  "No power reaches it: a breaker not seated, or a Powerpole pair not clicked together.",
+                  "Robot off: reseat its breaker and push the Powerpoles together until they click. Power up "
+                  "and see whether the robot hears it.",
+                  None, None, SEE_FEED, tier=1, short="Silent ones have power",
+                  figure={"src": "img/ts/pdh-channel.svg", "alt": "A REV PDH channel with its breaker lifted and the light red, beside a seated breaker with the light off."}),
+            check("Robot on and disabled: does the robot hear every controller on the chain?",
+                  "The Wiring tab draws the chain in cable order and marks each controller the robot hears. "
+                  "Count from the roboRIO: the break is just before the first silent one. One silent controller "
+                  "with others heard on both sides: its own two plugs.", DISABLED,
+                  "A break in the chain: a plug out, a wire pulled from its crimp, or a cut cable. Every device "
+                  "past it is silent.",
+                  "Robot off. Reseat the plug before the first silent controller and tug each of its wires. "
+                  "Recrimp one that pulls out. Power up and look at the chain again.",
+                  {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
+                  {"monitor": ["module_off_can"]}, SEE_CAN, tier=1, short="Every controller heard",
+                  figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
+            check("Does every device on the bus have its own CAN ID, the one the code names?",
+                  "The REV Hardware Client, with the laptop on one SPARK's USB port, lists the bus's other "
+                  "devices beside it, each with its ID.", DISABLED,
+                  "Two devices answer to one ID, or a swapped-in controller still has the ID it came with (a "
+                  "SPARK MAX fresh from its box is ID 0): the code's commands reach the wrong one, and their "
+                  "replies collide.",
+                  "Connect the laptop to that controller's own USB port and give it the ID on its label in the "
+                  "REV Hardware Client. Label it if it has none.",
+                  None, {"lint": ["can_duplicate"]}, None, tier=1, short="Each device its own ID"),
+            check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
+                  "Battery unplugged. Measure at a SPARK's CAN plug or the PDH's CAN terminals. The Wiring "
+                  "tab's Termination check takes your reading with the far terminator in and out, and names "
+                  "the end that is missing.", DISABLED,
+                  "About 120 ohms: the meter sees only one end (the PDH's TERM switch is off, or the chain is "
+                  "broken between the meter and an end). About 40: one terminator too many. No reading: the "
+                  "meter reaches neither end.",
+                  "The bus needs exactly two 120-ohm ends: the roboRIO and the PDH with TERM on.",
+                  {"type": "tab", "tab": "wiring", "panel": "w-ohms-panel", "name": "Termination check",
+                   "why": "it takes your two meter readings and names the end that is missing"},
+                  None, SEE_CAN, tier=2, short="CAN reads 60 ohms, robot off"),
+            check("Are the CAN plugs latched: each 2-pin Molex SL joint locked, each SPARK's JST-PH clip "
+                  "caught, yellow to yellow and green to green?",
+                  "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
+                  "A plug not caught works loose: every device past it drops off CAN. Yellow on green at one "
+                  "joint: the devices past it can't read the bus.",
+                  "Push each plug until its clip or latch catches; match the colors on both halves.",
+                  None, None, SEE_CAN, tier=2, short="CAN plugs latched",
+                  figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
+            check("Robot disabled, does a wiggle of each cable leave every controller on the bus?",
+                  "The Wiring tab's Wiggle test walks you along the chain a cable at a time while it watches "
+                  "which controllers the robot hears: the step where one blinks off is the bad spot.", DISABLED,
+                  "A connector that opens when moved: on the field, a bump does the same.",
+                  "Robot off, then reseat or recrimp the plug that dropped it. Tie the cable down a few "
+                  "inches from the plug, so a pull lands on the tie.",
+                  {"type": "tab", "tab": "wiring", "panel": "w-wiggle", "name": "Wiggle test",
+                   "why": "it walks the chain with you and marks the step where a controller blinks off"},
+                  None, SEE_CAN, tier=2, short="Wiggle test finds no blink"),
+            check("Robot on: are the bus's own error counts at zero, with no shut-downs?",
+                  "The Wiring tab's Where to look reads the roboRIO's counters for the bus. Errors above zero "
+                  "mean bad frames are on the wire now. A shut-down (bus-off) means sending kept failing.",
+                  DISABLED,
+                  "Something garbles the frames: CAN-H and CAN-L crossed or shorted at one joint, a wire "
+                  "rubbed bare on the frame, the wrong number of terminators, or a device that is failing.",
+                  "Look at each joint for crossed colors and stray strands, and along the cable for a pinch or "
+                  "bare copper. Go back to the 60-ohm check. Then take one device at a time out of the "
+                  "chain, joining the cable past it, to find one that brings the errors with it.",
+                  {"type": "tab", "tab": "wiring", "why": "its Where to look lists the bus's error counts"},
+                  None, SEE_CAN, tier=3, short="Bus error counts at zero"),
+            check("In the last match log, did every controller stay on the bus?",
+                  "Check the networks reads the newest Driver Station log and the robot's own: which "
+                  "controller dropped, when, and for how long.", LAPTOP,
+                  "It drops only while the robot drives or is hit: a plug or a crimp that opens when shaken.",
+                  "The log names the controller. Reseat and tie down the plugs on both sides of it, then run "
+                  "the wiggle test there. Drops at a hit: see Dies or stops after hitting a wall.",
+                  NETCHECK, {"net": ["dslog-can-gone", "dslog-spark-quiet", "dslog-pdh-gone", "robotlog-can-gone",
+                                     "robotlog-spark-quiet"]}, SEE_CAN, tier=3, short="No drops in the match log"),
+            check("Is the CAN bus under 70% busy?",
+                  "The network check reads it from the newest Driver Station log.", LAPTOP,
+                  "A busy bus delivers frames late: commands act late, and readings that come late print as "
+                  "timeouts.",
+                  "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
+                  "CAN joint that makes devices resend.",
+                  NETCHECK, {"net": ["dslog-can"]}, SEE_CAN, tier=3, short="CAN bus under 70%"),
         ],
     },
     {
@@ -2633,6 +2729,7 @@ GROUPS = {
     "gyro": (["accuracy", "direction"], ["gyro"]),
     "camera": (["accuracy"], ["vision", "autos"]),
     "switch_wrong": (["accuracy"], ["mechanisms", "settings"]),   # decision 667
+    "can_errors": (["connect", "power"], ["can", "power"]),   # decision 669
     "cuts_out": (["power", "connect"], ["power", "network", "can", "drive"]),
     "comms_drops": (["connect", "power"], ["network", "power"]),
     "hit_wall": (["power", "connect"], ["power", "network", "can", "controller", "drive"]),
@@ -2663,8 +2760,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
      "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro, the camera, a limit switch or a beam break "
      "reads nothing, jumps or reads the wrong way.", ["drive_encoder", "gyro", "camera", "switch_wrong"]),
-    ("cuts", "Works, then cuts out", "It stutters, stops, loses communication or reboots, often driving "
-     "hard, after a bump or a hit.", ["cuts_out", "hit_wall", "comms_drops"]),
+    ("cuts", "Works, then cuts out", "It stutters, stops, loses communication, drops controllers off the CAN bus "
+     "or reboots, often driving hard, after a bump or a hit.", ["cuts_out", "hit_wall", "comms_drops", "can_errors"]),
 ]
 # Problems merged in decision 299, and the one that took each in: old links, saved findings and the
 # robot's own messages still land on the right page.

@@ -57,6 +57,9 @@ ASKS = {
     ("switch_wrong", "Cable in the code's port"):
         {"find": r"\bnew\s+DigitalInput\s*\(|\.get(?:Forward|Reverse)LimitSwitch\s*\(",
          "none": "makes a digital input or reads a SPARK's limit switch"},
+    # Decision 669: where the code makes each SPARK, with the CAN ID it names. One line to a controller.
+    ("can_errors", "Each device its own ID"):
+        {"find": r"\bnew\s+Spark(?:Max|Flex)\s*\(", "none": "makes a SPARK MAX or a SPARK Flex", "brief": True},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",
