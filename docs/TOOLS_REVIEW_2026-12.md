@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 618)
+## Through the night (2026-12-26 to 27, decisions 475 to 619)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1429,6 +1429,10 @@ Looked at and left alone, so nobody chases them again:
   Driver Station is told if that didn't work. This one acts in matches too. It only sends one position, never a setting. A drive controller's
   restart still makes the robot's position on the field jump: vision has to correct that. Needs a deploy; never tried on a real robot.
   Recommendation: keep, after the robot-day check.
+- **619. Troubleshoot says what a restarted controller leaves wrong.** The logs already named a controller that rebooted, but only the "cuts out"
+  problem read them, and the report said its motor "stopped until it was back". Its encoder starts from zero, so the trouble stays: a crooked
+  wheel, an auto that ends in the wrong place, an arm that misses its targets. Each of those problems now has the question, answered from the last
+  log, and only by the right kind of controller: an intake's restart is not blamed for a wheel. No deploy needed. Recommendation: keep.
 
 ## When the robots are back, in order
 

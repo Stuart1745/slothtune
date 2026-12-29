@@ -922,7 +922,9 @@ CATALOG = {
         "learn": ["can_bus", "power_path", "build_quality"]},
     "reboot": {
         "title": "Lost power and rebooted", "level": "bad",
-        "what": "The controller's power was cut for an instant and it restarted: its motor stopped until it was back.",
+        "what": "The controller's power was cut for an instant and it restarted: its motor stopped until it was back. "
+                "Its own encoder then started again from zero: a steering controller leaves its pod pointing the wrong way, "
+                "a drive one makes the robot's place on the field jump, and an arm or elevator needs homing again.",
         "causes": [
             _c("common", "A loose power connection: its Powerpole, a lever nut, or its PDH port's screw", "With the "
                "robot off, tug each power wire to this controller, at both ends.", "Re-seat and tighten; re-crimp a "
@@ -2017,10 +2019,11 @@ def log_checks(read, have=None):
                     "title": f"{', '.join(names[:4])}{f' and {len(names) - 4} more' if len(names) > 4 else ''} rebooted "
                              f"in the robot's last log, {lab} ({len(reboots)} time{'s' if len(reboots) != 1 else ''}): "
                              "lost power for a moment",
+                    "devices": names,
                     "why": " ".join(f"{e['when']}: {e['text']}" for e in reboots[:3])
                            + " A controller restarts when its power drops out: a loose power lead or connector, a PDH "
                              "terminal that isn't clamped, or the battery sagging under a heavy load. With the robot "
-                             "off, tug each power wire to it, at both ends."
+                             "off, tug each power wire to it, at both ends." + dslog.after_reboot(names)
                            + (" A controller dropped off the CAN bus within seconds of it: a CAN cable that comes loose "
                               "doesn't restart a controller, so check the power first." if near else "")})
     # Decision 478: the roboRIO's own count of the times it stopped hearing the Driver Station while enabled.

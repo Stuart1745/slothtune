@@ -20,7 +20,7 @@ watch for.
 
 from __future__ import annotations
 
-from . import sparkset
+from . import dslog, sparkset
 
 # Shorthand for the "where" of each check.
 DISABLED = "DISABLED"   # robot on, disabled: safest, nothing can move
@@ -77,6 +77,19 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
         if diagram.get("lights"):
             c["lights"] = diagram["lights"]   # Troubleshoot's Status lights (web/blinks.js), by device
     return c
+
+
+STEER_LOST = "The controller started again with its encoder at zero, so its pod points off by wherever it was."
+STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug that controller's power wires at both ends and "
+              "tighten its PDH port. Deploy a Sloth Tune library from 2026-12-28 or later: it lines the pod up by itself.")
+
+
+def _powered(who, q, if_no, fix, tier):
+    """Decision 619: a controller of this kind ("steer", "drive" or "mechanism") that lost power for a moment, as
+    the last logs say. ``who`` keeps another kind's restart from answering it (:func:`evaluate`)."""
+    return check(q, "Network check: it reads the last log for a controller that rebooted. After the match lists them too.",
+                 DISABLED, if_no, fix, NETCHECK, {"net": ["dslog-rebooted", "robotlog-rebooted"], "who": who}, SEE_FEED,
+                 tier=tier, short="Controller kept its power")
 
 
 # Where to look, on FIRST's drawing of the control system (web/frcmap.js: a view, parts to outline).
@@ -150,6 +163,7 @@ SYMPTOMS = [
                   "Fix the ratio or the angle inversion, redeploy, repeat the hand check.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["angle_inversion_mixed"]}, tier=2, short="Steering motor turns x1.00"),
+            _powered("steer", "Did that wheel's steering controller keep its power the whole time?", STEER_LOST, STEER_BACK, 2),
             check("Does the Steering test on blocks move the RIGHT module, and does it reach each target?",
                   "Tune drive train, Steering, pick FL only, run on blocks. Watch which physical module "
                   "turns.",
@@ -761,6 +775,11 @@ SYMPTOMS = [
             check("Is the drive current limit below the traction limit?", "Config tab.", DISABLED,
                   "Slipping wheels lose distance odometry never sees.",
                   "Lower the drive current limit.", None, {"lint": ["drive_current_over_traction"]}, tier=1, short="Current limit under traction"),
+            _powered("drive", "Did every drive controller keep its power during the auto?",
+                     "The controller started again with its encoder at zero, so the robot thought it had jumped across the field and "
+                     "drove the rest of the auto from there.",
+                     "Robot off: tug that controller's power wires at both ends and tighten its PDH port. The next enable starts from "
+                     "the right place once the auto sets its starting pose.", 1),
             check("Does odometry go the right way (robot forward = pose x up)?",
                   "'Goes the wrong way for the stick': stick forward, pose x up.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",
@@ -1137,6 +1156,11 @@ SYMPTOMS = [
                       "mechanism ends up past its limits; Robot Health or the Live tab names it.",
         "checks": [
             # Each flag sits on the question it answers: Troubleshoot marks that one "no" while it shows.
+            _powered("mechanism", "Did its motor controller keep its power since it was homed?",
+                     "The controller started again with its own encoder at zero, wherever the mechanism was: its targets and "
+                     "limits sit in the wrong place from then on.",
+                     "Robot off: tug its power wires at both ends and tighten its PDH port. Then home it again (Systems tab). An "
+                     "absolute encoder doesn't lose its place.", 1),
             check("Is it homed this boot, or does it read an absolute encoder? (A shooter or roller: yes.)",
                   "A relative encoder starts at wherever the mechanism was at power-on. The Systems tab offers "
                   "Home it until its limits line up this boot.",
@@ -1206,8 +1230,9 @@ SYMPTOMS = [
         "id": "pod_drifts",
         "title": "Lines up at boot, gets worse during a match",
         "looks_like": "Wheels are straight after a restart but slowly stop lining up as the "
-                      "robot drives.",
+                      "robot drives, or one goes crooked all at once.",
         "checks": [
+            _powered("steer", "Did every steering controller keep its power the whole match?", STEER_LOST, STEER_BACK, 1),
             check("Is the steering pinion tight, and are the gears intact?",
                   "Robot off: draw a paint-pen line across the pinion and its shaft, drive, then look. A line that has split "
                   "means the pinion slips.", DISABLED,
@@ -2759,6 +2784,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         if x.get("level") == "warn" and x.get("id") not in net_bad:
             net_warn.setdefault(x.get("id"), x.get("title"))
     net_ok = {x.get("id") for x in net_checks if x.get("level") == "ok"} - set(net_bad) - set(net_warn)
+    # Decision 619: which kinds of controller a line is about, when it names them.
+    net_who = {x["id"]: dslog.reboot_kinds(x["devices"]) for x in net_checks if x.get("devices")}
     now = {x["id"]: x for x in live or []}
     fixes = {}
     for f in lint_findings:
@@ -2772,7 +2799,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         auto = c.get("auto") or {}
         hits = [t for x in auto.get("lint", []) if x in lint_ids for t in lint_said[x]]
         hits += [t for x in auto.get("monitor", []) if x in flags for t in flag_said[x]]
-        hits += [net_bad[x] for x in auto.get("net", []) if x in net_bad]
+        asks = [x for x in auto.get("net", []) if not auto.get("who") or x not in net_who or auto["who"] in net_who[x]]
+        hits += [net_bad[x] for x in asks if x in net_bad]
         seen = [now[x] for x in auto.get("live", []) if x in now]
         hits += [x["title"] for x in seen if x["level"] == "fail"]
         if auto:
@@ -2788,15 +2816,15 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
                 c["suggest"] = "no" if any(x["level"] == "warn" for x in seen) else "yes"
                 c["suggest_by"] = "live"
                 c["evidence"] = [x["title"] for x in seen if x["level"] == "warn"] or [x["title"] for x in seen]
-            elif any(x in net_warn for x in auto.get("net", [])):
+            elif any(x in net_warn for x in asks):
                 c["suggest"] = "no"
                 c["suggest_by"] = "net"
-                c["evidence"] = [net_warn[x] for x in auto["net"] if x in net_warn]
+                c["evidence"] = [net_warn[x] for x in asks if x in net_warn]
             elif "lint" in auto and "monitor" not in auto and any(
                     symptom_id == sid and c["q"].startswith(prefix) for sid, prefix in SETTLED_BY_CONFIG):
                 why = next(((unread or {})[x] for x in ("*", *auto["lint"]) if x in (unread or {})), None)
                 c.update({"not_judged": why} if why else {"suggest": "yes"})
-            elif "net" in auto and any(x in net_ok for x in auto["net"]):
+            elif any(x in net_ok for x in asks):
                 # The network check found this part fine. A suggestion: the person still answers.
                 c["suggest"] = "yes"
                 c["suggest_by"] = "net"

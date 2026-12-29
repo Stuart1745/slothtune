@@ -1169,6 +1169,23 @@ def late_loops_words(late):
             f"{late['own']} in Sloth Tune's own call, {late['other']} in the robot's other code.")
 
 
+def reboot_kinds(names):
+    """Which kinds of controller are named: a set of "steer", "drive" and "mechanism" (decision 619)."""
+    return {"steer" if re.search(r"\bsteer\b", n) else "drive" if re.search(r"\bdrive\b", n) else "mechanism" for n in names}
+
+
+def after_reboot(names):
+    """What a controller that rebooted leaves wrong once it is back, in a sentence for each kind named: its
+    own encoder starts again from zero (decision 619)."""
+    kinds = reboot_kinds(names)
+    return " Its own encoder starts again from zero." + "".join(text for kind, text in (
+        ("steer", " A steering one leaves its pod pointing the wrong way until the robot code restarts (a Sloth Tune library "
+                  "from 2026-12-28 on sets it again)."),
+        ("drive", " A drive one makes the robot's place on the field jump, so an auto ends in the wrong place."),
+        ("mechanism", " An arm or elevator that reads that encoder has its targets and limits in the wrong place until it is "
+                      "homed again.")) if kind in kinds)
+
+
 def told_findings(told, where="In the last session"):
     """Decision 476: what the robot said (:func:`_told`) as findings a person reads, the worst first:
     ``[{"kind", "id", "level", "title", "why", "parts"}]``. ``id`` is the check's id; ``parts``
@@ -1346,7 +1363,7 @@ def told_findings(told, where="In the last session"):
                "for a moment. Check its power leads, the PDH port and its breaker.' A controller restarts when its power "
                "drops out: a loose power lead or connector, a PDH terminal that isn't clamped, or the battery sagging "
                "under a heavy load. Its motor stops until it is back, and it comes back with only the settings saved "
-               "in it.")
+"in it." + after_reboot([r["name"] for r in reb]))
         ahead = [r for r in reb if r.get("then_gone_s") is not None]
         if ahead and gone:
             r = min(ahead, key=lambda d: d["then_gone_s"])
@@ -1361,6 +1378,7 @@ def told_findings(told, where="In the last session"):
                       f"{_n_times(r['times'])}, first at {r['at_s']:g} s."
                       + (f" A controller dropped off the CAN bus {_after(r['then_gone_s'])}." if r.get("then_gone_s") is not None else "")}
              for r in reb])
+        out[-1]["devices"] = [r["name"] for r in reb]
     if alone:
         often = [q for q in alone if q["times"] >= SPARK_QUIET_MIN]
         shown = often or alone
@@ -2433,7 +2451,8 @@ def checks(s):
     elif own:
         out.append(_check("dslog-stall-tests", "info", "The robot loop paused only as Sloth Tune's tests started and ended",
                           "No other freeze while enabled. " + own.replace(" more came", " came", 1)))
-    out += [_check(f["id"], f["level"], f["title"], f["why"]) for f in told_findings(s.get("told"), where)]
+    out += [dict(_check(f["id"], f["level"], f["title"], f["why"]), **({"devices": f["devices"]} if f.get("devices") else {}))
+            for f in told_findings(s.get("told"), where)]
     _held_start(s, out)
     out += _pdh_checks(s, where, out)
     out += _storage_checks(s.get("rio"))
