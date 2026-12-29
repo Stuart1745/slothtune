@@ -16767,7 +16767,8 @@
    "body": [
     "Every test is also a measurement. From the pod's first run the tuner fits three numbers: how much the pod moves for a volt (its <b>gain</b>), how quickly it gets there (its <b>lag</b>), and how long before it starts to move (its <b>delay</b>). With them it can replay that run on the model.",
     "On the model a try takes a moment, not a round. It runs forty sets of gains there, scores each with the same advisor that scores the robot, and picks the best using the <span class=\"term\" tabindex=\"0\" data-learn=\"nelder_mead\">Nelder-Mead</span> search.",
-    "The model is good but not perfect: its ranking of gains agrees well with the robot's (a correlation of 0.68), not exactly. So its pick is only a starting point, sent at most double or half of the gains now, and real runs take over."
+    "The model is good but not perfect: its ranking of gains agrees well with the robot's (a correlation of 0.68), not exactly. So its pick is only a starting point, sent at most double or half of the gains now, and real runs take over.",
+    "Double of nothing is still nothing. A steering kD or kI that starts at 0 would stay there for the whole tune, so the tuner also tries the model <b>with</b> them: kD at 5 times kP, kI at a hundredth of kP. It brings them in when the model does at least a tenth better. On carpet, where friction stops a wheel short, that is usually yes; on blocks, often no."
    ],
    "tables": [
     {

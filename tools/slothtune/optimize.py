@@ -251,37 +251,43 @@ def _ei(mu, sd, best):
     return (best - mu) * cdf + sd * pdf
 
 
-def _xs(history, keys):
-    return [[math.log(max(g[k], 1e-12)) for k in keys] for g, _ in history]
+def _log(g, keys, floors=None):
+    """Decision 640: ``floors`` = {key: the value below which that gain does nothing}. A gain at 0 has no
+    logarithm; at its floor it sits a step or two from the values worth trying."""
+    return [math.log(max(g[k], (floors or {}).get(k, 1e-12))) for k in keys]
 
 
-def best_by_mean(history, keys, noise_sd=None):
+def _xs(history, keys, floors=None):
+    return [_log(g, keys, floors) for g, _ in history]
+
+
+def best_by_mean(history, keys, noise_sd=None, floors=None):
     """The tried gains with the lowest *estimated* cost (noise averaged out), or None."""
     pts = [(g, c) for g, c in history if c is not None]
     if not pts:
         return None
     if len(pts) < 3:
         return min(pts, key=lambda p: p[1])[0]
-    gp = GP(_xs(pts, keys), [c for _, c in pts], noise_sd=noise_sd)
-    return min(pts, key=lambda p: gp.predict([math.log(max(p[0][k], 1e-12)) for k in keys])[0])[0]
+    gp = GP(_xs(pts, keys, floors), [c for _, c in pts], noise_sd=noise_sd)
+    return min(pts, key=lambda p: gp.predict(_log(p[0], keys, floors))[0])[0]
 
 
-def next_gains(history, keys, rng=None, trust=TRUST, candidates=CANDIDATES, noise_sd=None):
+def next_gains(history, keys, rng=None, trust=TRUST, candidates=CANDIDATES, noise_sd=None, floors=None):
     """The next gains to try (``keys`` only): the best expected improvement within x``trust`` of the best
     by mean. ``history``: [(gains, cost)], cost None for a round that doesn't count (clipped, mixed)."""
     rng = rng or random.Random(255)
     pts = [(g, c) for g, c in history if c is not None]
     if not pts:
         return None
-    center = best_by_mean(pts, keys, noise_sd)
-    c0 = [math.log(max(center[k], 1e-12)) for k in keys]
+    center = best_by_mean(pts, keys, noise_sd, floors)
+    c0 = _log(center, keys, floors)
     if len(pts) < 2:
         # One point: step out along the first gain to give the process a slope.
         return {k: center[k] * (1.3 if i == 0 else 1.0) for i, k in enumerate(keys)}
-    gp = GP(_xs(pts, keys), [c for _, c in pts], noise_sd=noise_sd)
-    best = min(gp.predict(x)[0] for x in _xs(pts, keys))
+    gp = GP(_xs(pts, keys, floors), [c for _, c in pts], noise_sd=noise_sd)
+    best = min(gp.predict(x)[0] for x in _xs(pts, keys, floors))
     span = math.log(trust)
-    tried = _xs(pts, keys)
+    tried = _xs(pts, keys, floors)
     best_x, best_v = None, -1.0
     for _ in range(candidates):
         x = [v + rng.uniform(-span, span) for v in c0]

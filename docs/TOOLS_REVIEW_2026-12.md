@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 639)
+## Through the night (2026-12-26 to 27, decisions 475 to 641)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1539,6 +1539,16 @@ Looked at and left alone, so nobody chases them again:
   to none, and kCos is no longer held back for an angle that doesn't matter. An arm whose code adds its own gravity volts isn't told to
   zero for the SPARK, and the advice says that on a two-jointed arm the angle moves with the other joint: use the saved table of volts
   (409). A plain arm zeroed in the wrong place is still told. Recommendation: keep.
+- **640. The steering auto-tune can bring in a kD or kI that starts at 0.** The smart search scales gains, and nothing scales 0, so a tune
+  started on kP alone stayed on kP alone. On the practice pods' carpet that scored 82 at best where 97 can be had with a little kD and kI; the older
+  advice method reached 95. Now the first model step also tries the model with kD (from kP x 5), and with kD and kI (kP / 100, IZone 3
+  deg), and brings them in when the model does a tenth better; a search that gets no closer in 4 rounds brings in what its missed goals ask for.
+  A kD under its kP looks less than 1 ms ahead and counts as 0 (Peashooter's 0.0001). With 7% of scatter put on every run, 12 carpet
+  tunes went from an average score of 69 to 91, none worse; on blocks 97.4 before and 97.5 after. The first model step takes up to 25 s, once,
+  and says so. Gains already in use are searched as before (the roboRIO 1 robot's are), and the drive loop never gets a kD or kI. Earlier
+  runs with a kI or kD the tune isn't using no longer count as tried. Not yet run on a robot. Recommendation: keep.
+- **641. A tune on the practice pods says there is nothing to save.** It ended with "Save gains writes them to the robot's files", which
+  is refused for practice gains. Recommendation: keep.
 
 ## When the robots are back, in order
 

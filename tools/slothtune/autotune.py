@@ -53,6 +53,12 @@ MAX_ROUNDS = 8          # a mechanism's tune (SystemTune), and the server's defa
 POD_MAX_ROUNDS = 40
 CONFIRM_ROUNDS = 3     # decision 249: every goal met this many rounds in a row before a pod is done
 CHECK_EVERY = 5
+# Decision 640: a steering kD under its kP looks less than 1 ms ahead: it does nothing, and scaling it (or 0)
+# never brings it to where it does. The smart search wakes it at the advisor's own first value, kP x 5, and
+# kI at kP / 100 with a 3 deg IZone, when the model says it is worth a tenth of the cost or the search stalls.
+WAKE_KD, WAKE_KI, WAKE_IZONE = 5.0, 0.01, 3.0
+WAKE_GAIN = 0.1
+WAKE_STALL = 4
 NOISE_ROUNDS = 3       # decision 392: rounds on the starting gains, at most, to measure how much rounds differ
 CHECK_ROUNDS = 4       # decision 392: the end's reruns: best, starting, starting, best
 EXPLORE_FACTORS = (0.5, 1.0, 2.0)   # decision 182: the coarse spread around the start
@@ -184,6 +190,8 @@ class Pod:
         self.keep = None          # decision 392: the gains it ends on
         self.verdict = None       # decision 392: is what it found better than what it started on?
         self.prior = []           # decision 405: (searched gains, cost) from this robot's earlier runs
+        self.floors = {}          # decision 640: {a gain the search woke: the value under which it does nothing}
+        self.izone = None         # decision 640: (its IZone's name, what it was) once the search has set it
         self.low = None           # decision 414: its lowest cost so far, and the round it came in
         self.low_round = 0
         self.grid = []            # explore: the spread's points still to run
@@ -225,7 +233,7 @@ class Pod:
         counted = [h for h in self.history if h[1] is not None]
         if not counted:
             return None
-        g = optimize.best_by_mean([(h[0], h[1]) for h in counted], list(counted[-1][0]), self.noise_sd())
+        g = optimize.best_by_mean([(h[0], h[1]) for h in counted], list(counted[-1][0]), self.noise_sd(), self.floors)
         return g, next(h[2] for h in counted if h[0] is g)
 
 
@@ -723,11 +731,16 @@ class AutoTune(_Loop):
     def _met_words(self, done):
         return f"{done} of {len(self.pods)} pods meet every goal"
 
+    def _saves(self):
+        """Decision 641: what Save does with them: nothing on the practice pods."""
+        return ("these are the practice pods' gains, not the robot's: nothing to save." if isinstance(getattr(self, "runner", None), PracticeRunner)
+                else "Save gains writes them to the robot's files.")
+
     def _finished(self, done, kept):
         return (f"Finished: {self._met_words(done)}. "
                 + (f"{kept} of {len(self.pods)} kept the gains it started on: nothing beat them by more than the "
                    "noise. " if kept else "")
-                + "Each pod is back on its best gains; Save gains writes them to the robot's files.")
+                + "Each pod is back on its best gains; " + self._saves())
 
     def _missed(self, p):
         """Decision 414: the goals a pod's best round still misses, as words for its reason."""
@@ -772,6 +785,8 @@ class AutoTune(_Loop):
                 mine, g = self._view(p, doc, then)
                 if not keys or any(not isinstance(then.get(k), (int, float)) or then[k] <= 0 for k in keys):
                     continue
+                if not self._same_other(p, keys, then, gains):
+                    continue   # decision 640: a run with a kI this tune has none of says nothing of these gains
                 try:
                     rep = advisor.analyze(mine, g, **ctx)
                 except Exception:  # noqa: BLE001 - one unreadable run is skipped
@@ -1067,7 +1082,72 @@ class AutoTune(_Loop):
         """The gains the explore and search steps move for a pod: this loop's kP and kD (and kI once it
         is in use), by its own names. A gain at 0 is left alone: scaling can't move it."""
         prefix = self.mine(p.name)[0]
-        return [prefix + n for n in ("kP", "kD", "kI") if (gains.get(prefix + n) or 0) > 0]
+        keys = [prefix + n for n in ("kP", "kD", "kI") if (gains.get(prefix + n) or 0) > 0]
+        if self.method == "smart" and self.loop == "steer" and self._kd_asleep(p, gains):
+            keys = [k for k in keys if not k.endswith("/kD")]
+        return keys
+
+    # ------------------------------------------------------------------ decision 640: a gain that starts at 0
+    def _kd_asleep(self, p, gains):
+        L = self.mine(p.name)[0]
+        return (gains.get(L + "kD") or 0.0) < (gains.get(L + "kP") or 0.0)
+
+    def _same_other(self, p, keys, then, now):
+        """An earlier run had the kD and kI the search isn't moving as they are now (or a kD asleep in both)."""
+        L = self.mine(p.name)[0]
+        return all(_close(then.get(L + n), now.get(L + n))
+                   or n == "kD" and self.loop == "steer" and self._kd_asleep(p, then) and self._kd_asleep(p, now)
+                   for n in ("kD", "kI") if L + n not in keys)
+
+    def _wakes(self, p, gains, keys):
+        """What could be brought in beside the gains being searched, least first: ``[{gain: value}]``. Steering
+        only: a speed loop's kD and kI are left out on purpose."""
+        L = self.mine(p.name)[0]
+        kP = gains.get(L + "kP") or 0.0
+        if self.loop != "steer" or kP <= 0:
+            return []
+        out = []
+        kd = {L + "kD": kP * WAKE_KD} if L + "kD" not in keys else {}
+        if kd:
+            out.append(kd)
+        if L + "kI" not in keys:
+            ki = {L + "kI": kP * WAKE_KI}
+            if not gains.get(L + "IZone"):
+                ki[L + "IZone"] = WAKE_IZONE
+            out.append(dict(kd, **ki))
+        return out
+
+    def _wake(self, p, add, gains, why):
+        """Adds the gains of ``add`` to the pod's search: every round so far ran without them."""
+        L = self.mine(p.name)[0]
+        kP = p.history[0][0].get(L + "kP") or gains[L + "kP"]
+        new = [k for k in add if not k.endswith("/IZone")]
+        for k in new:
+            p.floors[k] = kP if k.endswith("/kD") else kP / 1000
+            for g in [h[0] for h in p.history] + [h[0] for h in p.prior]:
+                g.setdefault(k, gains.get(k) or 0.0)
+        if L + "IZone" in add and p.izone is None:
+            p.izone = (L + "IZone", gains.get(L + "IZone") or 0.0)
+        self.notes.append(f"Round {self.round + 1}, {p.name}: {' and '.join(k.rsplit('/', 1)[1] for k in new)} started at or near 0, where "
+                          f"scaling never moves it, so the search brings {'it' if len(new) == 1 else 'them'} in: {why}.")
+
+    def _stalled_wake(self, p, gains):
+        """The search has stopped getting closer with a gain still asleep: the one its best round's missed
+        goals ask for, from that round's gains. None when nothing is asleep or nothing is missed."""
+        if self.round - p.low_round < WAKE_STALL or not p.best:
+            return None
+        goals = [g for q in p.best.get("levels") or [p.best] for g in q.get("goals") or [] if not g[3]]
+        L = self.mine(p.name)[0]
+        now = dict(gains, **p.best["gains"])
+        wakes = self._wakes(p, now, list(p.history[0][0]))
+        if any(g[0].startswith("small-step error") for g in goals):
+            wakes = [w for w in wakes if L + "kI" in w]
+        else:
+            wakes = [w for w in wakes if L + "kI" not in w]
+        if not goals or not wakes:
+            return None
+        self._wake(p, wakes[0], gains, f"{WAKE_STALL} rounds got no closer without")
+        return dict({k: now[k] for k in p.history[0][0]}, **wakes[0])
 
     # ------------------------------------------------------------------ decision 255: model, then Bayesian
     def _smart_next(self, p, gains, docs, cur, entry):
@@ -1088,39 +1168,58 @@ class AutoTune(_Loop):
                         "still run again against them here.")
                 if note not in self.notes:
                     self.notes.append(note)
-            p.seed = False
+            p.seed, add = False, {}
+            self.message = f"Round {self.round + 1}: trying gains on a model of {p.name} first (up to half a minute). Keep holding the deadman."
             try:
                 p.seed = self._model_seed(p, gains, docs[0], keys) or False
+                for w in self._wakes(p, gains, keys):
+                    got = self._model_seed(p, gains, docs[0], keys, w)
+                    if got and got["model_cost_best"] < (1 - WAKE_GAIN) * (
+                            p.seed["model_cost_best"] if p.seed else got["model_cost_start"]):
+                        p.seed, add = got, w
             except Exception as e:  # noqa: BLE001 - no model: the search goes on from the robot alone
                 self.notes.append(f"{p.name}: no model ({str(e)[:80]}); searching on the robot alone.")
             if p.seed:
+                if add:
+                    self._wake(p, add, gains, "the model of this robot's steering does better with "
+                               + ("it" if len([k for k in add if not k.endswith("/IZone")]) == 1 else "them"))
+                    cur = dict(cur, **add)
                 nxt = optimize.clamp_step(p.seed["gains"], cur)
                 entry["advice"] = ("Model: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
                                    + f" (model cost {p.seed['model_cost_start']:.2f} -> {p.seed['model_cost_best']:.2f})")
-                return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
+                return dict({k: v for k, v in add.items() if k not in nxt},
+                            **{k: v for k, v in nxt.items() if abs(v - (gains.get(k) or 0.0)) > 1e-12 * max(1.0, abs(v))}) or None
+        woken = self._stalled_wake(p, gains)
+        if woken:
+            entry["advice"] = "Search: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in woken.items())
+            return {k: v for k, v in woken.items() if gains.get(k) != v}
         nxt = optimize.next_gains([(h[0], h[1]) for h in p.history]
-                                  + [h for h in p.prior if set(h[0]) == set(keys)], keys, noise_sd=p.noise_sd())
+                                  + [h for h in p.prior if set(h[0]) == set(keys)], keys, noise_sd=p.noise_sd(), floors=p.floors)
         if not nxt:
             return None
         nxt = optimize.clamp_step(nxt, cur)
         entry["advice"] = "Search: " + ", ".join(f"{k.rsplit('/', 1)[1]} {v:.3g}" for k, v in nxt.items())
         return {k: v for k, v in nxt.items() if abs(v - cur[k]) > 1e-12 * max(1.0, abs(cur[k]))} or None
 
-    def _model_seed(self, p, gains, doc, keys):
+    def _model_seed(self, p, gains, doc, keys, add=None):
         """The gains that do best on models fitted to this round's run, scored by the advisor (as real
-        runs are), searched within x4 of now. None when no model can be fitted."""
+        runs are), searched within x4 of now. None when no model can be fitted. ``add`` (decision 640):
+        gains to bring in, searched around the values given."""
         L = LOOP_KEY[self.loop]
         names = list(self.runner.modules())
         mods = list(range(len(names))) if p.name == SharedTune.ALL else [names.index(p.name)] if p.name in names else []
+        now, add = dict(gains, **(add or {})), add or {}
+        keys = keys + [k for k in add if k not in keys and not k.endswith("/IZone")]
+        fixed = {f"{L}/{k.rsplit('/', 1)[1]}": v for k, v in add.items() if k.endswith("/IZone")}
         suf = [k.rsplit("/", 1)[1] for k in keys]
 
         def as_sim(vals):
-            g = dict(gains)
+            g = dict(gains, **fixed)
             for s, v in zip(suf, vals):
                 g[f"{L}/{s}"] = v
             return g
-        base_vals = [gains[k] for k in keys]
-        g0 = as_sim(base_vals)
+        base_vals = [now[k] for k in keys]
+        g0 = dict(gains, **{f"{L}/{s}": gains.get(k) or 0.0 for s, k in zip(suf, keys)})   # what the run ran on
         ctx = {}
         for m in mods:
             c, why = optimize.context(doc, g0, module=m)
@@ -1144,7 +1243,7 @@ class AutoTune(_Loop):
         def f(x):
             return cost_of([math.exp(min(a + lim, max(a - lim, v))) for v, a in zip(x, x0)])
 
-        start = f(x0)
+        start = cost_of([gains.get(k) or 0.0 for k in keys])
         bx, bf = optimize._nelder_mead(f, x0, step=math.log(1.6), evals=optimize.SEED_EVALS)
         bx = [min(a + lim, max(a - lim, v)) for v, a in zip(bx, x0)]
         if bf >= start:
@@ -1304,6 +1403,9 @@ class AutoTune(_Loop):
         for p in self.pods:
             if self.method == "smart" and p.keep:
                 back.update({k: v for k, v in p.keep.items() if now.get(k) != v})
+                kI = self.mine(p.name)[0] + "kI"
+                if p.izone and not p.keep.get(kI) and now.get(p.izone[0]) != p.izone[1]:
+                    back[p.izone[0]] = p.izone[1]   # decision 640: it ends without the kI that needed it
                 continue
             if p.best:
                 back.update({k: v for k, v in p.best["gains"].items() if now.get(k) != v})
@@ -1333,7 +1435,7 @@ class SharedTune(AutoTune):
     def _finished(self, done, kept):
         return (f"Finished: {self._met_words(done)}.{'' if done else self._missed(self.pods[0])} "
                 + ("They are the ones it started on: nothing beat them by more than the noise. " if kept else "")
-                + "Every pod is on the best ones; Save gains writes them to the robot's files.")
+                + "Every pod is on the best ones; " + self._saves())
 
     def mine(self, pod):
         return (f"{LOOP_KEY[self.loop]}/",) + (("FF/",) if self.loop == "drive" else ())
