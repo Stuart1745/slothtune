@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 446" width="520" height="446" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="pr-title pr-desc">
 <title id="pr-title">Pull-up and pull-down resistors</title>
-<desc id="pr-desc">Animated. Top: an input pin connected to nothing is floating; it picks up stray electrical noise, and its reading flickers between high and low at random. Left: a pull-up resistor inside the roboRIO connects the DIO input to the supply, and a switch outside connects the input to ground. The switch closes and opens in a loop. Open, the resistor gently pulls the input high and it reads TRUE. Closed, the switch overpowers the resistor and pulls the input low, so it reads FALSE, while a small current, limited by the resistor, trickles through it. Right: a pull-down resistor inside SystemCore connects the Smart I/O input to ground, and the switch goes to 3.3 V. Open reads FALSE; closed reads TRUE. Same switch, opposite readings: code written for one reads backwards on the other.</desc>
+<desc id="pr-desc">Animated. Top: an input pin connected to nothing is floating; it picks up stray electrical noise, and its reading flickers between high and low at random. Left: a pull-up resistor inside the roboRIO, and inside SystemCore the same, connects the input to the supply, and a switch outside connects the input to ground. The switch closes and opens in a loop. Open, the resistor gently pulls the input high and it reads TRUE. Closed, the switch overpowers the resistor and pulls the input low, so it reads FALSE, while a small current, limited by the resistor, trickles through it. Right: a pull-down resistor, which some other boards have inside, connects the input to ground, and the switch goes to the supply. Open reads FALSE; closed reads TRUE. Same switch, opposite readings: code written for one reads backwards on the other.</desc>
 <style>
 /* One 6 s loop. Both switches move together: open 0-18 %, closing 18-25 %, closed 25-62 %, opening 62-69 %.
    The readings change the moment the contact touches (25 %) and lets go (62 %). */
@@ -68,10 +68,10 @@
 <text x="216" y="89" font-size="12" fill="#222222">Connected to nothing, it picks up stray electrical</text>
 <text x="216" y="104" font-size="12" fill="#222222">noise and reads high or low at random.</text>
 
-<!-- ===== Left: pull-up (roboRIO DIO) ===== -->
+<!-- ===== Left: pull-up (roboRIO DIO, SystemCore Smart I/O) ===== -->
 <text x="20" y="134" font-size="13" font-weight="700" fill="#222222">Pull-up: resistor to the supply</text>
 <rect x="20" y="144" width="230" height="96" rx="6" fill="#fafafa" stroke="#9a9a9a" stroke-dasharray="5 4"/>
-<text x="242" y="160" font-size="12" fill="#5c5c5c" text-anchor="end">inside the roboRIO</text>
+<text x="242" y="160" font-size="12" fill="#5c5c5c" text-anchor="end">inside the controller</text>
 <text x="70" y="166" font-size="12" fill="#5c5c5c" text-anchor="end">supply</text>
 <line x1="72" y1="162" x2="96" y2="162" stroke="#444444" stroke-width="2.4"/>
 <path d="M84 162 V168 L90 171 L78 176 L90 181 L78 186 L90 191 L78 196 L84 199 V251" fill="none" stroke="#444444" stroke-width="1.6" stroke-linejoin="round"/>
@@ -103,11 +103,11 @@
   </g>
 </g>
 
-<!-- ===== Right: pull-down (SystemCore Smart I/O) ===== -->
+<!-- ===== Right: pull-down (other boards) ===== -->
 <text x="272" y="134" font-size="13" font-weight="700" fill="#222222">Pull-down: resistor to ground</text>
 <rect x="272" y="214" width="230" height="88" rx="6" fill="#fafafa" stroke="#9a9a9a" stroke-dasharray="5 4"/>
-<text x="494" y="296" font-size="12" fill="#5c5c5c" text-anchor="end">inside SystemCore</text>
-<text x="322" y="166" font-size="12" fill="#5c5c5c" text-anchor="end">3.3 V</text>
+<text x="494" y="296" font-size="12" fill="#5c5c5c" text-anchor="end">inside the board</text>
+<text x="322" y="166" font-size="12" fill="#5c5c5c" text-anchor="end">supply</text>
 <line x1="324" y1="162" x2="348" y2="162" stroke="#444444" stroke-width="2.4"/>
 <line x1="336" y1="162" x2="336" y2="169" stroke="#444444" stroke-width="1.6"/>
 <circle cx="336" cy="172" r="3" fill="#ffffff" stroke="#444444" stroke-width="1.6"/>
@@ -139,15 +139,15 @@
 
 <!-- ===== Labels ===== -->
 <g font-size="13" font-weight="700" fill="#222222">
-  <text x="20" y="324">roboRIO DIO:</text>
+  <text x="20" y="324">roboRIO and SystemCore:</text>
   <text x="20" y="340">pull-up inside.</text>
-  <text x="272" y="324">SystemCore Smart I/O:</text>
-  <text x="272" y="340">pull-down inside (3.3 V).</text>
+  <text x="272" y="324">Some other boards:</text>
+  <text x="272" y="340">pull-down inside.</text>
 </g>
 <g font-size="12" fill="#222222">
   <text x="20" y="357">Switch to ground.</text>
   <text x="20" y="373">Open: reads <tspan font-weight="700" fill="#c2410c">TRUE</tspan>; closed: <tspan font-weight="700" fill="#1f5fbf">FALSE</tspan>.</text>
-  <text x="272" y="357">Switch to 3.3 V.</text>
+  <text x="272" y="357">Switch to the supply.</text>
   <text x="272" y="373">Open: reads <tspan font-weight="700" fill="#1f5fbf">FALSE</tspan>; closed: <tspan font-weight="700" fill="#c2410c">TRUE</tspan>.</text>
 </g>
 

@@ -2128,6 +2128,74 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 667: a switch or a beam on a mechanism. The sensors branch had the drive encoders, the gyro and
+        # the camera. This follows a switch's signal from the sensor to what the code does with it.
+        "id": "switch_wrong",
+        "title": "A limit switch or beam break reads wrong",
+        "looks_like": "A mechanism runs past its end, or won't move one way at all. An intake doesn't stop when it "
+                      "has a piece, or stops with none. Or a switch's reading never changes, or flickers.",
+        "note": "Follow the signal: the sensor, its cable, its port, the way the code reads it, then what the code "
+                "does with it. Each check is one step of that path.",
+        "checks": [
+            check("Is the sensor lined up with what it senses, and powered?",
+                  "A beam break has two halves that must face each other, and both need power. A magnetic switch "
+                  "needs its magnet to pass close: REV's sees its own magnet about 0.4 in (10 mm) from its top. A "
+                  "lever switch needs the mechanism to push its lever to the click. A SystemCore's power pin gives "
+                  "3.3 V where a roboRIO's gives 5 V: a sensor that needs 5 V won't run from it.", DISABLED,
+                  "The sensor never sees the thing it is there for, or has no power to say so.",
+                  "Line the two halves up and tighten them. Move the bracket so the magnet passes closer or the "
+                  "lever is pushed all the way. Check the power wire at both ends.",
+                  None, tier=1, short="Sensor lined up, powered"),
+            check("Is its cable seated in the port the code reads?",
+                  "The code makes each one with a port number: new DigitalInput(3) reads DIO 3. The roboRIO's case "
+                  "marks the three rows of pins: S for signal, 5V and ground. A plug turned around puts the signal "
+                  "wire on ground.", DISABLED,
+                  "The sensor is on another port than the code reads, or its plug is turned around or half out.",
+                  "Move it to the port the code names, signal wire on S. Push it in until it seats. Hot glue or a "
+                  "clip keeps it there.",
+                  None, tier=1, short="Cable in the code's port"),
+            check("Robot disabled: does its reading change when you work it by hand?",
+                  "Design check's Every sensor reads shows each sensor as the robot reads it, and ticks it the "
+                  "moment it changes. Press the switch, block the beam or pass the magnet. A sensor the code "
+                  "reads shows there once the code registers it (tune.watchSensor).", DISABLED,
+                  "The signal doesn't reach the controller: a broken wire, a pulled pin or a dead sensor.",
+                  "Swap in a cable that is known to work. Still nothing? Swap the sensor. Work it by hand after "
+                  "each swap: the readout shows the change at once.",
+                  {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
+                   "why": "its live readout ticks each sensor the moment it changes"},
+                  tier=1, short="Reading changes by hand"),
+            check("Does it read the way round the code expects?",
+                  "A roboRIO and a SystemCore both pull an input up inside, so with nothing closing it to ground it "
+                  "reads true. A normally open switch reads true when free and false when pressed, and the usual "
+                  "beam break reads false while its beam is blocked. Code often flips it where it reads it: "
+                  "!beam.get().", DISABLED,
+                  "The code has it backwards: it takes free for pressed, or a clear beam for a piece.",
+                  "Flip it in the code, in the one place the sensor is read. Don't rewire to fix code. Deploy. "
+                  "Work the sensor by hand and watch what the mechanism's code does.",
+                  None, tier=2, short="Reads the right way round"),
+            check("Does the reading hold steady, without flickering?",
+                  "Watch it in the live readout while the mechanism moves slowly. A lever's contacts bounce as "
+                  "they close. A beam break flickers on a shiny or see-through piece, or with sunlight on its "
+                  "receiver. A loose plug flickers when the robot shakes.", BLOCKS,
+                  "One event reaches the code as several, so code that acts on each change acts too often or too "
+                  "early.",
+                  "Debounce it in the code: WPILib's Debouncer passes a change on only once it has lasted (its own "
+                  "example uses 0.1 s). Shade a beam break's receiver. Seat or replace a loose plug.",
+                  {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
+                   "why": "its live readout ticks each sensor the moment it changes"},
+                  tier=2, short="Reading holds steady"),
+            check("When it switches, does the code do what it should: stop, hold or move on?",
+                  "The match log beside this walk shows which command ran and when (Match log, then Read again). A "
+                  "command that should end on the sensor shows there ending, or running on.", BLOCKS,
+                  "The reading is right and the code doesn't use it: the command has no end on that sensor, or "
+                  "reads another one.",
+                  "Give the command its end: .until(...) with that sensor's reading. An end a mechanism must never "
+                  "pass is safer in the SPARK itself: wire the switch to its limit input and turn that limit on in "
+                  "the SPARK's settings. Deploy. Test slowly.",
+                  None, tier=3, short="Code acts on the sensor"),
+        ],
+    },
+    {
         "id": "camera",
         "title": "The camera isn't working, or isn't calibrated",
         "looks_like": "No camera on the robot, no tags seen, or vision poses that jump around or sit "
@@ -2564,6 +2632,7 @@ GROUPS = {
     "drive_encoder": (["accuracy", "direction"], ["drive", "settings"]),
     "gyro": (["accuracy", "direction"], ["gyro"]),
     "camera": (["accuracy"], ["vision", "autos"]),
+    "switch_wrong": (["accuracy"], ["mechanisms", "settings"]),   # decision 667
     "cuts_out": (["power", "connect"], ["power", "network", "can", "drive"]),
     "comms_drops": (["connect", "power"], ["network", "power"]),
     "hit_wall": (["power", "connect"], ["power", "network", "can", "controller", "drive"]),
@@ -2592,8 +2661,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
      "steering lags, it's slow, or the wheels spin.", ["pod_oscillates", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
     ("autos", "Autos go wrong", "Paths run but end off target, a step is skipped, or the first auto after a "
      "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
-    ("sensors", "A sensor reads wrong", "A drive encoder, the gyro or the camera reads nothing, jumps or "
-     "counts the wrong way.", ["drive_encoder", "gyro", "camera"]),
+    ("sensors", "A sensor reads wrong", "A drive encoder, the gyro, the camera, a limit switch or a beam break "
+     "reads nothing, jumps or reads the wrong way.", ["drive_encoder", "gyro", "camera", "switch_wrong"]),
     ("cuts", "Works, then cuts out", "It stutters, stops, loses communication or reboots, often driving "
      "hard, after a bump or a hit.", ["cuts_out", "hit_wall", "comms_drops"]),
 ]

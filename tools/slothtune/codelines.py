@@ -53,6 +53,10 @@ ASKS = {
         {"find": r"\.(?:onTrue|onFalse|whileTrue|whileFalse|toggleOnTrue|toggleOnFalse)\s*\(|\bnew\s+JoystickButton\s*\("
                  r"|\.get(?:[ABXY]|LeftBumper|RightBumper|Start|Back|Raw)Button\w*\(",
          "none": "binds a button to a command or reads one", "brief": True},
+    # Decision 667: where the code makes each digital input (its port), or reads a SPARK's own limit switch.
+    ("switch_wrong", "Cable in the code's port"):
+        {"find": r"\bnew\s+DigitalInput\s*\(|\.get(?:Forward|Reverse)LimitSwitch\s*\(",
+         "none": "makes a digital input or reads a SPARK's limit switch"},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",

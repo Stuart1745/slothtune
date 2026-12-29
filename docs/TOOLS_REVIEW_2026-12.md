@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 666)
+## Through the night (2026-12-26 to 29, decisions 475 to 668)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1711,6 +1711,23 @@ they are seeing and walking them through testing and fixing the problem with del
   library, a robot it can't find, or part way through writing, its box now has "Walk through it" beside "Try
   again". It opens that problem in Troubleshoot, where what the deploy just said is already on the check for
   the step it stopped at (decision 664). Recommendation: keep.
+- **667. A problem for "A limit switch or beam break reads wrong".** "A sensor reads wrong" had the drive
+  encoders, the gyro and the camera, and nothing for the switches and beams on a mechanism: an elevator that
+  runs past its end or won't move one way, an intake that doesn't stop with a piece in it. The new problem
+  (the 41st) follows the signal, one step to a check: the sensor is lined up and powered; its cable is in the
+  port the code reads (with the code's own lines that make each input); its reading changes when worked by
+  hand, in the live readout the Design check already has; it reads the way round the code expects; it holds
+  steady; and the code acts on it. The first four are with the robot disabled. Its hover text opens the limit
+  switch lesson. Neither team robot has such a sensor in its code yet, so this one is for the new robot.
+  Recommendation: keep.
+- **668. SystemCore's inputs pull up, as the roboRIO's do: four lessons and three figures corrected.** The
+  lessons on pull resistors, limit switches, break beams and the move to SystemCore taught that its Smart I/O
+  ports have pull-downs, so a switch wires to 3.3 V and reads the other way round. That was true of the alpha
+  units. WPILib's pages now say every Smart I/O port has a pull-up, a switch goes between signal and ground,
+  and an open input reads high, with a note that alpha units had pull-downs. The lessons, their figures and
+  the new switch problem now say that, and say what did change: the power pin beside each input gives 3.3 V
+  where the roboRIO's gave 5 V. Found while checking decision 667's wording against the documents.
+  Recommendation: keep, and check it on the first production SystemCore the team gets.
 
 ## When the robots are back, in order
 

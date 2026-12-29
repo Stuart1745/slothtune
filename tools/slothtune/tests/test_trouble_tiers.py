@@ -67,7 +67,8 @@ class EntryTest(unittest.TestCase):
         self.assertIn("wont_drive_straight", branch["drift"])
         self.assertIn("robot_wrong_direction", branch["wrong"])
         self.assertIn("nothing_moves", branch["start"])
-        self.assertEqual(branch["sensors"], ["drive_encoder", "gyro", "camera"])
+        # Decision 667 added the switches and beams on a mechanism after the three asked for.
+        self.assertEqual(branch["sensors"], ["drive_encoder", "gyro", "camera", "switch_wrong"])
 
     def test_the_new_problems_are_rev_only(self):
         new = ("wont_enable", "nothing_moves", "wont_drive_straight", "robot_wrong_direction",

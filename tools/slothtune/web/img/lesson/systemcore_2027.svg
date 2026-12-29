@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 452" width="520" height="452" font-family="Segoe UI, Arial, sans-serif" role="img" aria-labelledby="systemcore_2027-title systemcore_2027-desc">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <title id="systemcore_2027-title">From the roboRIO to SystemCore in 2027</title>
-<desc id="systemcore_2027-desc">Animated, two columns: the roboRIO today and SystemCore in 2027. Left, a navX sits on the roboRIO's MXP port, which it talks to over SPI, and the roboRIO has one CAN bus. The navX lifts off and is crossed out, because SystemCore has no MXP port and no SPI. Right, SystemCore has an IMU of its own on board and five CAN buses, each CAN-H in its own color and every CAN-L green, with messages moving along each; a Redux Canandgyro appears on the first bus. Below, a switch on a digital input opens and closes. On the roboRIO the input is pulled up to 3.3 volts (its power pin gives 5 volts) and the switch goes to ground, so it reads high when open and low when closed. On SystemCore's 3.3-volt Smart I/O the input is pulled down and the switch goes to 3.3 volts, so it reads low when open and high when closed. Sensors made for the roboRIO's inputs may need different wiring. SystemCore's numbers come from its June 2025 alpha specification.</desc>
+<desc id="systemcore_2027-desc">Animated, two columns: the roboRIO today and SystemCore in 2027. Left, a navX sits on the roboRIO's MXP port, which it talks to over SPI, and the roboRIO has one CAN bus. The navX lifts off and is crossed out, because SystemCore has no MXP port and no SPI. Right, SystemCore has an IMU of its own on board and five CAN buses, each CAN-H in its own color and every CAN-L green, with messages moving along each; a Redux Canandgyro appears on the first bus. Below, a switch on a digital input opens and closes. On the roboRIO the input is pulled up and the switch goes to ground, so it reads high when open and low when closed; the power pin beside it gives 5 volts. On SystemCore's Smart I/O the input is pulled up the same way and reads the same; its power pin gives 3.3 volts, so a sensor that needs 5 volts won't run from it. SystemCore's CAN numbers come from its June 2025 alpha specification.</desc>
 <style>
 .sc-navx{animation:sc-navx 8s ease-in-out infinite}
 .sc-x{opacity:0;animation:sc-x 8s linear infinite}
@@ -65,7 +65,7 @@
 
 <line x1="16" y1="276" x2="504" y2="276" stroke="#e2e2e2" stroke-width="1"/>
 
-<text x="24" y="286" font-size="12" font-weight="700" fill="#222222">DIO: pull-up to 3.3 V</text>
+<text x="24" y="286" font-size="12" font-weight="700" fill="#222222">DIO: pull-up inside</text>
 <text x="44" y="304" font-size="12" fill="#5c5c5c" text-anchor="end">3.3 V</text>
 <path d="M62 300 V306" stroke="#444444" stroke-width="1.6"/><circle cx="62" cy="300" r="2.5" fill="#444444"/>
 <path d="M62 306 L68 307.3 L56 310.0 L68 312.7 L56 315.3 L68 318.0 L56 320.7 L62 322" fill="none" stroke="#444444" stroke-width="1.6" stroke-linejoin="round"/>
@@ -83,26 +83,25 @@
 <text x="168" y="341" font-size="12" fill="#222222">closed: <tspan font-weight="700">low</tspan></text>
 
 
-<text x="280" y="286" font-size="12" font-weight="700" fill="#222222">Smart I/O: pull-down, 3.3 V</text>
+<text x="280" y="286" font-size="12" font-weight="700" fill="#222222">Smart I/O: pull-up inside too</text>
 <text x="300" y="304" font-size="12" fill="#5c5c5c" text-anchor="end">3.3 V</text>
 <path d="M318 300 V306" stroke="#444444" stroke-width="1.6"/><circle cx="318" cy="300" r="2.5" fill="#444444"/>
-<circle cx="318" cy="306" r="2.5" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
-<g class="sc-sw sc-swr"><line x1="318" y1="330" x2="318" y2="308" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/></g>
+<path d="M318 306 L324 307.3 L312 310.0 L324 312.7 L312 315.3 L324 318.0 L312 320.7 L318 322" fill="none" stroke="#444444" stroke-width="1.6" stroke-linejoin="round"/>
+<path d="M318 322 V330 H368" fill="none" stroke="#444444" stroke-width="1.6"/>
 <circle cx="318" cy="330" r="2.8" fill="#444444"/>
-<path d="M318 330 H368" fill="none" stroke="#444444" stroke-width="1.6"/>
 <text x="372" y="334" font-size="12" fill="#5c5c5c">input</text>
-<path d="M318 330 V338" stroke="#444444" stroke-width="1.6"/>
-<path d="M318 338 L324 339.3 L312 342.0 L324 344.7 L312 347.3 L324 350.0 L312 352.7 L318 354" fill="none" stroke="#444444" stroke-width="1.6" stroke-linejoin="round"/>
-<path d="M318 354 V362" stroke="#444444" stroke-width="1.6"/>
+<g class="sc-sw sc-swr"><line x1="318" y1="330" x2="318" y2="352" stroke="#222222" stroke-width="2.4" stroke-linecap="round"/></g>
+<circle cx="318" cy="354" r="2.5" fill="#ffffff" stroke="#444444" stroke-width="1.4"/>
+<path d="M318 356 V362" stroke="#444444" stroke-width="1.6"/>
 <path d="M309 362 H327 M312 366 H324 M315 370 H321" stroke="#444444" stroke-width="1.6"/>
-<text x="330" y="366" font-size="12" fill="#5c5c5c">switch to 3.3 V</text>
+<text x="330" y="366" font-size="12" fill="#5c5c5c">switch to ground</text>
 <rect class="sc-ho" x="416" y="300" width="88" height="22" rx="4" fill="#fdf0e1" stroke="#b45309" stroke-width="1"/>
 <rect class="sc-hc" x="416" y="326" width="88" height="22" rx="4" fill="#fdf0e1" stroke="#b45309" stroke-width="1"/>
-<text x="424" y="315" font-size="12" fill="#222222">open: <tspan font-weight="700">low</tspan></text>
-<text x="424" y="341" font-size="12" fill="#222222">closed: <tspan font-weight="700">high</tspan></text>
+<text x="424" y="315" font-size="12" fill="#222222">open: <tspan font-weight="700">high</tspan></text>
+<text x="424" y="341" font-size="12" fill="#222222">closed: <tspan font-weight="700">low</tspan></text>
 
 <line x1="16" y1="384" x2="504" y2="384" stroke="#d6d6d6" stroke-width="1"/>
 <text x="16" y="404" font-size="13" fill="#222222">No MXP or SPI: the navX comes off, the Canandgyro goes on CAN.</text>
-<text x="16" y="423" font-size="13" fill="#222222">Sensors made for the roboRIO's inputs may need rewiring.</text>
+<text x="16" y="423" font-size="13" fill="#222222">Switches read the same. The power pin gives 3.3 V, not 5 V: check sensors.</text>
 <text x="16" y="442" font-size="12" fill="#5c5c5c">Sources: WPILib 2027 docs; Limelight's SystemCore spec (June 2025, alpha).</text>
 </svg>
