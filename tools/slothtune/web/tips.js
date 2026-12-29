@@ -755,6 +755,8 @@ const TIPS = {
     "It stops and asks when the robot has settings from somewhere else, and it won't start while the robot is enabled or a test runs.", null],
   "deploy.go": ["Copies what the robot runs, builds this code, then writes it to the robot. The robot code restarts.",
     "Disable the robot first. The first build takes a minute or two; later ones are quicker.", null],
+  "deploy.walk": ["Opens Troubleshoot on the problem for a deploy that fails, one step of a deploy to a check.",
+    "What this deploy said is on the check for the step it stopped at. Fix that one thing, then deploy again.", "deploy_steps"],
   "deploy.stop": ["Stops the build. Nothing on the robot has changed yet.",
     "Once it is writing to the robot it can't be stopped: half a program wouldn't run.", null],
   "deploy.compare": ["Opens Compare settings, to take the robot's newer values into this copy before deploying.",

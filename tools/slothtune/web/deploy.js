@@ -65,6 +65,10 @@
 
   const log = v => `<details id="dp-log"><summary class="small">What the build says</summary><pre class="diff tc-diff" tabindex="0">${esc((v.log || []).join("\n"))}</pre></details>`;
   const again = `<button class="btn primary" id="dp-go" data-tip="deploy.go">Try again</button>`;
+  // Decision 666: a deploy that stopped at a step Troubleshoot walks offers that walk. The problem opens with
+  // this deploy's own words on the check for that step (decision 664).
+  const WALKS = ["compile", "library", "no_robot", "half"];
+  const walkBtn = v => v.state === "error" && !v.back && WALKS.includes(v.why) ? `<button class="btn" id="dp-walk" data-tip="deploy.walk">Walk through it</button>` : "";
 
   function paint(r) {
     if (!open()) return;
@@ -89,7 +93,7 @@
     } else {
       body.innerHTML = `<div class="callout ${v.state === "stopped" ? "" : "bad"}"><b>${esc(v.text || "It didn't run.")}</b>
         ${(v.lines_out || []).length ? `<pre class="diff">${esc(v.lines_out.join("\n"))}</pre>` : ""}</div>${(v.log || []).length ? log(v) : ""}
-        <div class="row">${v.back ? "" : again}${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
+        <div class="row">${v.back ? "" : again}${walkBtn(v)}${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
     }
     const d = $("#dp-log", box);
     if (d && shown) { d.open = true; const p = $("pre", d); p.scrollTop = p.scrollHeight; }
@@ -100,6 +104,7 @@
     const on = (id, f) => { const b = $(id, box); if (b) b.onclick = f; };
     on("#dp-close", () => App.closeModal());
     on("#dp-go", () => go());
+    on("#dp-walk", () => { App.closeModal(); App.show("trouble"); Trouble.open("wont_deploy"); });
     on("#dp-fix", () => App.fixFile());
     on("#dp-save", () => saveThem(r.unsaved));
     on("#dp-config", () => { App.closeModal(); App.show("config"); });

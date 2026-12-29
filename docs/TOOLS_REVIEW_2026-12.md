@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 665)
+## Through the night (2026-12-26 to 29, decisions 475 to 666)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1707,6 +1707,10 @@ they are seeing and walking them through testing and fixing the problem with del
   libraries, find the robot, check the image, write, start, with what each step says when it is the one that
   stops. It sits beside "Why redeploy" in the calibrating chapter, and the problem's hover text opens it.
   Recommendation: keep.
+- **666. A deploy that fails offers the walk.** When a deploy from the page stops on a compile error, a missing
+  library, a robot it can't find, or part way through writing, its box now has "Walk through it" beside "Try
+  again". It opens that problem in Troubleshoot, where what the deploy just said is already on the check for
+  the step it stopped at (decision 664). Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -180,6 +180,16 @@ class PageTest(unittest.TestCase):
         self.assertIn('a.type === "deploy"', self.page)
         self.assertIn('deploy: "The last deploy from this page:"', self.page)
 
+    def test_a_deploy_that_fails_offers_the_walk(self):
+        """Decision 666: for exactly the endings the problem has a check for."""
+        box = (WEB / "deploy.js").read_text(encoding="utf-8")
+        whys = sorted(set(diagnose._DEPLOY_GOT) - {"done"})
+        self.assertIn("const WALKS = " + json.dumps(["compile", "library", "no_robot", "half"]) + ";", box)
+        self.assertEqual(whys, sorted(["compile", "library", "no_robot", "half"]))
+        self.assertIn('id="dp-walk" data-tip="deploy.walk"', box)
+        self.assertIn('on("#dp-walk", () => { App.closeModal(); App.show("trouble"); Trouble.open("wont_deploy"); });', box)
+        self.assertIn("!v.back", box[box.index("const walkBtn"):box.index("const walkBtn") + 200], "putting a copy back builds nothing")
+
     def test_the_server_asks_only_a_finished_deploy_of_this_robot(self):
         at = self.server.index("diagnose.add_deploy(ev, job)")
         before = self.server[at - 400:at]
