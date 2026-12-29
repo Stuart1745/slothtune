@@ -1500,9 +1500,9 @@ Looked at and left alone, so nobody chases them again:
   tests. Freezes were already set apart (474) and link drops are no more common in a test, but 623 of the 1068 loop overruns in the sessions with tests came during one, and
   the network check put them all on the robot code. They are left out of the count, its rate and the slowest part, and said on their own. The
   robot code still overran 445 times without them. Recommendation: keep.
-- **633. A late answer is not a disabled robot.** Looking at when the loops ran late, nearly every one while enabled was within half a second
-  of the robot being "disabled". The robot answers about every 20 ms and so does the Driver Station's log, so one record in six has no answer
-  in it yet, and Sloth Tune read each as "not enabled": 11,146 enabled stretches in one session. The enabled time was a fifth too short, and
+- **633. A record without the robot's mode is not a disabled robot.** Looking at when the loops ran late, nearly every one while enabled was within half a second
+  of the robot being "disabled". In one record in six the roboRIO answered (its battery number
+  changed as often as in the rest) and the robot program had not reported its mode since the answer before. Sloth Tune read each as "not enabled": 11,146 enabled stretches in one session. The enabled time was a fifth too short, and
   anything that asked "was it enabled just then?" could be wrong one time in six. A gap of a record or two (under what counts as a dropped link) with the same
   mode each side now keeps that mode. Checked against 175 of Sloth Tune's saved tests, where the robot has to be enabled: the log said so for
   81% of their time before and 98.6% after. No drop, freeze or warning changed in the 48 real sessions. Recommendation: keep.

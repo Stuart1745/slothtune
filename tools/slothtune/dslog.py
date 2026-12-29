@@ -123,9 +123,10 @@ def read_dslog(data):
 def _hold(log):
     """Decision 633: a record or two with no mode (under MIN_DROP) between two of the same mode is that mode.
 
-    The robot answers about every 20 ms and so does the log, so an answer that comes a moment late leaves a
-    record without one: one in six in the real sessions, thousands in each. Read as "not enabled", they made
-    the enabled time a fifth too short, and the robot disabled one moment in six of its driving."""
+    The roboRIO answered in those records (its battery number changed in 74% of them, and in 73% of the rest): the
+    robot program had not reported its mode since the answer before. The real sessions have thousands each, about
+    one record in six. Read as "not enabled", they made the enabled time a fifth too short, and the robot
+    disabled one moment in six of its driving."""
     conn, on, auto = log["connected"], log["enabled"], log["auto"]
     for i, n in _runs([not c for c in conn]):
         z = i + n

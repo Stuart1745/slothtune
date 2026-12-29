@@ -1,4 +1,4 @@
-"""Decision 633: an answer from the robot that comes a moment late does not read as the robot disabled."""
+"""Decision 633: a record or two without the robot program's mode does not read as the robot disabled."""
 import unittest
 
 from slothtune import dslog as D
@@ -10,7 +10,7 @@ def read(modes):
 
 
 class LateReplies(unittest.TestCase):
-    def test_one_or_two_records_without_an_answer_keep_the_mode(self):
+    def test_one_or_two_records_without_a_mode_keep_the_mode(self):
         log = read((["teleop"] * 5 + [None]) * 100 + ["teleop"] * 5 + [None] * 2 + ["teleop"])
         self.assertTrue(all(log["enabled"]) and all(log["connected"]))
         self.assertFalse(any(log["auto"]))
