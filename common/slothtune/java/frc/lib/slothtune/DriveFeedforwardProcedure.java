@@ -33,6 +33,8 @@ final class DriveFeedforwardProcedure implements Procedure {
   private static final int PHASE_DYN_FWD = 3;
   private static final int PHASE_DYN_REV = 4;
   private static final int PHASE_REST = 5;
+  /** Clear floor ahead of the robot where the simulator starts it, less some to stop in. */
+  private static final double SIM_ROOM_M = 12.0;
 
   private Timeline timeline;
   private double rampVps;
@@ -75,6 +77,11 @@ final class DriveFeedforwardProcedure implements Procedure {
     return 12.0 / Math.max(0.5, ctx.io.maxModuleSpeedMps());
   }
 
+  /** The ramp, in volts a second, that gets to {@code volts} within the simulated field's room. */
+  static double simRampVps(double vps, double volts, double kv) {
+    return Math.min(3.0, Math.max(vps, volts * volts / (2 * kv * SIM_ROOM_M)));
+  }
+
   /** Builds the plan, sized to the environment. Shared by validate, budget and start. */
   private Timeline plan(TestContext ctx) {
     double kv = nominalKv(ctx);
@@ -89,6 +96,11 @@ final class DriveFeedforwardProcedure implements Procedure {
     if (field || ctx.env == TestEnvironment.SIM) {
       maxVolts = Math.min(maxVolts, capVolts);
       stepVolts = Math.min(stepVolts, 0.9 * capVolts);
+    }
+    if (ctx.env == TestEnvironment.SIM) {
+      // Decision 636: the simulated field has walls too. Flat out, a 1 V/s ramp covers more than its
+      // length: ramp quicker instead, so it still gets to the same volts.
+      rampVps = simRampVps(rampVps, maxVolts, kv);
     }
     double quasiS = maxVolts / rampVps;
     double dynS = ctx.args.get("step_s", 1.0, 0.25, 3.0);

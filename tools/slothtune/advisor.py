@@ -1463,6 +1463,23 @@ def _day(stamp):
     return f"{s[0:4]}-{s[4:6]}-{s[6:8]}" if len(s) >= 8 and s[:8].isdigit() else "earlier runs"
 
 
+def _ramp_stopped(stopped, of, env, blocks):
+    """Decision 636: the finding for wheels that stopped in the middle of a ramp (``{module: when}``)."""
+    first = min(stopped.values())
+    who = "The wheels" if len(stopped) == of else " and ".join(stopped)
+    if env == "SIM":
+        why = ("The simulated robot ran into the field's wall, an obstacle or a game piece. Restart the simulator, "
+               "which puts the robot back in its corner with clear floor ahead, then run this first.")
+    elif blocks:
+        why = ("On blocks nothing should stop a wheel: something touched it, or its motor controller cut out. Look at the "
+               "wheel, then run the motor check.")
+    else:
+        why = ("The robot ran into something, or a motor controller cut out. Measure the clear floor again and run it with "
+               "that much; if nothing was in the way, run the motor check.")
+    return finding("error", f"{who} stopped at {first:.1f} s with the volts still rising", why
+                   + " No gains come from this run.", code="ff.stopped")
+
+
 def feedforward_report(result, gains=None, history=None, ctx=None):
     ch = result["channels"]
     env = result.get("env", "")
@@ -1475,21 +1492,28 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
     report = {"test": "drive_ff", "env": env, "practice": bool(result.get("practice")),
               "modules": {}, "findings": [], "targets": []}
     F = report["findings"]
-    fits = {}
+    fits, stopped = {}, {}
     for i in mods:
         V, v = ch[f"m{i}.volts"], ch[f"m{i}.v"]
         if blocks:
             q = [k for k, p in enumerate(phase) if p in (1, 2)] if phase else range(len(t))
             fit = A.fit_static([V[k] for k in q], [v[k] for k in q])
         else:
-            fit = A.fit_feedforward(t, V, v)
+            fit = A.fit_feedforward(t, V, v, ks_floor=A.SIM_KS_FLOOR if env == "SIM" else None)
+        at = A.ramp_stopped(t, phase, V, v) if phase else None
+        if at is not None:              # decision 636: whatever a line through it says
+            fit = {"ok": False, "samples": fit.get("samples"), "stopped_s": round(at, 2),
+                   "reason": f"the wheel stopped at {at:.1f} s with the volts still rising"}
+            stopped[names[i]] = at
         fits[names[i]] = fit
         report["modules"][names[i]] = fit
-        if not fit.get("ok"):
+        if not fit.get("ok") and at is None:
             F.append(finding("error", f"{names[i]}: no usable fit",
                              fit.get("reason", "the fit failed"),
                              {"type": "troubleshoot", "symptom": "wheel_backwards"}
                              if "sign" in fit.get("reason", "") else None, code="ff.no_fit", part=names[i]))
+    if stopped:
+        F.append(_ramp_stopped(stopped, len(mods), env, blocks))
     good = {n: f for n, f in fits.items() if f.get("ok")}
     kvs = [f["kV"] for f in good.values()]
     kss = [f["kS"] for f in good.values()]
@@ -1564,7 +1588,8 @@ def feedforward_report(result, gains=None, history=None, ctx=None):
                 "The ramp stops at the speed cap, so kV is a straight line stretched far past what was "
                 "measured. It is usually close, but for a kV that holds at full speed, set a higher speed "
                 "cap (8 ft/s or more) with the space to match, and run this again.", learn="kV", code="ff.kv_range"))
-        ident_findings, ident = motor_identity_findings(kvs, ctx or {})
+        # Decision 636: a simulator's wheels turn as its own motor model does: no word on this robot's motors.
+        ident_findings, ident = motor_identity_findings(kvs, ctx or {}) if env != "SIM" else ([], None)
         F.extend(ident_findings)
         if ident:
             report["motor"] = ident

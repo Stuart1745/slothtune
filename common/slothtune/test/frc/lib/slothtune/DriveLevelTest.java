@@ -285,6 +285,15 @@ class DriveLevelTest {
     assertEquals(5.0, m.get("max_v"), EPS, "a max_v sent wins");
     assertEquals(5.0, m.get("step_v"), EPS, "and the step stays at or under it");
 
+    // Decision 636: the simulated field has walls, so its ramp gets to the same volts in less floor.
+    m = started(new DriveFeedforwardProcedure(), ctx(TestEnvironment.SIM, 4.1, 6, level(2)));
+    double volts = m.get("max_v");
+    double kv = m.get("kv_nominal");
+    assertEquals(Math.min(10.0, 4.1 * kv), volts, EPS);
+    assertTrue(volts * volts / (2 * kv * m.get("ramp_vps")) <= 12.0 + EPS, "it fits the field");
+    assertEquals(1.0, DriveFeedforwardProcedure.simRampVps(1.0, 6.0, 2.1), EPS, "a short one is left alone");
+    assertEquals(100.0 / (2 * 2.1 * 12.0), DriveFeedforwardProcedure.simRampVps(1.0, 10.0, 2.1), EPS);
+
     m = started(new SpinFeedforwardProcedure(), ctx(TestEnvironment.FIELD, 4.1, 6, level(2)));
     assertEquals(6.0, m.get("max_v"), EPS);
     assertEquals(5.0, m.get("step_v"), EPS);

@@ -461,7 +461,7 @@ def resample(t, *series, dt=None):
     return (grid,) + tuple(outs)
 
 
-def fit_feedforward(t, volts, v, min_speed=0.05):
+def fit_feedforward(t, volts, v, min_speed=0.05, ks_floor=None):
     """Fits ``V = kS*sgn(v) + kV*v + kA*a`` the way SysId does.
 
     SysId does not differentiate velocity. It fits the discrete-time model
@@ -504,7 +504,7 @@ def fit_feedforward(t, volts, v, min_speed=0.05):
         result.update(ok=False, reason="kA came out negative, which is not physical: something else "
                       "pushed the robot during the run (a collision, wheel slip). Run it again on clear carpet")
         return result
-    if kS < KS_FLOOR:
+    if kS < (KS_FLOOR if ks_floor is None else ks_floor):
         result.update(ok=False, reason=negative_ks(kS))
         return result
     result["ok"] = True
@@ -524,10 +524,38 @@ def fit_feedforward(t, volts, v, min_speed=0.05):
     return result
 
 
+# Decision 636: in a ramp the speed follows the volts up. A wheel at under half the speed it had reached, with
+# the volts still as high, was stopped by something: no gains come from that run, however well a line fits.
+STOPPED_FROM_MPS = 0.3
+STOPPED_SHARE = 0.5
+STOPPED_S = 0.2
+
+
+def ramp_stopped(t, phase, volts, v):
+    """When a wheel was stopped in one of the feedforward test's two ramps (phases 1 and 2), or None."""
+    for p in (1, 2):
+        peak = at_volts = 0.0
+        since = None
+        for i in (i for i, q in enumerate(phase) if q == p):
+            if not (finite(v[i]) and finite(volts[i])):
+                continue
+            speed, push = abs(v[i]), abs(volts[i])
+            if speed > peak:
+                peak, at_volts = speed, push
+            if peak >= STOPPED_FROM_MPS and speed < STOPPED_SHARE * peak and push >= at_volts:
+                since = t[i] if since is None else since
+                if t[i] - since >= STOPPED_S:
+                    return since
+            else:
+                since = None
+    return None
+
+
 # kS is the volts friction takes before a wheel turns, so it is never below zero; a little under it is
 # noise on a nearly frictionless wheel. Below this, something other than the volts moved the wheel
 # (a real robot's .revlog, 11-26: a SPARK held back by its current limit fitted kS -0.31 V).
 KS_FLOOR = -0.05
+SIM_KS_FLOOR = -0.2     # decision 636: the simulator has no friction, so its kS is 0 and noise of -0.1 V is no fault
 
 
 def negative_ks(kS):

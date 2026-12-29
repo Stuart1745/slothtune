@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 635)
+## Through the night (2026-12-26 to 27, decisions 475 to 636)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1515,6 +1515,13 @@ Looked at and left alone, so nobody chases them again:
   within 3 s of it, and orange otherwise: still listed and counted, saying it was too short to feel and that a loose connection often
   begins like this. In the real sessions 18 gaps came while enabled and 7 of them were felt; 5 sessions stay red, from 8. Not changed:
   how a gap is counted. Recommendation: keep.
+- **636. The flat-out feedforward test fits the simulated field, and a stopped ramp gives no gains.** Every test was rehearsed on the three
+  simulators (174 ran, none failed), and one read oddly: flat out, no wheel's feedforward could be fitted. On a real floor the ramp is sized
+  to the space given; in the simulator a 1 V/s ramp to 10 V drove the length of the field into the wall. It now ramps quicker there (up to
+  about 1.5 V/s), to the same volts, and ends where it began. And on any robot, a wheel at under half the speed it had reached for 0.2 s, with
+  the volts still as high, was stopped by something: one finding says so, in place of one a wheel that blamed the current limit, and no gains come
+  from it (one such run had fitted "ok" with a kV 32% too high). None of the 13 saved feedforward runs is caught by it. The simulator has no
+  friction, so a kS of -0.1 V is no fault there, and which motor its wheels turn like says nothing of the robot's. Needs the library deployed for the ramp; that part is the simulator's only. Recommendation: keep.
 
 ## When the robots are back, in order
 

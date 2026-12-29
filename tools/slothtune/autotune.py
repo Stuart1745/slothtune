@@ -1502,13 +1502,14 @@ class FeedforwardTune(_Loop):
         # blamed the gearing): the gear ratio and wheel size cancel in this comparison, since the speed was
         # worked out with the same numbers. What is left is the motor: which one it is, or drag on it.
         kvs = [p.best["gains"].get(f"FF/{p.name}/kV") for p in self.pods if p.best]
-        ident, _ = ([], None) if isinstance(self.runner, PracticeRunner) else advisor.motor_identity_findings(
+        sim = _in_sim(self.runner)          # decision 636: its motor model says nothing of this robot's motors
+        ident, _ = ([], None) if sim or isinstance(self.runner, PracticeRunner) else advisor.motor_identity_findings(
             [v for v in kvs if v and v > 0], self.runner.context("drive"), blocks=self.on_blocks)
         wrong = next((f for f in ident if f["level"] == "error"), None)
         if wrong:
             self.found.append({"title": wrong["title"], "why": wrong["why"], "fix": None, "source": "ff"})
         else:
-            for name, kv, kv0 in off:
+            for name, kv, kv0 in [] if sim else off:
                 self.found.append({
                     "title": f"{name}: kV {kv:.3g} is {100 * (kv / kv0 - 1):+.0f}% from the {kv0:.3g} it started on",
                     "why": "The gear ratio and wheel size cancel in this comparison (the speed was worked out with the "
