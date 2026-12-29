@@ -1259,14 +1259,18 @@ const Trouble = (() => {
            <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
            ${retest || skips[i] === 2 ? "" : `<div class="row"><button class="btn small" data-skip="${i}" data-tip="trouble.skip" data-quiet>${skips[i] ? "I still can't tell" : "I can't tell: come back to it"}</button></div>`}`}</div>`;
   }
+  // The problems in the same group as this one: the nearest other guesses for what a person sees.
+  function nearHtml(c, lead) {
+    const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
+      .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
+    return near.length ? `<div class="ts-near"><b>${lead}</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : "";
+  }
   // Decision 647: a problem opens on what it looks like, so the checks start on the right problem.
   function introHtml(c) {
     const tip = TIPS["trouble.sym." + c.id] || [];
     const n = c.checks.length, by = k => c.checks.filter(x => x.where === k).length;
     const where = [[n - by("BLOCKS") - by("FIELD"), "at the laptop or with the robot disabled"], [by("BLOCKS"), "with the robot on blocks"], [by("FIELD"), "on the floor"]]
       .filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
-    const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
-      .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
     // What the tool answered by itself, so starting on check 3 of 5 is no surprise.
     const no = c.checks.filter(k => k.auto_answer === "no").length, yes = c.checks.filter(k => k.auto_answer === "yes").length;
     const tool = no + yes ? `<span>The tool has already answered ${no + yes} of them itself: ${[no && `${no} not fine, so ${no === 1 ? "it comes" : "they come"} first`, yes && `${yes} fine`].filter(Boolean).join(", ")}.</span>` : "";
@@ -1274,7 +1278,7 @@ const Trouble = (() => {
       <h2 class="ts-q" id="ts-q" tabindex="-1">Is this what you see?</h2>
       <p class="ts-looks">${esc(c.looks_like)}</p>
       ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
-      ${near.length ? `<div class="ts-near"><b>Not quite it? Close to it:</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : ""}
+      ${nearHtml(c, "Not quite it? Close to it:")}
       <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}
         ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}
         <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div></div>
@@ -1313,9 +1317,11 @@ const Trouble = (() => {
           <ul class="ts-lost">${lost.map(([k, i]) => `<li><button class="linkbtn" data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${esc(k.short || k.q)}</button></li>`).join("")}</ul></div>` : ""}
       <div class="ts-fixit"><b>What to do next, in order:</b><ol class="ts-do">
         <li>Try the robot once more. If the problem is gone, close it as fixed under What we tried.</li>
+        <li>Look again at what the robot does. It may be a different problem: the ones close to this one are below.</li>
         <li>Record a capture while the problem happens: the Guide's Sensor health step.</li>
         <li>Bring the saved run to a mentor: the Runs tab has the data.</li>
-        <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div></div>
+        <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div>
+      ${nearHtml(c, "Close to this problem:")}</div>
       <div class="ts-node-foot"><div class="row"><button class="btn small primary" data-act='${esc(JSON.stringify({ type: "run", test: "capture" }))}' data-tip="trouble.action" data-quiet>Open Sensor health in the Guide</button></div></div>`;
   }
   function paint() {

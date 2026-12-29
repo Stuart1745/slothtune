@@ -105,12 +105,23 @@ class Page(unittest.TestCase):
         # Skipped when the logs sent the person here, or the case already holds their answers.
         self.assertIn('seen = same || !!log || was.some(x => x && x.by === "you")', self.js)
 
+    def test_the_last_page_offers_the_problems_close_to_this_one(self):
+        # Decision 657: every check fine and the problem still there is often the wrong problem picked.
+        done = self._fn("doneHtml", "paint()")
+        self.assertIn("It may be a different problem: the ones close to this one are below.", done)
+        self.assertIn('${nearHtml(c, "Close to this problem:")}', done)
+        self.assertIn('${nearHtml(c, "Not quite it? Close to it:")}', self._fn("introHtml", "goneHtml"))
+        near = self._fn("nearHtml", "introHtml")
+        self.assertIn('data-open="${esc(s.id)}" data-tip="trouble.near"', near)
+        self.assertIn('$$(".ts-near [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.open));', self.js)
+
     def test_the_first_page_fits_a_laptop(self):
         # Decision 656: walking all 38 problems at 1536x740, 15 first pages scrolled inside their card.
         # The problems close to this one come right under what it looks like, in a row that wraps, and
         # "What comes next" keeps one sentence about the checks, not two.
         intro = self._fn("introHtml", "goneHtml")
         self.assertLess(intro.index("Close to it"), intro.index("What comes next"))
+        self.assertIn("ts-near", self._fn("nearHtml", "introHtml"))
         self.assertIn("tip[0]", intro)
         self.assertNotIn("tip[1]", intro)
         self.assertIn(".ts-near ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap;", self.css)

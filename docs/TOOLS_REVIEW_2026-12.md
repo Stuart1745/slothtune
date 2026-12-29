@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 656)
+## Through the night (2026-12-26 to 29, decisions 475 to 658)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1631,6 +1631,16 @@ they are seeing and walking them through testing and fixing the problem with del
   instead of two; and on a short window the card's spacing and headings are a little tighter (the words and the
   buttons are the same). 46 steps still scroll inside at 1536x740, mostly ones that show the robot's own code, and
   7 at 1920x940. Recommendation: keep.
+- **657. The last page offers the problems close to the one picked.** When every check comes back fine and the
+  problem is still there, the student has often picked a problem that only looks like theirs. "What to do next" now
+  says so as its second step, and the page lists the problems in the same group; pressing one opens it on "Is this
+  what you see?". Recommendation: keep.
+- **658. A lesson on troubleshooting one step at a time.** The walk had hover text but no lesson. "Troubleshooting:
+  one step at a time" (in the wiring and build quality chapter, with the other fault-finding lessons) teaches the
+  method the page walks: start from what you see and not from a guess, make sure it is the right problem, take the
+  checks in order, test, make one change, test again, try the robot, write it down, and what to do when every check
+  is fine. The walk's hover texts link to it. It counts toward the Robotics II standard on troubleshooting systems.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 
