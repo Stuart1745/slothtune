@@ -28,7 +28,7 @@ Do these, in this order. The rest of the list can wait for another day, or be wo
 2. Peashooter: pull its code off and compare it **before the first deploy** (B, first line). Deploying first
    replaces what the team tuned there.
 3. Deploy to both, and read the files line in Troubleshoot (B, next two lines).
-4. Peashooter: one PathPlanner auto on the floor (D).
+4. Peashooter: one PathPlanner auto on the floor (E).
 5. Drive each robot for five minutes, as hard as in a match.
 6. Before you leave: After the match, **Pull now**, on each robot. There were no match logs on the build laptop on
    12-28, so every limit After the match uses is still waiting for real ones.
@@ -83,7 +83,20 @@ it feeds the roboRIO and that kept running (decision 492).
 | ☐ | Switch the robot off with the Driver Station still connected. | The link check still says No brownout (483). |
 | ☐ | If it says under 50 MB is free: After the match, **Pull now**, then Utilities, Robot controller, **Old logs**. | The list matches what is there, the log being written is kept, and the free room goes up (462). |
 
-### D. The first real match logs
+### D. Tests that must notice a fault
+
+After the library is deployed. Until 12-28 a test could score near 100 with a pod or the gyro gone quiet. The limits for that come
+from saved runs, none of them on the floor.
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | On blocks, start a steering test. Partway through, a second person unplugs one drive controller's CAN connector. Pick one that can be reached without a hand near a pod: they are turning. | The test stops within a second and names that controller (611). Plug it back in and check it is heard again before anything else. |
+| ☐ | Run the steering, drive and spin tests on blocks with nothing wrong. | None says a pod or the gyro stopped (603, 607, 608). If one does and everything answers, write down the number it gives: the limit is wrong. |
+| ☐ | The straight line on the floor. | It is scored. If it says the robot went under 70% of the distance and it didn't, the odometry is off (610). |
+| ☐ | The slip test, bumper against a wall. | Every wheel slips or reaches the ceiling, and it suggests a limit. If it says "Not tested", that wheel's power is the thing to check (606). |
+| ☐ | The hold-current test on one intake, a piece in it. | A hold current. If it says the motor only drew a little of its limit, raise the hold's duty and run it again (609). |
+
+### E. The first real match logs
 
 | ✓ | Do | What should come of it |
 |---|---|---|
