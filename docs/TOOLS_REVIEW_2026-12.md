@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 651)
+## Through the night (2026-12-26 to 29, decisions 475 to 652)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1594,6 +1594,10 @@ they are seeing and walking them through testing and fixing the problem with del
   questions first; say so if the full page should be first again.
   Checked for 647 to 651 on four problems at 1920x940 and 1536x740, light and dark: no page scroll and no page
   errors. Not yet used by a student.
+- **652. "This problem before" is only what came before.** The walk records a cause as soon as a check is answered
+  No, and the line over the checks then read it back as an earlier day's finding ("walked through on 1 earlier day,
+  the last on today") while the person was still in that walk. The line now counts only what was kept before the
+  open case began, and a walk from earlier the same day reads "earlier today". Recommendation: keep.
 
 ## When the robots are back, in order
 

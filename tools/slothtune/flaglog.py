@@ -199,17 +199,21 @@ def add_outcome(robot, symptom, outcome, check=None, title=None, path=None, now=
     return True
 
 
-def outcomes_for(robot, symptom, path=None, now=None, today=None):
+def outcomes_for(robot, symptom, path=None, now=None, today=None, before=None):
     """What earlier walk-throughs of ``symptom`` on ``robot`` found: ``{"times", "days", "text",
-    "last": [{"when", "outcome", "title"}]}``, or None when there are none."""
+    "last": [{"when", "outcome", "title"}]}``, or None when there are none. ``before``: only what was
+    kept before that time, so the walk a person is in isn't read back to them as history (decision 652)."""
     from . import runtrend
-    rows = [r for r in read(path or OUTCOMES, now) if r.get("robot") == robot and r.get("symptom") == symptom]
+    rows = [r for r in read(path or OUTCOMES, now) if r.get("robot") == robot and r.get("symptom") == symptom
+            and (before is None or r["t"] < before)]
     if not rows:
         return None
     days = sorted({_day(r["t"]) for r in rows})
     causes = [r for r in rows if r.get("outcome") == "cause"]
     fixed = [r for r in rows if r.get("outcome") == "fixed"]
-    text = f"Walked through on {len(days)} earlier day{'s' if len(days) != 1 else ''}, the last on {runtrend.day_words(days[-1], today)}."
+    on = lambda day: (lambda w: w if w == "today" else f"on {w}")(runtrend.day_words(day, today))  # noqa: E731
+    text = ("Walked through earlier today." if len(days) == 1 and on(days[0]) == "today" else
+            f"Walked through on {len(days)} earlier day{'s' if len(days) != 1 else ''}, the last {on(days[-1])}.")
     if causes:
         top = {}
         for r in causes:
@@ -224,7 +228,7 @@ def outcomes_for(robot, symptom, path=None, now=None, today=None):
     elif not fixed:
         text += " Every check passed each time: the cause isn't one of these checks, or it comes and goes."
     if fixed:   # decision 649: what ended it, said last so it is what a person reads before starting
-        text += (f" What ended it on {runtrend.day_words(_day(fixed[-1]['t']), today)}: the fix for "
+        text += (f" What ended it {on(_day(fixed[-1]['t']))}: the fix for "
                  f"\"{fixed[-1].get('title') or 'a check'}\".")
     return {"times": len(rows), "days": len(days), "text": text,
             "last": [{"when": runtrend.day_words(_day(r["t"]), today), "outcome": r.get("outcome"),

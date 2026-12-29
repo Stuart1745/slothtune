@@ -1,6 +1,8 @@
-"""Decisions 647 to 651: Troubleshoot walks a person one step at a time. Start here asks what the robot is
+"""Decisions 647 to 652: Troubleshoot walks a person one step at a time. Start here asks what the robot is
 doing wrong and then which problem is closest; a problem opens on "Is this what you see?"; each check goes
-Test, Fix, Test again, Problem gone?; a problem ends as fixed; and "I can't tell" puts a check off."""
+Test, Fix, Test again, Problem gone?; a problem ends as fixed; "I can't tell" puts a check off; and what the walk in progress found isn't
+read back to the person as "this problem before"."""
+import copy
 import json
 import os
 import shutil
@@ -9,8 +11,10 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from slothtune import diagnose, flaglog as FL
+from slothtune import caselog as CL
+from slothtune import diagnose, flaglog as FL, server
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 DAY = 86400.0
@@ -84,6 +88,9 @@ class Page(unittest.TestCase):
         for _k, label, looks, _group in diagnose.ENTRY:
             self.assertTrue(label and looks)
 
+    def test_a_solved_problem_goes_back_to_the_first_question(self):
+        self.assertIn('$$("[data-done]", root).forEach(b => b.onclick = () => { pickGroup = null; $("#tr-back", root).click(); });', self.js)
+
     def test_back_from_a_problem_lands_on_its_group(self):
         self.assertIn("pickGroup = (entry.find(b => b.symptoms.includes(id)) || {}).key || null;", self.js)
         self.assertIn('if (homeView === "symptoms") { causeStates = null; pickGroup = null; }', self.js)
@@ -112,6 +119,15 @@ class Page(unittest.TestCase):
         node = self._fn("nodeHtml", "introHtml")
         self.assertIn('const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;', node)
         self.assertIn('${fixing && !told ? "" : evidenceHtml(k, i)}', node)
+
+    def test_a_cause_the_tool_found_is_checked_again_by_the_tool(self):
+        node = self._fn("nodeHtml", "introHtml")
+        self.assertIn('const found = k.auto_answer === "no";', node)
+        # "It wasn't this" would only land on the same finding again: the other choice is the person's call.
+        self.assertIn('${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet>', node)
+        for words in ("The tool checks it again.", "Checked again, and the tool still finds it.",
+                      "the tool found this one, so it comes first"):
+            self.assertIn(words, node)
 
     def test_a_fix_is_tested_again_before_the_robot_is_tried(self):
         self.assertIn('    again = i;\n    goneAsk = answers[i] === "yes" ? i : -1;', self.js.replace("\r\n", "\n"))
@@ -146,7 +162,7 @@ class Page(unittest.TestCase):
     def test_new_controls_have_their_hover_text_and_touch_size(self):
         for k in ("trouble.walk", "trouble.retest", "trouble.unno", "trouble.skip", "trouble.start", "trouble.not-it",
                   "trouble.near", "trouble.gone-yes", "trouble.gone-no", "trouble.came-back", "trouble.looks",
-                  "trouble.pick", "trouble.pick-back", "trouble.board", "trouble.questions"):
+                  "trouble.pick", "trouble.pick-back", "trouble.board", "trouble.questions", "trouble.done"):
             self.assertIn(f'"{k}": [', self.tips)
             self.assertIn(f'data-tip="{k}"', self.js)
         self.assertRegex(self.css, r"\.ts-answer > \.btn \{[^}]*min-height: 56px")
@@ -174,6 +190,62 @@ class Outcome(unittest.TestCase):
         text = FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + DAY, today="20261202")["text"]
         self.assertNotIn("Every check passed", text)
         self.assertIn("What ended it on", text)
+
+    # ---- 652: the walk in progress isn't history
+    def test_only_what_was_kept_before_the_case_opened_counts(self):
+        FL.add_outcome("Robo", "motor_dead", "cause", check=0, title="An older walk?", path=self.out, now=T0)
+        FL.add_outcome("Robo", "motor_dead", "cause", check=2, title="This walk?", path=self.out, now=T0 + DAY)
+        b = FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + DAY + 60, today="20261202", before=T0 + DAY - 30)
+        self.assertEqual(b["times"], 1)
+        self.assertIn("An older walk?", b["text"])
+        self.assertNotIn("This walk?", b["text"])
+        self.assertIsNone(FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + DAY + 60, before=T0 - 5))
+
+    def test_today_reads_as_today(self):
+        FL.add_outcome("Robo", "motor_dead", "fixed", check=1, title="Is it free of faults?", path=self.out, now=T0)
+        text = FL.outcomes_for("Robo", "motor_dead", path=self.out, now=T0 + 60, today="20261201")["text"]
+        self.assertTrue(text.startswith("Walked through earlier today."), text)
+        self.assertIn("What ended it today: the fix for", text)
+        self.assertNotIn("on today", text)
+
+    def test_the_server_bounds_it_by_the_open_case(self):
+        sid = "motor_dead"
+        cases = os.path.join(self.dir, "data", "trouble_cases.jsonl")
+        proj = mock.Mock()
+        proj.name = "Robo"
+        ev = diagnose.evaluate(sid)
+        real = FL.outcomes_for
+        asked = []
+
+        def here(robot, symptom, **k):
+            asked.append(k.get("before"))
+            return real(robot, symptom, path=self.out, **k)
+        ev["before"] = {"text": "unbounded"}
+        for p in (mock.patch.object(CL, "CASES", cases), mock.patch.object(server, "_keeps_cases", lambda: True),
+                  mock.patch.object(server.S, "project", proj), mock.patch.object(server.S, "link", None),
+                  mock.patch.object(server.S, "case", None), mock.patch.object(server.S, "case_left", None),
+                  mock.patch.object(server.S, "case_since", None), mock.patch.object(server.S, "flags", []),
+                  mock.patch.object(server, "api_diagnose", lambda s: copy.deepcopy(ev)),
+                  mock.patch.object(FL, "outcomes_for", side_effect=here)):
+            p.start()
+            self.addCleanup(p.stop)
+        FL.add_outcome("Robo", sid, "cause", check=0, title="An older walk?", path=self.out, now=time.time() - 3600)
+        r = server.api_trouble_case({"action": "open", "symptom": sid})
+        opened = r["case"]["opened"]
+        self.assertEqual(server.S.case_since, (sid, opened))
+        self.assertIn("An older walk?", r["ev"]["before"]["text"])
+        # This walk finds a cause: asked again, the line still says only what came before the case.
+        FL.add_outcome("Robo", sid, "cause", check=2, title="This walk?", path=self.out, now=time.time() + 1)
+        r = server.api_trouble_case({"action": "recheck", "symptom": sid})
+        self.assertNotIn("This walk?", r["ev"]["before"]["text"])
+        self.assertEqual(asked, [opened, opened])
+        # Closed as fixed and asked again from the same page: still bounded. Left: forgotten.
+        server.api_trouble_case({"action": "close", "result": "fixed"})
+        r = server.api_trouble_case({"action": "recheck", "symptom": sid})
+        self.assertIsNone(r["case"])
+        self.assertNotIn("This walk?", r["ev"]["before"]["text"])
+        server.api_trouble_case({"action": "leave"})
+        self.assertIsNone(server.S.case_since)
 
 
 if __name__ == "__main__":

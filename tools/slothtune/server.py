@@ -173,6 +173,7 @@ class Session:
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
         self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "symptom", "touched", "gains", "boot"})
         self.case_left = None       # the problem whose case the page just left: a late "check again" for it starts nothing
+        self.case_since = None      # (problem, when its case was opened): what this walk found isn't "this problem before"
         self.last_poll = 0.0
         self.deadman_until = 0.0
         self.test_thread = None
@@ -1869,10 +1870,23 @@ def api_trouble_case(body):
             return {"ok": False, "error": "No such problem."}
         ev = api_diagnose(sid)
         none = {"ok": True, "ev": ev, "case": None, "restored": [], "resumed": False}
+
+        def bound(reply):
+            # Decision 652: what the walk a person is in has found is on the page already; "This
+            # problem before" is what was found before its case was opened.
+            if S.case_since and S.case_since[0] == sid and ev.get("before"):
+                try:
+                    from . import flaglog
+                    ev["before"] = flaglog.outcomes_for(robot, ev.get("id") or sid, before=S.case_since[1])
+                except Exception:  # noqa: BLE001 - the unbounded line is still true
+                    _trace()
+            return reply
         if action == "recheck" and (S.case.get("symptom") not in (None, sid) if S.case else S.case_left == sid):
             # Asked again by a page that has since left this problem, for another or for the list: its
             # answer can land second. Today's evidence, and the open case (or none) stays as it is.
             return dict(none, stale=True)
+        if action == "open":
+            S.case_since = None
         log = body.get("log") if isinstance(body.get("log"), dict) else None
         if not (_keeps_cases() and robot):
             S.case = None
@@ -1881,8 +1895,9 @@ def api_trouble_case(body):
         # Only opening the problem starts a case: asked again after its case was closed, none is made.
         c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot(), create=action == "open")
         if not c:
-            return none
+            return bound(none)
         S.case_left = None
+        S.case_since = (sid, c["opened"])
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
         S.case = {"id": c["id"], "robot": robot, "symptom": sid, "touched": time.time(), "gains": mine.get("gains"),
                   "boot": mine.get("boot"), "log": log or mine.get("log")}
@@ -1892,11 +1907,12 @@ def api_trouble_case(body):
         diagnose.fresh_runs(ev, {e.get("file") for e in c["entries"] if e.get("kind") == "run" and e.get("file")})
         if _case_tool_answers(c, ev):
             c = caselog.case(c["id"])
-        return {"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
-                "resumed": resumed}
+        return bound({"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
+                      "resumed": resumed})
     if action == "leave":
         S.case_left = S.case.get("symptom") if S.case else S.case_left
         S.case = None
+        S.case_since = None
         return {"ok": True}
     if action == "reopen":
         c = caselog.case(str(body.get("id") or ""))
@@ -1906,6 +1922,7 @@ def api_trouble_case(body):
             caselog.add(c["id"], "reopen")   # closed, or left so long that opening the problem would start a new one
         S.case = {"id": c["id"], "robot": robot, "symptom": c.get("symptom"), "touched": time.time(), "gains": None, "boot": None}
         S.case_left = None
+        S.case_since = (c.get("symptom"), c["opened"])
         _case_gains()
         return {"ok": True, "case": _case_view(caselog.case(c["id"]))}
     c = _case_live()

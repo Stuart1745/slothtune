@@ -1233,25 +1233,27 @@ const Trouble = (() => {
     const retest = again === i, fixing = a === "no";
     // On the Fix step only what was found is shown: not a hint to connect, or a "looks fine".
     const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;
+    // A cause the tool itself finds: it checks again after the fix, and only "not the cause here" passes it.
+    const found = k.auto_answer === "no";
     const look = `${howHtmlOf(k)}${codeHtml(k)}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
     const go = k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : "";
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
-      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}</div>
+      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
         : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>`}
       ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Do the same check the same way: only what you find now counts.</span></div>` : ""}
-      ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>Tested again, and it is still not fine.</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
+      ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>${found ? "Checked again, and the tool still finds it." : "Tested again, and it is still not fine."}</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
       ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join('<span class="small muted">or</span>')}</div>`}
       ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
       ${fixing ? "" : `${look}${go}`}
       ${moves && !fixing ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
-      ${fixing ? `<div class="ts-note bad"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
+      ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
           <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
           ${flipsHtml(k, i)}${go}` : ""}</div>
-      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">Test it again.</span></button>
-            <button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button></div>${
-            k.auto_answer === "no" ? `<div class="row"><button class="btn small" data-over="${i}" data-tip="trouble.over" data-quiet>Not the cause here: go on</button></div>` : ""}`
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${found ? "The tool checks it again." : "Test it again."}</span></button>
+            ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
+              : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
         : `<p class="ts-ask" id="ts-ask">What did you find?</p>
            <div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet><span class="ts-a-t">Yes <kbd>Y</kbd></span><span class="ts-a-d">${retest ? "It is fine now. Try the robot." : "That part is fine. Next check."}</span></button>
            <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
@@ -1295,7 +1297,7 @@ const Trouble = (() => {
       <div class="ts-note ok"><b>What was wrong:</b><span>${esc(k.if_no)}</span><b>What fixed it:</b>${fixHtmlOf(k)}</div>
       <p class="ts-look">${n} check${n === 1 ? "" : "s"} answered to get here.${caseNow ? " It is closed as fixed, with everything that was tried, under History." : ""}</p>
       <p class="small muted">Tell a mentor what it was. If it comes back, the same fix keeps coming undone: look for why.</p></div>
-      <div class="ts-node-foot"><div class="row"><button class="btn primary" data-done data-tip="trouble.back" data-quiet>Back to all problems</button>
+      <div class="ts-node-foot"><div class="row"><button class="btn primary" data-done data-tip="trouble.done" data-quiet>Done: back to Start here</button>
         <button class="btn" data-came-back data-tip="trouble.came-back" data-quiet>It came back: carry on</button></div></div>`;
   }
   // Every check answered and none the cause: what to do next, in order.
@@ -1362,7 +1364,7 @@ const Trouble = (() => {
           <button class="btn" data-discord data-tip="trouble.discord" data-quiet>Open the FRC Discord</button>
           ${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord data-tip="trouble.yagsl-discord" data-quiet>YAGSL Discord</button>` : ""}
           ${seen ? `<button class="btn" data-looks data-tip="trouble.looks" data-quiet>What it looks like</button>` : ""}
-          <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>All symptoms</button></div></div>
+          <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>Back to the list</button></div></div>
         ${(c.unasked || []).length || c.before ? `<div class="ts-head-body"><div class="ts-head-notes">
         ${(c.unasked || []).length ? `<div class="callout warn ts-unasked"><span><b>The robot's files have ${c.unasked.length === 1 ? "an error" : c.unasked.length + " errors"} these checks don't ask about:</b> ${esc(c.unasked.slice(0, 2).join("; "))}${c.unasked.length > 2 ? `; and ${c.unasked.length - 2} more` : ""}.</span>
           <button class="btn small" data-open-config data-tip="trouble.unasked" data-quiet>Open the Config tab</button></div>` : ""}
@@ -1377,7 +1379,9 @@ const Trouble = (() => {
     </div>`;
     $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
     $$("[data-start]", root).forEach(b => b.onclick = () => { seen = true; paint(); focusNow(); });
-    $$("[data-not-it], [data-done]", root).forEach(b => b.onclick = () => $("#tr-back", root).click());
+    $$("[data-not-it]", root).forEach(b => b.onclick = () => $("#tr-back", root).click());
+    // Solved: the next problem starts from the first question, not from this one's group.
+    $$("[data-done]", root).forEach(b => b.onclick = () => { pickGroup = null; $("#tr-back", root).click(); });
     $$("[data-looks]", root).forEach(b => b.onclick = () => { seen = false; paint(); focusNow(); });
     $$(".ts-near [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.open));
     $$("[data-gone]", root).forEach(b => b.onclick = () => gone(b.dataset.gone === "yes"));
