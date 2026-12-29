@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 653)
+## Through the night (2026-12-26 to 29, decisions 475 to 654)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1603,6 +1603,15 @@ they are seeing and walking them through testing and fixing the problem with del
   40-round ceiling. When no pod still tuning has got closer since the last question, it now says so: "None still tuning
   has got closer in the last 9 rounds: more rounds are unlikely to help." The choice stays the person's.
   Recommendation: keep.
+- **654. Drive jitter isn't a wheel still getting to its speed.** Found by tuning the practice pods on the floor
+  from 20 starts: flat out, with the true feedforward, every tune ended "doesn't meet every goal" on speed jitter
+  1.1 ft/s (goal 0.13) and top speed reached 0.875 (goal 0.9), and used every round on them. Carrying the robot, a
+  wheel is still gaining speed when its 0.8 s step ends, and the graded end of the step was that climb. Now a step
+  whose wheel is still changing speed at its end is graded for jitter only where it holds a speed (not at all when
+  it never does), top speed reached is read at the step's end, and the report says so. The same practice tune now
+  meets every goal in 3 rounds. Nothing changes where a wheel holds its speed: all 53 graded drive runs saved from
+  the robots (all on blocks) read exactly as before, and a real buzz is still found. Not yet seen on a real floor:
+  the robots' flat-out drive runs there start on robot day. Recommendation: keep.
 
 ## When the robots are back, in order
 

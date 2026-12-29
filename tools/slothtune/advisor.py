@@ -1087,6 +1087,35 @@ def drive_chatter(t, sp, v):
     return worst
 
 
+def held_scatter(tt, tail):
+    """A step's tail (its last 40%): ``(scatter, moving)``. ``moving`` says the wheel was still changing
+    speed over it. ``scatter`` is its speed's spread: over the whole tail when it held a speed (as
+    always), else around the trend of its second half when that half holds one, else None.
+
+    Decision 654: jitter is the scatter around a held speed, not a wheel still getting to its speed (as
+    steering's jitter isn't a module still creeping, decision 186). Flat out on the floor a wheel
+    carrying the robot is still gaining speed when its 0.8 s step ends: that climb read as 1.1 ft/s of
+    "jitter" against a goal of 0.13, which no gain could change. A tail counts as changing when its
+    first and last quarters differ by more than twice the jitter goal, and by more than chance allows
+    given the scatter inside each quarter (so a real buzz, whose quarters differ by luck, stays graded).
+    """
+    def changing(xs):
+        ys = [x for x in xs if A.finite(x)]
+        q = len(ys) // 4
+        if q < 2:
+            return False
+        local = A.mean([A.stdev(A.detrend(range(q), ys[i * q:(i + 1) * q])) for i in range(4)])
+        climb = abs(A.mean(ys[-q:]) - A.mean(ys[:q]))
+        return climb > max(2 * DRIVE_TARGETS["jitter_mps"], 4 * local * (2 / q) ** 0.5)
+
+    if not changing(tail):
+        return A.stdev(tail), False
+    h = len(tail) // 2
+    if changing(tail[h:]):
+        return None, True
+    return (A.stdev(A.detrend(tt[h:], tail[h:])) if len(tt) == len(tail) else A.stdev(tail[h:])), True
+
+
 def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, drive_kind=None,
                  wheel_d_in=None, drive_backlash=None):
     """``drive_backlash``: the robot's measured drive slack per pod, degrees at the motor (robot_backlash;
@@ -1107,6 +1136,7 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
     F = report["findings"]
     dead, os_, osc, sse_frac, steady = [], 0.0, 0, 0.0, {}
     low_err, high_err, jitter = [], [], 0.0
+    held, unsettled = False, {}   # decision 654: a tail graded for jitter; speeds whose tails were still changing
     level = LV.of(result)
     report["level"] = level
     reach = []   # flat out: each wheel's speed over its command at the run's top speed
@@ -1124,21 +1154,28 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         d = A.response_delay(t, sp, v)
         backwards = sum(1 for a, b in zip(sp, v) if abs(a) > 0.2 and a * b < 0) > 0.3 * sum(
             1 for a in sp if abs(a) > 0.2)
-        speeds = {}
+        speeds, ends = {}, {}
         for a, b, r in A.segments(t, sp)[1:]:
             if abs(r) < 0.1:
                 continue
-            tail = v[a + int(0.6 * (b - a)):b]
+            i0 = a + int(0.6 * (b - a))
+            tail = v[i0:b]
             if tail:
-                jitter = max(jitter, A.stdev(tail))
+                scatter, moving = held_scatter(t[i0:b], tail)
+                if scatter is not None:
+                    held, jitter = True, max(jitter, scatter)
+                if moving:
+                    unsettled.setdefault(round(abs(r), 3), set()).add(name)
                 speeds[round(r, 3)] = A.mean(tail)
+                # What the wheel reached: its speed at the step's end when it was still getting there.
+                ends[round(r, 3)] = A.mean(tail[-max(3, len(tail) // 4):]) if moving else speeds[round(r, 3)]
                 # Decision 269: a gentle run's error is judged against a floor the speed reading resolves.
                 floor = GENTLE_SSE_MPS / DRIVE_TARGETS["sse_frac"] if level == LV.GENTLE else 0.0
                 err = abs(A.mean(tail) - r) / max(abs(r), floor)
                 (low_err if abs(r) < 0.6 else high_err).append(err)
         if level == LV.FLAT_OUT and speeds:
             top = max(abs(r) for r in speeds)
-            reach.extend(abs(mv) / top for r, mv in speeds.items() if abs(r) >= top - 1e-6 and A.finite(mv))
+            reach.extend(abs(mv) / top for r, mv in ends.items() if abs(r) >= top - 1e-6 and A.finite(mv))
         report["modules"][name] = {"steps": steps, "summary": summ, "dead_time": d,
                                    "backwards": backwards, "steady_speeds": speeds}
         if backwards:
@@ -1215,10 +1252,20 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         [_grade("top speed reached (fraction)", reached, FLAT_OUT_REACH, lower_is_better=False)]
         if level == LV.FLAT_OUT else []) + [
         _grade("module-to-module spread (%)", spread, DRIVE_TARGETS["module_spread_pct"]),
+    ] + ([
         # A goal reads as its name, value and target, so this one is all in ft/s (the cost below
-        # and report["worst"] keep m/s).
+        # and report["worst"] keep m/s). Decision 654: no goal when no step held a speed to grade.
         _grade("speed jitter at constant command (ft/s)", U.fps(jitter), U.fps(DRIVE_TARGETS["jitter_mps"])),
-    ]
+    ] if held or not unsettled else [])
+    if unsettled:
+        flat = level == LV.FLAT_OUT
+        F.append(finding(
+            "info", "Still changing speed when the step ended: " + ", ".join(U.speed(s, 1) for s in sorted(unsettled)),
+            "Carrying the robot, the wheels take longer to get to this speed than the step lasts, so the end "
+            "of the step is still the climb, not a held speed. Jitter is the scatter around a held speed: it "
+            + ("is graded only on the part of a step that holds" if held else "isn't graded on this run")
+            + (", and top speed reached is read at the step's end, not averaged over the climb." if flat else "."),
+            code="drive.still_changing", part=sorted(set().union(*unsettled.values()))))
     speed_term = ((max(0.0, 1.0 - reached) if A.finite(reached) else 1.0) / (1.0 - FLAT_OUT_REACH)
                   if level == LV.FLAT_OUT else
                   (sse_frac if A.finite(sse_frac) else 1.0) / DRIVE_TARGETS["sse_frac"])
@@ -1228,7 +1275,8 @@ def drive_report(result, gains=None, current_limit=DRIVE_CURRENT_LIMIT_DEFAULT, 
         + spread / DRIVE_TARGETS["module_spread_pct"] + 2.0 * max(0, osc - 1)
         + jitter / DRIVE_TARGETS["jitter_mps"], 3)
     report["worst"] = {"dead_time": dead_t, "overshoot": os_, "oscillations": osc,
-                       "sse_frac": sse_frac, "spread": spread, "jitter": jitter,
+                       "sse_frac": sse_frac, "spread": spread,
+                       "jitter": jitter if held or not unsettled else float("nan"),
                        "low_speed_error": max(low_err) if low_err else float("nan"),
                        "high_speed_error": max(high_err) if high_err else float("nan"),
                        "top_reached": reached}
