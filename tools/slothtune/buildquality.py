@@ -72,7 +72,7 @@ FLICKER_V = 1.5
 FLICKER_GAP_S = 0.5
 # A hit: the robot's speed dropping this fast without being asked to (about 2 g).
 HIT_DROP_MPS = 1.2
-HIT_WINDOW_S = 0.1
+HIT_WINDOW_S = 0.11         # five loops back, and half a loop so that rounding never decides if the fifth counts (628)
 AFTER_HIT_S = 1.0
 # CAN errors with motion: this many a minute while moving, and this many times the rate while still.
 CAN_MOVING_PER_MIN = 5.0
@@ -199,7 +199,7 @@ def motor_feeds(series, ports=None):
     more than FLICKER_V below what the wiring explains while the PDH held). The current in the feed
     is the PDH port's own reading when the wiring map names the port, else the motor's current
     scaled by its duty cycle (what the controller draws from the battery)."""
-    pdh = _pdh_volts(series)
+    pdh, near = _pdh_volts(series), B.around_driving(series)
     out = {}
     if not pdh:
         return out
@@ -220,7 +220,7 @@ def motor_feeds(series, ports=None):
                 i = abs(a) * min(1.0, abs(u) / vb) if _finite(a) and _finite(u) else None
             if _finite(i):
                 samples.append((t, vp, vb, i))
-        r = W.feed_resistance([(vp, vb, i) for _, vp, vb, i in samples])
+        r = W.feed_resistance([(vp, vb, i) for t, vp, vb, i in samples if near(t)])       # not the wait (decision 628)
         flick, last = [], None
         if r is not None and r > 0:
             drops = sorted(vp - vb - r * i for _, vp, vb, i in samples)

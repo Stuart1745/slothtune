@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 627)
+## Through the night (2026-12-26 to 27, decisions 475 to 628)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1477,6 +1477,11 @@ Looked at and left alone, so nobody chases them again:
   where it stops being a match battery, and that went into its history. The fit now takes the readings from 5 s before the robot is enabled
   to 5 s after. CAN errors a minute, followed from match to match, are counted over the same time. The model is mine; no real log with a
   long wait was at hand. Recommendation: keep.
+- **628. The same drive reads the same however long the robot waited.** Two copies of one drive, one with 20 minutes in front of it, were
+  read by After the match and every number compared. Two still differed. A motor's power wiring came out 3 mOhm worse after the wait, for
+  627's reason, and now takes the same time as the battery. And 52 hard hits became 49: a hit is a fall in speed over the last 0.1 s, exactly
+  five loops, and rounding decided if the fifth counted, so one bump read 4.8 or 4.1 ft/s by when it came. The window is now half a loop
+  longer. The comparison is a test, so a new number that a wait changes is caught. Recommendation: keep.
 
 ## When the robots are back, in order
 
