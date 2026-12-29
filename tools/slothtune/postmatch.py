@@ -55,7 +55,7 @@ from . import wiring as W
 from . import wpilog
 from .runs import DATA
 
-READ_VERSION = 22                     # bump when a match's read changes shape: old reads are read again
+READ_VERSION = 23                     # bump when a match's read changes shape: old reads are read again
 ROBOT_DIRS = CT.ROBORIO.logs
 CONSOLE = "/RealOutputs/Console"                 # what the robot code printed (AdvantageKit; activity.CONSOLE)
 CACHE = os.path.join(DATA, "robotlogs")
@@ -1900,6 +1900,10 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             mine = own_checks[sub]
             title, level = mine["name"], mine["level"]
             what = f"Your team's own check: {ownchecks.words(mine)}." + (f" What to do: {mine['do']}" if mine["do"] else "")
+        elif kind == "ds_drop" and not any(dslog.felt(x) for d in ds if d for x in d.get("drops") or []):
+            level = "warn"              # decision 635 (asked in 484): none came while driving and was long enough to feel
+            what = ("The Driver Station missed the robot for a moment. None of these came while it was driving and lasted long enough "
+                    "to feel, but a loose connection often begins like this.")
         elif sub and cat.get("title_sub"):
             title = cat["title_sub"].format(sub=sub)
         worst = None

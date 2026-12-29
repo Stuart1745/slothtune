@@ -830,6 +830,7 @@ _RAILS = re.compile(r"Rail Faults: ((?:[\d.]+V - \d+(?:, )?)+)")
 _TIMEOUTS = re.compile(r"Communications Timeout: (\d+) Input Voltage Brownouts: (\d+)")
 TIMEOUT_START_S = 2.0           # a count logged this early is where the session started, not a timeout in it
 TIMEOUT_ENABLED_S = 5.0         # enabled within this long before one: it stopped a robot being driven
+FELT_DROP_S = 0.12              # decision 635: a drop this long while enabled is a robot that hesitates
 TIMEOUT_NEAR_S = 3.0            # what else the log shows this close to one is about the same moment
 # Measured on the real sessions (24 timeouts): this share of packets lost somewhere in the 2 s before one
 # in 75% of them, against 13% of any other enabled 2 s. Laptop and roboRIO CPU were as usual.
@@ -1063,6 +1064,21 @@ def _told(events):
     if estops:
         out["estops"] = [{"at_s": x["at_s"], "by": x["by"]} for x in estops]
     return out or None
+
+
+def felt(drop):
+    """Decision 635: whether a dropped link (one of a summary's ``drops``) reached the driving: the robot was
+    enabled, and it lasted FELT_DROP_S or the roboRIO switched the motors off beside it (``"cut"``). In the real
+    sessions 11 of the 18 that came while enabled were neither: nearly all 0.06 s, with the motors left on."""
+    return bool(drop.get("while_enabled") and (drop["length_s"] >= FELT_DROP_S or drop.get("cut")))
+
+
+def _drops_cut(drops, told):
+    """``"cut": True`` on each drop the roboRIO switched the motors off beside (TIMEOUT_NEAR_S)."""
+    for x in (told or {}).get("timeouts") or []:
+        for d in drops:
+            if x.get("enabled") and d["at_s"] - TIMEOUT_NEAR_S <= x["at_s"] <= d["at_s"] + d["length_s"] + TIMEOUT_NEAR_S:
+                d["cut"] = True
 
 
 def _timeouts_seen(told, log, lk, events):
@@ -1897,6 +1913,7 @@ def summary(log, events=(), name="", tests=None):
     msgs = Counter(re.sub(r"\d+(\.\d+)?", "#", t)[:160] for _, t in events if t and "ping results" not in t.lower())
     starting_s, no_code = starting(log, events)
     told = _estops_seen(_timeouts_seen(_told(events), log, lk, events), log)
+    _drops_cut(drops, told)
     if log.get("breaks"):
         from . import dsjoin
         again = dsjoin.restarts(log)
@@ -2472,14 +2489,18 @@ def checks(s):
     drops = s.get("drops") or []
     if drops:
         mid = [d for d in drops if d["while_enabled"]]
+        hurt = [d for d in mid if felt(d)]
         longest = max(d["length_s"] for d in drops)
-        out.append(_check("dslog-drops", "fail" if mid else "warn",
+        out.append(_check("dslog-drops", "fail" if hurt else "warn",
                           f"The link to the robot dropped {len(drops)} time{'s' if len(drops) != 1 else ''} (longest {longest:g} s)"
                           + (f", {len(mid)} while enabled" if mid else ""),
                           f"{where}, the robot went quiet "
                           + ", ".join(f"at {d['at_s']:g} s" for d in drops[:5]) + ("..." if len(drops) > 5 else "")
                           + ". With no brownout at the same time, look for a loose radio power or Ethernet connection, "
                           "or the radio rebooting."
+                          + ("" if hurt or not mid else f" {'The one' if len(mid) == 1 else 'Those'} while enabled "
+                             f"{'was' if len(mid) == 1 else 'were'} too short to feel, and the roboRIO left the motors on: "
+                             "a loose connection often begins like this.")
                           + (f" {longest:.0f} s is about as long as a radio takes to restart: look at its power first."
                              if longest >= RADIO_BACK_S else "") + _drop_volts(drops) + _drop_side_words(drops) + _coming_up(s)))
     elif not s.get("heard_s") and s.get("starting_s"):       # decision 486

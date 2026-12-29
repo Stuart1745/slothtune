@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 634)
+## Through the night (2026-12-26 to 27, decisions 475 to 635)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -627,7 +627,7 @@ sessions). Two sweeps came back clean. Two found gaps.
   Not changed: the FIRST Driver Station's log (2027), for the same reason as 483. **For Stuart to
   decide:** 85 of the 96 are shorter than a quarter second and 68 of those came with the robot
   disabled, yet After the match lists every one under a red "The Driver Station lost the robot". A
-  row that is red only when one came with the robot enabled would be truer.
+  row that is red only when one came with the robot enabled would be truer. *Done in 635.*
 - **485. REVLib's "timed out while waiting for Period Status" is a controller off the bus.** REVLib
   prints "timed out while waiting for ..." for two different things. As the code sets a controller
   up ("Set parameter ID", "Persist Parameters", "Unable to retrieve SPARK firmware version") it is
@@ -1510,6 +1510,11 @@ Looked at and left alone, so nobody chases them again:
   In the 16 real sessions with enough driving to judge, 691 came outside Sloth Tune's tests and 441 of those while disabled. With 10 s or
   more of driving the count, its rate and the slowest part are now the driving's own, and the rest are said on their own. A session whose late
   loops all came while disabled kept its loop. Recommendation: keep.
+- **635. A dropped link is red when the driving felt it (asked in 484).** One gap of 0.06 s was as red as the radio rebooting. Now the network
+  check and After the match are red when a gap came with the robot enabled and lasted 0.12 s, or the roboRIO switched the motors off
+  within 3 s of it, and orange otherwise: still listed and counted, saying it was too short to feel and that a loose connection often
+  begins like this. In the real sessions 18 gaps came while enabled and 7 of them were felt; 5 sessions stay red, from 8. Not changed:
+  how a gap is counted. Recommendation: keep.
 
 ## When the robots are back, in order
 
