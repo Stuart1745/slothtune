@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 608)
+## Through the night (2026-12-26 to 27, decisions 475 to 609)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1390,6 +1390,10 @@ Looked at and left alone, so nobody chases them again:
   its last number made a straight line look perfectly straight: 100, no warnings. A heading that holds one exact number for a second while
   the wheels turn is now an error, with when it happened, and the straight, spin, heading and maneuver tests aren't scored on it. The
   longest such stretch in real runs is 0.46 s, on blocks. Recommendation: keep.
+- **609. The hold-current test checks that the motor was pushing.** It called a step held when the roller didn't turn. A motor with no power,
+  a duty too low to reach the limit, or an encoder nothing reads looks the same, and it said "held at every current" and offered 3 A to
+  save. The report now wants the motor's own current to reach half the limit it is judged at, and its position to have moved at all;
+  otherwise it says which is missing and suggests nothing. Never tried on a real mechanism. Recommendation: keep.
 
 ## When the robots are back, in order
 

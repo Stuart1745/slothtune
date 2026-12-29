@@ -209,6 +209,33 @@ def _arm_report(doc, name, t, amps, phase, ch):
                                                    "ignoreS": 0.25, "baseline": baseline}}}
 
 
+PUSHED = 0.5       # decision 609: a motor drawing under this much of its limit wasn't holding at that limit
+
+
+def _not_held(ch, meta, motor):
+    """Why this run can't say what current holds the piece, or None (decision 609). The robot calls a step held
+    when the roller didn't turn: a motor that wasn't pushing, or a position nothing reads, looks the same."""
+    phase, limit = ch.get("phase") or [], ch.get("limit") or []
+    slip = meta.get("slip_a")
+    at = slip if _num(slip) else min((x for x, p in zip(limit, phase) if p == 1 and _num(x)), default=None)
+    amps = [abs(a) for a, x, p in zip(ch.get("amps") or [], limit, phase) if p == 1 and _num(a) and _num(x) and at is not None
+            and abs(x - at) < 0.01]
+    if not amps:
+        return _f("error", f"{motor} sent no current reading", "Without it, nothing shows the motor was pushing on the piece. Check that "
+                  "it answers on the CAN bus (Motors), then run it again.")
+    drew = max(amps) if _num(slip) else statistics.median(amps)     # a piece that slips lets the current fall
+    if drew < PUSHED * at:
+        return _f("error", f"{motor} only drew {drew:.1f} A with the limit at {at:.0f} A",
+                  "The piece wasn't being held at that limit, so it says nothing about the current it needs. Either the motor has no "
+                  "power (its breaker and power leads), or the hold's duty is too low to reach the limit: raise the duty, and run it again.")
+    rot = [x for x in ch.get("rot") or [] if _num(x)]
+    if not _num(slip) and len(set(rot)) < 2:
+        return _f("error", f"{motor}'s position " + ("never changed" if rot else "wasn't read"),
+                  "The test sees a slip by the roller turning. Even a piece that holds lets it move a little as it seats, so a slip "
+                  "would have been missed. Check the motor's encoder (turn the roller by hand and watch Motors), then run it again.")
+    return None
+
+
 def hold_report(doc, motor_limits=None):
     """The hold current from the step-down: where the piece slipped, the hold with its margin, and
     the motor's warming there. ``motor_limits`` is {"warn_c": ...} for its kind, if known."""
@@ -222,6 +249,9 @@ def hold_report(doc, motor_limits=None):
     if not _num(hold):
         return {"summary": "The run stopped before it found the hold current.", "score": None, "findings": [
             _f("error", "No hold current found", "Run it again with a piece in, pulling it steadily as the banner says.")]}
+    wrong = _not_held(ch, meta, motor)
+    if wrong:
+        return {"summary": f"{wrong['title']}: no hold current found.", "score": None, "findings": [wrong]}
     F = []
     start = meta.get("start_a")
     if _num(slip) and _num(start) and slip >= start - 1e-6:

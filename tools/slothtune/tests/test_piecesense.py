@@ -52,7 +52,8 @@ def hold_run(slip=6.0, hold=9.0, rise_c=1.0):
         t.append(i * 0.02)
         phase.append(0 if i < 200 else 1 if i < 500 else 2)
         temp.append(30 + (rise_c * (i - 500) * 0.02 / 10 if i >= 500 else 0))
-    return {"test": "system_hold", "outcome": "DONE", "channels": {"t": t, "temp": temp, "phase": phase},
+    amps = [slip] * len(t)      # at its limit all through the step that slipped (decision 609)
+    return {"test": "system_hold", "outcome": "DONE", "channels": {"t": t, "temp": temp, "phase": phase, "amps": amps, "limit": list(amps)},
             "meta": {"start_a": 20, "min_a": 2, "slip_a": slip, "hold_a": hold, "duty": 0.3, "warn_c": 45},
             "notes": ["hold: Intake roller"]}
 
