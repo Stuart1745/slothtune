@@ -1588,24 +1588,27 @@ SYMPTOMS = [
         "note": "Follow the press along its path: the controller, the laptop, the port the code reads, the "
                 "binding, the command, then the mechanism. Each check is one step of that path.",
         "checks": [
-            check("Does the Driver Station list the controller, and does its row light up when you press a button?",
+            check("Does the Driver Station list the controller?",
                   "The Driver Station's USB tab (the Gamepad tab in 2027) lists every controller on the laptop. "
-                  "Press any button on it and watch its row.", LAPTOP,
+                  "In 2026, pressing a button on one turns its name green there, which tells two alike apart.", LAPTOP,
                   "The laptop doesn't see the controller: a loose or worn USB cable, a hub with no power, or a "
-                  "wireless controller that is asleep.",
-                  "Plug it straight into the laptop. Press Rescan on that tab (F1 on the 2026 Driver Station) so it "
-                  "looks again. Still not listed? Try another cable, then another controller.",
+                  "wireless controller that is asleep. The Driver Station also looks for a newly plugged-in "
+                  "controller by itself only while the robot is disabled.",
+                  "Robot disabled: plug it straight into the laptop. Make the Driver Station look again: Rescan on "
+                  "that tab or F1 in 2026, the left Ctrl key in 2027. Still not listed? Try another cable, then "
+                  "another controller.",
                   None, tier=1, short="Laptop sees the controller"),
             check("Is each controller on the port the code reads it from?",
                   "The code makes each controller with a port number: new CommandXboxController(0) reads port 0. "
                   "The USB tab numbers its list from 0 at the top.", LAPTOP,
                   "A controller is on a port the code doesn't read, or two have traded places, so the code reads "
                   "buttons nobody is pressing.",
-                  "Drag each controller to its port on the USB tab. Double-click it there to lock it (2027: its "
-                  "Locked box), so plugging it in again doesn't move it.",
+                  "Drag each controller to its port on that tab. Dragging also locks it there, shown by an "
+                  "underline, so plugging it in again doesn't move it. To lock one that is already on its port, "
+                  "double-click it (2027: check its Locked box).",
                   None, tier=1, short="Controller on the code's port"),
             check("Is the controller in the mode the code expects? (An Xbox controller has no switch: yes.)",
-                  "A Logitech F310 has a switch on its back. X is the mode WPILib's XboxController reads. On D its "
+                  "A Logitech F310 has a switch on its underside. X is the mode WPILib's XboxController reads. On D its "
                   "triggers are plain buttons and its buttons have other numbers. Its MODE light should be off: "
                   "lit, the D-pad and the left stick trade places.", LAPTOP,
                   "The controller is in the other mode, so the button the code reads is a different button on it.",

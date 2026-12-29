@@ -1678,8 +1678,9 @@ they are seeing and walking them through testing and fixing the problem with del
   does nothing". Nothing has to move for the first five. Two checks show the robot's own code: the lines that
   make each controller, with its port number, and the lines that bind or read a button, one line to a binding
   so the list can be scanned (found in both robots' code, which bind in Robot). What WPILib logged about a button read on a port that had no controller answers
-  the port check without the student. Not yet checked against a live Driver Station: the scan and lock steps
-  are written from the WPILib documents. Recommendation: keep.
+  the port check without the student. The scan and lock steps were read from the WPILib documents for both
+  Driver Stations (2026: the scan button or F1; 2027: the left Ctrl key; a drag locks a controller to its
+  port in both), not yet tried on a live one. Recommendation: keep.
 - **662. A lesson, "From a button to a command".** The same path as a lesson, in the same order: the
   controller, the laptop, the mode, the port the code reads, the binding, the command, then the mechanism, and
   what each step looks like when it is the one that is broken. It sits in the joysticks chapter after the

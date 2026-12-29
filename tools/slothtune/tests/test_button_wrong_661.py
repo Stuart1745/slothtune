@@ -94,8 +94,10 @@ class ProblemTest(unittest.TestCase):
             self.assertNotIn(word, text)
         first = self.s["checks"][0]
         self.assertIn("the Gamepad tab in 2027", first["how"])
-        self.assertIn("F1 on the 2026 Driver Station", first["fix"])
-        self.assertIn("2027: its Locked box", named(self.s, PORT)["fix"])
+        # Read from the WPILib documents: 2026 has a Rescan button and F1, 2027 the left Ctrl key; a drag locks.
+        self.assertIn("F1 in 2026, the left Ctrl key in 2027", first["fix"])
+        self.assertIn("Dragging also locks it there", named(self.s, PORT)["fix"])
+        self.assertIn("2027: check its Locked box", named(self.s, PORT)["fix"])
 
 
 class CodeTest(unittest.TestCase):
