@@ -2166,6 +2166,7 @@ public final class SlothTune {
     DrivetrainIO.GyroStatus gyro = io.gyroStatus();
     in.gyroConnected = gyro.connected();
     in.gyroCalibrating = gyro.calibrating();
+    in.silentMotors = guard.silent(drivetrainMotors);
     MotorGuard.Motor worst = guard.worst(drivetrainMotors);
     if (worst != null && worst.stage().compareTo(MotorGuard.Stage.DERATE) >= 0) {
       in.hotMotor = String.format("The %s motor is at %s (%s).", worst.name, worst.stage(),

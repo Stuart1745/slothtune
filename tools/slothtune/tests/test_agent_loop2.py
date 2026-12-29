@@ -144,6 +144,8 @@ class StopCodeTest(unittest.TestCase):
                            ("'pdh_map' cannot run with the robot declared FIELD", "WRONG_PLACE"),
                            ("Busy: 'drive_step' is already running", "BUSY"),
                            ("The frontleft steer motor is at DERATE (stalled 3 s). Waiting for it to cool.", "MOTOR_GUARD"),
+                           ("The frontleft drive controller stopped answering on the CAN bus. Look at its status light, then its CAN and "
+                            "power connectors.", "MOTOR_LOST"),
                            ("REFUSED: not applied while a test is running.", "GAINS_REFUSED")):
             self.assertEqual(C.stop_code(text), code, text)
 

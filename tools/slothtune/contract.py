@@ -416,6 +416,7 @@ STOP_CODES = [
     ("took the drivetrain", "DRIVETRAIN_TAKEN"), ("FMS", "FMS_ATTACHED"), ("autonomous", "AUTONOMOUS"), ("Say where the robot is", "ENV_UNSET"),
     # Decision 198, the drive backlash test: its push moved the robot; a drivetrain without four modules.
     ("harder than the carpet holds", "ROBOT_MOVED"), ("pushes the diagonals against each other", "NEEDS_FOUR_MODULES"),
+    ("stopped answering on the CAN", "MOTOR_LOST"),      # decision 611
     ("environment changed", "ENV_CHANGED"), ("heartbeat", "NO_HEARTBEAT"), ("gyro", "GYRO"),
     ("clear floor", "NO_SPACE"), ("eadman", "DEADMAN"), ("stick", "DRIVER_INPUT"),
     ("NOT on blocks", "NOT_ON_BLOCKS"), ("Impact", "IMPACT"), ("Left the declared space", "GEOFENCE"),

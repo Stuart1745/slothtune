@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 610)
+## Through the night (2026-12-26 to 27, decisions 475 to 611)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1397,6 +1397,10 @@ Looked at and left alone, so nobody chases them again:
 - **610. A robot that didn't move doesn't pass.** The straight line was scored only on its heading, so a robot that stood still scored 100:
   "Straight and true". Under 70% of the distance it was asked for, it now says how far it went and isn't scored. A spin on blocks was
   scored only on the gyro staying still; the wheels reaching 80% of the speed asked is now a goal too. Recommendation: keep.
+- **611. The robot stops a test when a pod's controller drops off the CAN bus.** 607 finds it afterward; until then the robot kept driving on
+  a pod it couldn't hear. A drive or steering controller that answered when the test was asked for and then isn't heard for half a second
+  now stops the test and is named. One already missing stops nothing, so the tests that look for a missing motor still run. Needs a deploy;
+  never tried on a real robot. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -181,6 +181,11 @@ public final class SafetySupervisor {
      * why; empty otherwise.
      */
     public String hotMotor = "";
+    /**
+     * Decision 611: the drivetrain motors whose controllers aren't heard on the CAN bus now. REVLib says so
+     * once no status frame has come for 500 ms, so one late frame never puts a motor here.
+     */
+    public java.util.List<String> silentMotors = java.util.List.of();
   }
 
   /** What the running test is allowed to do, so the rules that apply can be chosen. */
@@ -205,6 +210,8 @@ public final class SafetySupervisor {
   /** Per module: when its drive current went above {@link Limits#carryAmps}, and its speed then. */
   private double[] carrySince = new double[0];
   private double[] carryFromMps = new double[0];
+  /** Decision 611: the motors already silent when the test was asked for; null until its first check. */
+  private java.util.List<String> silentAtStart;
 
   public SafetySupervisor(Limits limits) {
     this.limits = limits;
@@ -221,6 +228,7 @@ public final class SafetySupervisor {
     stallSince = Double.NaN;
     carrySince = new double[0];
     carryFromMps = new double[0];
+    silentAtStart = null;
   }
 
   /**
@@ -267,6 +275,9 @@ public final class SafetySupervisor {
 
   /** Whether the running test may continue this loop. */
   public Verdict check(Inputs in, TestProfile test, boolean started) {
+    if (silentAtStart == null) {
+      silentAtStart = java.util.List.copyOf(in.silentMotors);
+    }
     if (!in.enabled) {
       return started
           ? Verdict.abort("Robot disabled.")
@@ -289,6 +300,15 @@ public final class SafetySupervisor {
         return started
             ? Verdict.abort("The gyro started calibrating mid-test; its readings cannot be trusted.")
             : Verdict.waitFor("The gyro is calibrating. Keep the robot completely still.");
+      }
+    }
+    // Decision 611: a pod that drops off the bus mid-test keeps its last readings, so the test would go on
+    // driving on it and score them. One already missing doesn't stop the tests that look for it.
+    for (String m : in.silentMotors) {
+      if (!silentAtStart.contains(m)) {
+        String why = "The " + m + " controller stopped answering on the CAN bus. Look at its status light, then"
+            + " its CAN and power connectors.";
+        return started ? Verdict.abort(why) : Verdict.waitFor(why);
       }
     }
     if (!in.hotMotor.isEmpty()) {

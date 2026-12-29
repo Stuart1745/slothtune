@@ -445,6 +445,29 @@ class SafetySupervisorTest {
   }
 
   @Test
+  void aControllerThatDropsOffTheBusStopsTheTest() {
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    assertTrue(sup.check(in, steering, false).isOk());
+    in.silentMotors = java.util.List.of("frontleft drive");
+    assertEquals(Action.WAIT, sup.check(in, steering, false).action());
+    Verdict v = sup.check(in, steering, true);
+    assertEquals(Action.ABORT, v.action());
+    assertTrue(v.reason().contains("frontleft drive controller stopped answering on the CAN bus"), v.reason());
+  }
+
+  @Test
+  void aControllerMissingFromTheStartStopsNothingUntilAnotherDrops() {
+    Inputs in = ok(TestEnvironment.BLOCKS);
+    in.silentMotors = java.util.List.of("frontleft drive");
+    assertTrue(sup.check(in, steering, false).isOk(), "the tests that find a missing motor still run");
+    assertTrue(sup.check(in, steering, true).isOk());
+    in.silentMotors = java.util.List.of("frontleft drive", "backright steer");
+    assertTrue(sup.check(in, steering, true).reason().contains("backright steer"));
+    sup.reset();
+    assertTrue(sup.check(in, steering, false).isOk(), "each test starts from what answers then");
+  }
+
+  @Test
   void aCalibratingGyroMeansWaitBeforeAndStopAfter() {
     Inputs in = ok(TestEnvironment.FIELD);
     in.controllerDeadman = true;

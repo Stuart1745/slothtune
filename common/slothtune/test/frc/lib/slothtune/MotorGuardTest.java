@@ -583,6 +583,22 @@ class MotorGuardTest {
   }
 
   @Test
+  void aControllerOffTheBusIsNamedUntilItIsBack() {
+    FakeMotorChannel a = new FakeMotorChannel(80);
+    guard.register("frontleft drive", a, MotorKind.VORTEX, false, false);
+    guard.register("backright drive", new FakeMotorChannel(80), MotorKind.VORTEX, false, false);
+    java.util.List<String> both = java.util.List.of("frontleft drive", "backright drive", "not registered");
+    guard.update(0.02);
+    assertTrue(guard.silent(both).isEmpty());
+    a.present = false;
+    guard.update(0.04);
+    assertEquals(java.util.List.of("frontleft drive"), guard.silent(both));
+    a.present = true;
+    guard.update(0.06);
+    assertTrue(guard.silent(both).isEmpty());
+  }
+
+  @Test
   void theSafetySupervisorStopsATestOnAHotMotor() {
     SafetySupervisor sup = new SafetySupervisor(new SafetySupervisor.Limits());
     SafetySupervisor.Inputs in = new SafetySupervisor.Inputs();

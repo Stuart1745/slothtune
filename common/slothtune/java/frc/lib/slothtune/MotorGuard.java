@@ -692,6 +692,21 @@ public final class MotorGuard {
     }
   }
 
+  /** Those of the motors named whose controllers aren't heard on the CAN bus now (decision 611). */
+  public List<String> silent(List<String> names) {
+    List<String> out = List.of();
+    for (String n : names) {
+      Motor m = motors.get(n);
+      if (m != null && !m.present) {
+        if (out.isEmpty()) {
+          out = new ArrayList<>();   // nothing is made in the loop while every motor answers
+        }
+        out.add(n);
+      }
+    }
+    return out;
+  }
+
   /** The motor at the worst stage among those named, or null if none of them are registered. */
   public Motor worst(List<String> names) {
     Motor worst = null;
