@@ -247,6 +247,15 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
   }
 
   @Override
+  public boolean seedSteer(int m) {
+    if (sim || onAbsolute(steerOf(m)) || modules[m].getAbsoluteEncoder().isEmpty()) {
+      return false;
+    }
+    modules[m].seedAzimuthEncoder();
+    return true;
+  }
+
+  @Override
   public double steerSetpointDeg(int m) {
     return Double.isFinite(steerCommandDeg[m]) ? steerCommandDeg[m] : drive.getDesiredModuleStates()[m].angle.getDegrees();
   }

@@ -174,6 +174,8 @@ public final class SlothTune {
   private final List<String> drivetrainMotors = new ArrayList<>();
   /** The motors the running test must keep hearing: the drivetrain's, and its mechanism's (decision 612). */
   private List<String> heardMotors = drivetrainMotors;
+  /** What a controller loses when its power blinks, put back (decisions 616 to 618). */
+  private Restarts restarts;
   private final List<Sensors.Registered> sensors = new ArrayList<>();
   private final List<TunableSystem> systems = new ArrayList<>();
   /** Bumped as a mechanism registers, so the watch is given the new list. */
@@ -1715,6 +1717,12 @@ public final class SlothTune {
     lap(18);
     part("the motor guard", now, () -> guard.update(now));
     lap(1);
+    part("a controller's restart", now, () -> {
+      if (restarts == null) {
+        restarts = new Restarts(io, guard, gains, systems);
+      }
+      restarts.update(now, gainsBlocked());
+    });
     part("the battery", now, () -> trackBattery(now));
     lap(3);
     part("vision", now, () -> pollVision(now));
@@ -2169,6 +2177,7 @@ public final class SlothTune {
     in.gyroConnected = gyro.connected();
     in.gyroCalibrating = gyro.calibrating();
     in.silentMotors = guard.silent(heardMotors);
+    in.restartedMotors = proc == null ? List.of() : guard.restarted(heardMotors, requestedAtS);
     MotorGuard.Motor worst = guard.worst(drivetrainMotors);
     if (worst != null && worst.stage().compareTo(MotorGuard.Stage.DERATE) >= 0) {
       in.hotMotor = String.format("The %s motor is at %s (%s).", worst.name, worst.stage(),
@@ -2296,6 +2305,11 @@ public final class SlothTune {
     String why = p.validate(c);
     if (why != null) {
       ack(seq, false, why);
+      return;
+    }
+    if (p.spinsWheels() && restarts != null && restarts.sending()) {
+      ack(seq, false, "A motor controller restarted a moment ago, and its gains are being sent to it again. Try again in"
+          + " a few seconds.");
       return;
     }
     // Decision 612: a mechanism measured without one of its motors gives numbers for a different one.

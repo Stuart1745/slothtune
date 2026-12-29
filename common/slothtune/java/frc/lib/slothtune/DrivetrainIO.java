@@ -245,6 +245,14 @@ public interface DrivetrainIO {
   /** Faster status frames while a test samples, slower again after. */
   ApplyResult applyFastTelemetry(boolean fast);
 
+  /**
+   * Sets one pod's steering motor encoder from its absolute encoder now, after its controller restarted
+   * and lost it (decision 618). False if it steers on the absolute encoder, so nothing was lost.
+   */
+  default boolean seedSteer(int module) {
+    return false;
+  }
+
   /** Re-syncs the steering motor encoder to the absolute encoder when the module is still. */
   ApplyResult applyEncoderAutoSync(boolean enabled, double deadbandDeg);
 

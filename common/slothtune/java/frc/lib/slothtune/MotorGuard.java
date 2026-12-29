@@ -963,6 +963,26 @@ public final class MotorGuard {
     alerts.accept(text);
   }
 
+  /** A line in Recent changes that is announced on the Driver Station too. */
+  void alert(double nowS, String text) {
+    event(nowS, text);
+  }
+
+  /** Those of the motors named whose controllers restarted after {@code sinceS} (decision 616). */
+  List<String> restarted(List<String> names, double sinceS) {
+    List<String> out = List.of();
+    for (String n : names) {
+      Motor m = motors.get(n);
+      if (m != null && m.lastResetS > sinceS) {
+        if (out.isEmpty()) {
+          out = new ArrayList<>();
+        }
+        out.add(n);
+      }
+    }
+    return out;
+  }
+
   /**
    * Adds a line to Recent changes without announcing it on the Driver Station: the brownout guard's
    * episodes (decision 341), which the drive team reads after the match, not during it.

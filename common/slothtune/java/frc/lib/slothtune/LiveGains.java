@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -99,6 +100,8 @@ final class LiveGains {
   private final Map<String, DoubleEntry> requested = new LinkedHashMap<>();
   private final Map<String, DoublePublisher> applied = new LinkedHashMap<>();
   private final Map<String, Double> current = new LinkedHashMap<>();
+  /** The groups {@link #onSpark} sent since the code started: at startup from slothtune.json, or live. */
+  private final Set<String> sent = new LinkedHashSet<>();
   private final IntegerSubscriber applySeq;
   private final IntegerSubscriber applyBootId;
   private final StringSubscriber reasonSub;
@@ -139,6 +142,14 @@ final class LiveGains {
   LiveGains(NetworkTableInstance nt, DrivetrainIO io, SlothTuneConfig config, long bootId) {
     this.io = io;
     this.bootId = bootId;
+    if (config.driveVelocityPeriodMs > 0 && config.driveVelocityDepth > 0) {
+      sent.add("velFilter");
+    }
+    for (Map<String, double[]> pod : config.podGains.values()) {
+      for (String loop : pod.keySet()) {
+        sent.add(loop + "Pid:0");  // any one pod's: resend sends every pod its own
+      }
+    }
     for (Spec s : SPECS) {
       specByKey.put(s.key(), s);
     }
@@ -383,6 +394,9 @@ final class LiveGains {
       }
       DrivetrainIO.ApplyResult r = applyGroup(g.getKey(), wanted);
       if (r.ok()) {
+        if (onSpark(g.getKey())) {
+          sent.add(g.getKey());
+        }
         for (Spec s : specByKey.values()) {
           if (s.group().equals(g.getKey())) {
             current.put(s.key(), wanted.get(s.key()));
@@ -429,6 +443,38 @@ final class LiveGains {
         shown.put(e.getKey(), e.getValue());
       }
     }
+  }
+
+  /** Groups that live in a SPARK, sent without being saved in it: a restart of that SPARK loses them. */
+  private static boolean onSpark(String group) {
+    return group.startsWith("steerPid") || group.startsWith("drivePid") || group.equals("ramp") || group.equals("velFilter");
+  }
+
+  /** Whether any gain a SPARK would lose has been sent since the code started (decision 617). */
+  boolean onSparks() {
+    return !sent.isEmpty();
+  }
+
+  /** Sends them all again, each pod's own: "" when every one was taken, else what wasn't. */
+  String resend() {
+    Set<String> groups = new LinkedHashSet<>();
+    for (String g : sent) {
+      if (g.startsWith("steerPid") || g.startsWith("drivePid")) {
+        for (int m = 0; m < io.moduleCount(); m++) {
+          groups.add(g.substring(0, 8) + ":" + m);
+        }
+      } else {
+        groups.add(g);
+      }
+    }
+    List<String> wrong = new ArrayList<>();
+    for (String g : groups) {
+      DrivetrainIO.ApplyResult r = applyGroup(g, current);
+      if (!r.ok()) {
+        wrong.add(r.message());
+      }
+    }
+    return String.join("; ", wrong);
   }
 
   private DrivetrainIO.ApplyResult applyGroup(String group, Map<String, Double> w) {

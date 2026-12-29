@@ -38,6 +38,13 @@ final class SystemHomeProcedure implements Procedure {
     return false;
   }
 
+  /** Decision 615: a controller off the bus leaves its last position standing, and homing would believe it. */
+  @Override
+  public java.util.List<String> mechanismMotors(TestContext ctx) {
+    TunableSystem s = SystemLimitsProcedure.pick(ctx);
+    return s == null ? java.util.List.of() : s.motors;
+  }
+
   @Override
   public boolean movesChassis(TestContext ctx) {
     return false;

@@ -932,6 +932,17 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
         + String.join(", ", saved));
   }
 
+  @Override
+  public boolean seedSteer(int m) {
+    SwerveModule module = modules[m];
+    if (sim || "absolute".equals(steerFeedback()) || module.getAbsoluteEncoder() == null) {
+      return false;
+    }
+    module.invalidateCache();
+    module.getAngleMotor().setPosition(module.getAbsolutePosition());
+    return true;
+  }
+
   /** Every pod back on its motor encoder, scaled by its gear ratio, re-seeded from the absolute reading. */
   private String backToMotor() {
     for (SwerveModule module : modules) {

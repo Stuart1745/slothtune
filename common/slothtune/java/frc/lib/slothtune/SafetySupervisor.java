@@ -186,6 +186,8 @@ public final class SafetySupervisor {
      * once no status frame has come for 500 ms, so one late frame never puts a motor here.
      */
     public java.util.List<String> silentMotors = java.util.List.of();
+    /** Those of the same motors whose controllers restarted since the test was accepted (decision 616). */
+    public java.util.List<String> restartedMotors = java.util.List.of();
   }
 
   /** What the running test is allowed to do, so the rules that apply can be chosen. */
@@ -310,6 +312,12 @@ public final class SafetySupervisor {
             + " its CAN and power connectors.";
         return started ? Verdict.abort(why) : Verdict.waitFor(why);
       }
+    }
+    if (!in.restartedMotors.isEmpty()) {
+      // Too quick for the check above: the controller is back, with its encoder at zero and its saved gains.
+      String why = "The " + in.restartedMotors.get(0) + " controller lost power and restarted during the test."
+          + " Check its power leads and its breaker before anything else.";
+      return Verdict.abort(why);
     }
     if (!in.hotMotor.isEmpty()) {
       return started

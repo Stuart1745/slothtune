@@ -216,6 +216,7 @@ final class SystemBoard {
         }
         try {
           g.set().accept(want);
+          s.live.put(g.name(), want);
           done.add(String.format("%s %s -> %s", k, now, want));
         } catch (RuntimeException ex) {
           refused.add(k + ": " + ex.getMessage());

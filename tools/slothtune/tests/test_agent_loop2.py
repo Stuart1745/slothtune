@@ -153,6 +153,9 @@ class StopCodeTest(unittest.TestCase):
                            ("Shooter's speed reading stayed near zero while its motor turned 6 times: its encoder dropped out.",
                             "SENSOR_FROZEN"),
                            ("It can't read Shooter's speed (its sensor, or that sensor's CAN messages, dropped out).", "SENSOR_LOST"),
+                           ("The Arm controller lost power and restarted during the test. Check its power leads.", "MOTOR_RESTARTED"),
+                           ("Home Arm first: its controller lost power and restarted, so its encoder started again.", "NOT_HOMED"),
+                           ("A motor controller restarted a moment ago, and its gains are being sent to it again. Try again.", "BUSY"),
                            ("REFUSED: not applied while a test is running.", "GAINS_REFUSED")):
             self.assertEqual(C.stop_code(text), code, text)
 

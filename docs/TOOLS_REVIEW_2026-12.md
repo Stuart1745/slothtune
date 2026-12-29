@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 614)
+## Through the night (2026-12-26 to 27, decisions 475 to 618)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1414,6 +1414,21 @@ Looked at and left alone, so nobody chases them again:
   second while its motor turns over 3 times stops the test. A flywheel that reads near zero while its motor turns over 5 times is stopped too;
   before, its code pushed to full volts, or the model test called it jammed. The message names the sensor and the belt or chain. The simulator
   can't show it, because it has no motor rotations. Needs a deploy. Recommendation: keep.
+- **615. Nothing is homed, and no limits are found by hand, while its controller is off the CAN bus.** A silent controller's position reads the
+  last value it sent. Homing believed it, so every limit was off by however far the arm had been moved since. Needs a deploy.
+  Recommendation: keep.
+- **616. A controller that loses power for a moment stops the test, and its mechanism must be homed again.** A loose lead or a breaker can restart
+  a controller faster than 611's half second. Its encoder then starts from zero wherever the arm is, while Sloth Tune still counted it as homed:
+  the next test could have driven it into its stop. Absolute encoders lose nothing and aren't asked. Needs a deploy. Recommendation: keep.
+- **617. The gains being tried are sent again after such a restart.** They are never saved in the controller, so it went back to its old gains while
+  Sloth Tune showed the new ones, and every round after measured the wrong thing. They go out a second later, never on a match field or during a
+  test, and a test asked for meanwhile is refused for that second. Pod gains and the speed filter in slothtune.json count too. Needs a deploy.
+  Recommendation: keep.
+- **618. A pod is lined up again when its steering controller restarts.** Both robots steer on the motor's own encoder, set from the absolute one only at
+  startup, so a blink of power left that pod pointing the wrong way until the code restarted. It is now set again within about a second, and the
+  Driver Station is told if that didn't work. This one acts in matches too. It only sends one position, never a setting. A drive controller's
+  restart still makes the robot's position on the field jump: vision has to correct that. Needs a deploy; never tried on a real robot.
+  Recommendation: keep, after the robot-day check.
 
 ## When the robots are back, in order
 

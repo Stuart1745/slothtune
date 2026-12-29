@@ -88,6 +88,13 @@ public final class TunableSystem {
    * the simulator's); one made directly, in the tests, starts homed.
    */
   volatile boolean homed = true;
+  /** Its controller restarted since it was homed, and its encoder started again from zero (decision 616). */
+  private volatile boolean restarted;
+  /** When one of its controllers last restarted, and when its gains are to be sent again (NaN: not). */
+  double restartSeenS = Double.NEGATIVE_INFINITY;
+  double resendAtS = Double.NaN;
+  /** The gains sent since the code started, none saved in its SPARK: a restart loses them (decision 617). */
+  final Map<String, Double> live = new LinkedHashMap<>();
   /** How far homing shifted its saved limits this boot, in its units; 0 when it hasn't. */
   volatile double homeShift;
   /** The goal last set, for the laptop's live view; NaN until one is. */
@@ -188,6 +195,7 @@ public final class TunableSystem {
     if (v != null) {
       if ((Double.isNaN(min) || v >= min) && (Double.isNaN(max) || v <= max)) {
         set.accept(v);
+        live.put(name, v);
         report.accept(String.format(Locale.ROOT, "%s: %s %s from slothtune.json", this.name, name, num(v)));
       } else {
         report.accept(String.format(Locale.ROOT, "%s: %s %s in slothtune.json is outside %s to %s, so not applied",
@@ -568,6 +576,7 @@ public final class TunableSystem {
     limitsFrom = from;
     if ("moved by hand".equals(from)) {
       homed = true;
+      restarted = false;
       homeShift = 0;
     }
   }
@@ -585,6 +594,11 @@ public final class TunableSystem {
       return "Set the limits of " + name + " first: move it by hand to both ends (Systems tab, Limits).";
     }
     if (!homed) {
+      if (restarted) {
+        return "Home " + name + " first: its controller lost power and restarted, so its encoder started again from zero"
+            + " and its limits may be in the wrong place. Check that controller's power leads and breaker. Then move it by"
+            + " hand to one of its ends and press Home it (Systems tab, Limits).";
+      }
       return "Home " + name + " first: its encoder starts wherever it was when the robot was turned on, so "
           + "its saved limits may be in the wrong place. Move it by hand to one of its ends and press Home it "
           + "(Systems tab, Limits), or set its limits again.";
@@ -626,6 +640,37 @@ public final class TunableSystem {
     max += shift;
     homeShift += shift;
     homed = true;
+    restarted = false;
+  }
+
+  /**
+   * One of its controllers lost power and restarted: a relative encoder reads zero wherever it is now,
+   * so its limits don't line up any more. (An encoder in the roboRIO kept its place, and homing again
+   * then shifts nothing.)
+   */
+  void controllerRestarted() {
+    if (kind.positional && !absolute) {
+      homed = false;
+      restarted = true;
+    }
+  }
+
+  /** Whether its controller restarted and it hasn't been homed since. */
+  boolean restarted() {
+    return restarted;
+  }
+
+  /** Sends the gains tried since the code started again: "" when all were taken, else what wasn't. */
+  String resendGains() {
+    java.util.List<String> wrong = new ArrayList<>();
+    for (Map.Entry<String, Double> e : live.entrySet()) {
+      try {
+        gains.get(e.getKey()).set().accept(e.getValue());
+      } catch (RuntimeException ex) {
+        wrong.add(e.getKey() + ": " + ex.getMessage());
+      }
+    }
+    return String.join("; ", wrong);
   }
 
   /**

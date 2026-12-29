@@ -530,6 +530,130 @@ class SlothTuneHarnessTest {
     assertEquals(SlothTune.State.RUNNING, tune.state(), ackMessage() + tune.message());
   }
 
+  /** A pivot on its own relative encoder, homed, with one gain that lives in its SPARK. */
+  private TunableSystem pivot(FakeMotorChannel motor, double[] pos, double[] kP) {
+    tune.motors().register("Intake pivot", motor, MotorKind.VORTEX, false);
+    TunableSystem s = tune.system("Intake pivot", TunableSystem.Kind.PIVOT).units("degrees").motors("Intake pivot")
+        .position(() -> pos[0]).velocity(() -> 0).goal(g -> pos[0] = g).stop(() -> { })
+        .gain("kP", () -> kP[0], v -> kP[0] = v, 0, 1);
+    s.setLimits(0, 90, "moved by hand");
+    return s;
+  }
+
+  @Test
+  void aMechanismWhoseControllerIsOffTheBusIsNotHomedOnItsLastReading() {
+    // Decision 615: its position reads the last value it sent, wherever a person has moved it since.
+    FakeMotorChannel motor = new FakeMotorChannel(60);
+    double[] pos = {12};
+    TunableSystem s = pivot(motor, pos, new double[] {0.1});
+    envMode.set("BLOCKS");
+    ds.enabled = false;
+    motor.present = false;
+    loop(2);
+    for (String test : new String[] {"system_home", "system_limits"}) {
+      send(test, "ALL", "system", "0");
+      loop(1);
+      assertFalse(ackAccepted(), test);
+      assertTrue(ackMessage().contains("Intake pivot controller isn't answering on the CAN bus"), ackMessage());
+    }
+    assertEquals(0, s.min, 1e-12, "its limits stay where they were");
+    motor.present = true;
+    loop(2);
+    send("system_home", "ALL", "system", "0");
+    loop(200);
+    assertEquals(SlothTune.State.DONE, tune.state(), ackMessage() + tune.message());
+    assertEquals(12, s.min, 1e-9);
+  }
+
+  @Test
+  void aControllerThatRestartsMidTestStopsItNeedsHomingAndGetsItsGainsAgain() {
+    // Decisions 616 and 617: back within half a second, so never missing, but its encoder reads zero.
+    FakeMotorChannel motor = new FakeMotorChannel(60);
+    double[] pos = {45};
+    double[] kP = {0.1};
+    TunableSystem s = pivot(motor, pos, kP);
+    onBlocks();
+    loop(2);
+    nt.getDoubleTopic(SlothTuneTopics.SYSTEMS_GAINS + "Intake pivot/kP").publish().set(0.3);
+    nt.getIntegerTopic(SlothTuneTopics.SYSTEMS_APPLY_BOOT_ID).publish().set(tune.bootId());
+    nt.getIntegerTopic(SlothTuneTopics.SYSTEMS_APPLY_SEQ).publish().set(1);
+    loop(2);
+    assertEquals(0.3, kP[0], 1e-12);
+    String[] args = {"system", "0", "vmax", "60", "amax", "120", "a", "20", "b", "70", "hold_s", "3"};
+    send("system_step", "ALL", args);
+    loop(30);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), ackMessage() + tune.message());
+    assertNull(s.notReady());
+    motor.resetFlag = true;  // its breaker blinked
+    kP[0] = 0.1;             // what is saved in it
+    loop(8);
+    assertEquals(SlothTune.State.ABORTED, tune.state(), tune.message());
+    assertTrue(tune.message().contains("Intake pivot controller lost power and restarted during the test"), tune.message());
+    assertTrue(s.notReady().contains("Home Intake pivot first: its controller lost power"), s.notReady());
+    assertEquals(0.1, kP[0], 1e-12, "left alone for a second: it may drop again");
+    send("drive_step", "ALL");
+    loop(1);
+    assertTrue(ackMessage().contains("being sent to it again"), ackMessage());
+    loop(60);
+    assertEquals(0.3, kP[0], 1e-12, "the gain being tried is back");
+    s.home(false, 0);
+    assertNull(s.notReady(), "homed again");
+    send("system_step", "ALL", args);
+    loop(20);
+    assertEquals(SlothTune.State.RUNNING, tune.state(), "an old restart stops nothing: " + ackMessage() + tune.message());
+  }
+
+  @Test
+  void aSteeringControllerThatRestartsIsSetFromThePodsAbsoluteEncoder() {
+    // Decision 618: its own encoder starts at zero, so the pod would point off by where it was.
+    ds.enabled = false;
+    loop(60);
+    int before = io.applied.size();
+    io.steerOff[1] = -77;
+    io.steerMotors[1].resetFlag = true;
+    loop(40);
+    assertEquals(0, io.steerOff[1], 1e-12);
+    assertEquals(1, io.seeds, "once, and only that pod");
+    assertTrue(tune.motors().events().stream().anyMatch(e -> e.contains("set from the pod's absolute encoder")),
+        tune.motors().events().toString());
+    assertEquals(before, io.applied.size(), "no gain was being tried, so none is sent");
+
+    io.seedFails = true;
+    io.steerOff[2] = 40;
+    io.steerMotors[2].resetFlag = true;
+    loop(120);
+    assertTrue(tune.motors().events().stream().anyMatch(e -> e.contains("may point the wrong way")),
+        "said, when it didn't take");
+
+    io.absoluteFeedback = true;
+    int seeds = io.seeds;
+    io.steerMotors[3].resetFlag = true;
+    loop(60);
+    assertEquals(seeds, io.seeds, "a pod that steers on its absolute encoder lost nothing");
+  }
+
+  @Test
+  void gainsBeingTriedAreSentAgainAfterARestartButNeverOnAMatchField() {
+    loop(1);
+    nt.getDoubleTopic(SlothTuneTopics.GAINS + "Steer/kP").publish().set(0.02);
+    nt.getIntegerTopic(SlothTuneTopics.GAINS_BOOT_ID).publish().set(tune.bootId());
+    nt.getIntegerTopic(SlothTuneTopics.GAINS_APPLY_SEQ).publish().set(1);
+    loop(2);
+    assertEquals(0.02, io.steerPid[0], 1e-12);
+    io.applied.clear();
+    ds.fms = true;
+    io.steerMotors[0].resetFlag = true;
+    loop(100);
+    assertFalse(io.applied.contains("steerPid:0"), "not on a match field: " + io.applied);
+    ds.fms = false;
+    loop(60);
+    assertTrue(io.applied.contains("steerPid:0") && io.applied.contains("steerPid:3"), io.applied.toString());
+    assertEquals(0.02, io.podSteerPid[0][0], 1e-12);
+    int n = io.applied.size();
+    loop(100);
+    assertEquals(n, io.applied.size(), "once");
+  }
+
   @Test
   void aTestThatCannotStartStopsWithoutEndingTheRobotProgram() {
     // Review 12-02: a throw in a test's start once threw out of robotPeriodic, ending the robot program.

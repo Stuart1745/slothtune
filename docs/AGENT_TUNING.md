@@ -249,6 +249,7 @@ Act on `next.action` and only on it. Every action is one the commands (`brief --
 | `ROBOT_MOVED` | The drive backlash push moved the robot: rerun with a smaller `volts`, on carpet that grips. |
 | `NEEDS_FOUR_MODULES` | The drive backlash test pushes diagonals against each other: it runs on a four-module swerve only. |
 | `BATTERY` | Swap the battery (and pick its number). |
+| `MOTOR_RESTARTED` | A drive or steering controller, or one of the mechanism being tested, lost power for a moment and started again during the test: its encoder went back to zero and its gains to the saved ones. A person checks its power leads and breaker. The robot sends the gains again by itself; a pivot or elevator needs homing again. |
 | `MOTOR_LOST` | A drive or steering controller, or one of the mechanism being tested, dropped off the CAN bus (a mechanism test doesn't start without one either): check its light and connectors; never just rerun. |
 | `MOTOR_GUARD` | A motor is hot or stalled: let it cool; never override. |
 | `DISABLED`, `NEEDS_DISABLED` | The Driver Station mode is wrong for this test: ask a person. |

@@ -46,6 +46,13 @@ final class SystemLimitsProcedure implements Procedure {
     return false;
   }
 
+  /** Decision 615: a controller off the bus leaves its last position standing, and can't be set to coast. */
+  @Override
+  public java.util.List<String> mechanismMotors(TestContext ctx) {
+    TunableSystem s = pick(ctx);
+    return s == null ? java.util.List.of() : s.motors;
+  }
+
   @Override
   public boolean movesChassis(TestContext ctx) {
     return false;

@@ -42,6 +42,13 @@ final class FakeDrivetrain implements DrivetrainIO {
   final FakeMotorChannel[] steerMotors = {
     new FakeMotorChannel(20), new FakeMotorChannel(20), new FakeMotorChannel(20), new FakeMotorChannel(20)
   };
+  /** How far each steering motor's own encoder is from its pod, degrees: a restart zeroes it. */
+  final double[] steerOff = new double[4];
+  /** Steers on the absolute encoder: nothing to set after a restart. */
+  boolean absoluteFeedback;
+  int seeds;
+  /** Its setPosition doesn't take. */
+  boolean seedFails;
   boolean coast;
   boolean stopped;
   /**
@@ -175,7 +182,19 @@ final class FakeDrivetrain implements DrivetrainIO {
 
   @Override
   public double steerMotorDeg(int m) {
-    return steer[m];
+    return steer[m] + steerOff[m];
+  }
+
+  @Override
+  public boolean seedSteer(int m) {
+    if (absoluteFeedback) {
+      return false;
+    }
+    seeds++;
+    if (!seedFails) {
+      steerOff[m] = 0;
+    }
+    return true;
   }
 
   @Override

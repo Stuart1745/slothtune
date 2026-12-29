@@ -379,6 +379,8 @@ STOP_CODES = [
     # Homing a relative encoder (system_home), and what refuses a mechanism that isn't homed.
     ("never needs homing", "HOME_NOT_NEEDED"), (", outside its limits (", "OUTSIDE_LIMITS"),
     ("first: its encoder starts wherever", "NOT_HOMED"), ("no saved limits to home to", "NO_LIMITS"),
+    ("first: its controller lost power", "NOT_HOMED"), ("lost power and restarted during", "MOTOR_RESTARTED"),
+    ("being sent to it again", "BUSY"),
     ("is homed;", "BAD_ARGS"), ("while it was read", "HOMING_MOVED"),
     # A reading that dropped out (more specific than "can't read", a missing hook, below).
     ("position reading stopped:", "SENSOR_LOST"), ("has no position reading", "SENSOR_LOST"),
