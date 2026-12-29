@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 629)
+## Through the night (2026-12-26 to 27, decisions 475 to 630)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1488,6 +1488,11 @@ Looked at and left alone, so nobody chases them again:
   sessions on the laptop 16 drove that long, and four of them come out differently. In two the CAN bus was 85.5% busy while driving and had
   read as 60 to 64%; in one the trip time's worst was 54 ms and had read as 8; and one loses a trip time warning that the time disabled had
   given it. Recommendation: keep.
+- **630. After the match says when the CAN bus or the CPU was full while driving.** Both were only on the network check's list, for the newest
+  session. After the match, which looks across sessions, listed the CAN bus among what a Driver Station log can't show. Each now has its row,
+  with the network check's limits (over 70% of the bus, over 95% of the CPU), its causes and a link to the Troubleshoot check, and is said to
+  be clean when it was. A match log's own CAN budget says which SPARKs send the most, so when it speaks the row leaves the report. Of one
+  robot's last eight sessions on the laptop four have the row, 98% at worst. Recommendation: keep.
 
 ## When the robots are back, in order
 

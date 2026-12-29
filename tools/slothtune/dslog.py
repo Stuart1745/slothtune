@@ -2364,6 +2364,7 @@ def first_ds_file_summary(path):
 # WPILib's "Loop time of 0.02s overrun", and the watchdog's own "CommandScheduler loop overrun".
 # Only the message itself, not its stack trace or the Tracer's epoch list that quote it.
 _OVERRUN = re.compile(r"\s*(loop time of [\d.]+ ?s overrun|commandscheduler loop overrun)", re.I)
+CPU_FULL_PCT = 95     # the roboRIO's CPU at its 95% point: past this the code is waiting for it
 CAN_BUSY_PCT = 70     # past this the bus delivers frames late (REV and WPILib both advise staying under it)
 
 
@@ -2487,7 +2488,7 @@ def checks(s):
     wifi = _wifi_check(s, where, drops)
     if wifi:
         out.append(wifi)
-    if (s.get("cpu_p95_pct") or 0) > 95:
+    if (s.get("cpu_p95_pct") or 0) > CPU_FULL_PCT:
         out.append(_check("dslog-cpu", "warn", f"The {'robot controller' if first else 'roboRIO'}'s CPU ran at {s['cpu_p95_pct']:g}%{then}",
                           "Robot code using all of the CPU misses its loops; the Driver Station can then report "
                           "lost communication even with a good link. Look for loops doing too much work."))

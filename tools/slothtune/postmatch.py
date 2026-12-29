@@ -726,11 +726,15 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
     # needs one that was enabled, and what the robot code said needs the session's messages file.
     on = {i for i, d in enumerate(ds) if (d.get("enabled_s") or 0) > 0}
     heard = {i for i, d in enumerate(ds) if d.get("said", True)}
-    needs = {"ds_stall": on, "log_cut": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
+    judged = {i for i, d in enumerate(ds) if d.get("judged") == "enabled"}
+    needs = {"can_busy": {i for i in judged if ds[i].get("can_p95_pct") is not None},
+             "cpu_full": {i for i in judged if ds[i].get("cpu_p95_pct") is not None}, "ds_stall": on, "log_cut": on, "comms_stop": on & heard, "code_crash": heard, "library_loop": heard, "rio_storage": heard}
     clean = [_none_in(words, len(needs.get(kind, reads)), k, noun)
              for kind, words in (("ds_drop", "The Driver Station's link: no drops"),
                                              ("ds_stall", "The robot program freezing while enabled: none"),
                                              ("brownout", "Brownouts: none"),
+                                             ("can_busy", f"The CAN bus over {dslog.CAN_BUSY_PCT}% busy while driving: no"),
+                                             ("cpu_full", "The roboRIO's CPU full while driving: no"),
                                              ("code_crash", "The robot code crashing: no sign of it"),
                                              ("log_cut", "The roboRIO restarting while enabled: none"),
                                              ("no_code", "The robot code failing to start: no sign of it"),
@@ -744,7 +748,7 @@ def ds_only(team=None, newest=NEWEST, summaries=None, noun="session", wiring_map
         clean = [c.replace("freezing while enabled: none", "freezing while enabled: only as Sloth Tune's own tests "
                            "started and ended, which is expected") for c in clean]
     no_log = any((d.get("rio") or {}).get("no_log_kept") for d in ds)
-    cant = ["Motors, currents, the CAN bus, commands, vision and the robot's own checks: a Driver Station log has "
+    cant = ["Motors, currents, the CAN bus's errors, commands, vision and the robot's own checks: a Driver Station log has "
             "none of them, only what the robot code said in words. They are in the robot's own match log"
             + (", and this robot said it keeps none: put a FAT32 USB stick in the roboRIO."
                if no_log else ": connect to the robot and press Pull now.")]
@@ -1093,6 +1097,35 @@ CATALOG = {
                "sits.", "Mount it high and in the open."),
             _c("rare", "A failing radio", "The same in every place and every match.", "Swap the radio.")],
         "learn": ["robot_network"]},
+    # Decision 630: the Driver Station's reading, while the robot was enabled.
+    "can_busy": {
+        "title": "The CAN bus was busy while driving", "level": "warn",
+        "what": f"Over {dslog.CAN_BUSY_PCT}% there is little room for a burst: messages wait their turn, so commands and "
+                "readings arrive late, the robot can lurch, and a controller can look as if it dropped off.",
+        "causes": [
+            _c("common", "The motor controllers report more often than anything needs: each one sends every status "
+               "message whether or not the code reads it", "The match log's build quality adds up each SPARK's status "
+               "messages and names the busiest. In the code: signals settings in each SPARK's config.",
+               "Make the periods longer for what the code never reads. Keep the applied output fast on motors that "
+               "others follow."),
+            _c("less common", "A bad CAN joint: each error makes a device send again", "The Wiring tab's CAN error "
+               "counters while someone wiggles the cable.", "Fix the joint it points at."),
+            _c("rare", "More devices than one bus has room for", "REV Hardware Client lists every device on the bus.",
+               "Take off what the robot doesn't use.")],
+        "learn": ["can_load", "can_bus"]},
+    "cpu_full": {
+        "title": "The robot controller's CPU was full while driving", "level": "warn",
+        "what": "With no CPU to spare the robot code misses its 20 ms loops, the robot stutters, and the Driver Station "
+                "can report lost communication on a good link.",
+        "causes": [
+            _c("common", "Too much work in a loop: vision, path building, or printing to the console every loop",
+               "AdvantageScope: LoggedRobot/UserCodeMS shows which part took the time.", "Move the slow work out "
+               "of the loop, or do it once."),
+            _c("less common", "Another program on the robot controller: a camera stream, or a dashboard server",
+               "Its CPU with the robot code running but disabled.", "Move camera work to a coprocessor."),
+            _c("rare", "Java's garbage collection running all the time", "AdvantageScope: LoggedRobot/GCTimeMS.",
+               "Make fewer new objects in each loop.")],
+        "learn": ["zero_order_hold"]},
     "no_match_log": {
         "title": "The robot keeps no match log", "level": "warn",
         "what": "When the robot code started it said it has nowhere to keep a match log. After the match then has "
@@ -1454,6 +1487,7 @@ LINKS = {
     "spark_config": ("motor_dead", "Controller on the CAN bus"), "spark_quiet": ("motor_dead", "Controller on the CAN bus"),
     "overrun": ("jerky", "No loop overruns"), "ds_stall": ("jerky", "No loop overruns"),
     "late_loops": ("jerky", "No loop overruns"), "library_loop": ("jerky", "No loop overruns"),
+    "can_busy": ("jerky", "CAN bus under 70%"), "cpu_full": ("jerky", "No loop overruns"),
     "ds_laptop": ("jerky", "Link steady in the log"), "ds_link": ("comms_drops", "Laptop on a cable at home"),
     "comms_stop": ("comms_drops", "Laptop on a cable at home"), "ds_battery": ("comms_drops", "Adapter never paused"),
     "ds_drop": ("comms_drops", "Radio power, Ethernet tight"), "radio_lost": ("comms_drops", "Radio power, Ethernet tight"),
@@ -1602,9 +1636,16 @@ def trend(counts, noun="match", could=None):
 
 
 # Decision 599: what only the Driver Station's own log shows, and which of it needs no enabled robot.
-DS_KINDS = {"ds_drop", "ds_stall", "ds_battery", "ds_link", "pdh_gone", "no_code", "rio_storage", "no_match_log"}
-ANY_TIME = DS_KINDS - {"ds_stall"} | {"code_crash", "camera_gone", "camera_name", "camera_version", "spark_config",
+DS_KINDS = {"ds_drop", "ds_stall", "ds_battery", "ds_link", "can_busy", "cpu_full", "pdh_gone", "no_code", "rio_storage", "no_match_log"}
+ANY_TIME = DS_KINDS - {"ds_stall", "can_busy", "cpu_full"} | {"code_crash", "camera_gone", "camera_name", "camera_version", "spark_config",
                                       "spark_kind", "gyro_config"}
+
+
+def one_can_row(found):
+    """The Driver Station's busy CAN bus (decision 630) leaves when build quality has it from the match log's own
+    budget, which says more: which SPARKs send the most."""
+    told = any(x["kind"] in ("bq:can_load", "bq:can_budget") for x in found)
+    return [x for x in found if not (told and x["kind"] == "can_busy")]
 
 
 def could_show(kind, sub, matches, ds, counts):
@@ -1817,6 +1858,13 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             if (trip.get("median") or 0) > 20 or (loss.get("mean") or 0) > 5:
                 add("ds_link", None, i, f"Trip time {trip.get('median')} ms typically ({trip.get('p95')} ms at worst); "
                     f"packet loss {loss.get('mean')}% on average.", dsrc)
+            if d.get("judged") == "enabled":     # decision 630
+                can, cpu = d.get("can_p95_pct") or 0, d.get("cpu_p95_pct") or 0
+                if can > dslog.CAN_BUSY_PCT:
+                    bus = f"CAN bus {d['can_bus']}" if d.get("can_bus") is not None else "The CAN bus"
+                    add("can_busy", None, i, f"{bus} was over {can:g}% busy for 5% of the time enabled.", dsrc, can)
+                if cpu > dslog.CPU_FULL_PCT:
+                    add("cpu_full", None, i, f"The CPU was over {cpu:g}% for 5% of the time enabled.", dsrc, cpu)
 
     out = []
     for (kind, sub), g in groups.items():
@@ -1863,6 +1911,8 @@ def issues(matches, ds=None, wiring_map=None, noun="match"):
             worst = f"longest {max(vals):.2f} s"
         elif kind == "rio_storage" and vals:
             worst = f"lowest {min(vals):g} MB free"
+        elif kind in ("can_busy", "cpu_full") and vals:
+            worst = f"highest {max(vals):g}%"
         elif kind == "radio_lost" and vals:
             worst = f"longest {max(vals):.0f} s"
         elif kind in ("path_end", "set_down") and vals:
@@ -2201,6 +2251,7 @@ def report(paths, wiring_map=None, ds_sessions=None, cache=READS, noun="match", 
     found = issues(reads, ds, wiring_map, noun)
     bq = BQ.judge_logs([m["bq"] for m in reads], wiring_map) if reads else []
     found += from_build_quality(bq, len(reads), found)
+    found = one_can_row(found)
     tags, tag_notes = tag_issues(reads, (wiring_map or {}).get("tagOffsets"), noun)
     found += tags
     found.sort(key=lambda x: (LEVEL_RANK.get(x["level"], 2), TREND_RANK.get(x["trend"], 9)))
