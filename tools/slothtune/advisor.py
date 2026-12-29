@@ -1627,7 +1627,9 @@ def spin_report(result):
     report["measured"] = {"gyro_over_command": g_ratio, "wheels_over_command": w_ratio,
                           "gyro_over_wheels": g_ratio / w_ratio if w_ratio else float("nan")}
     if env == "BLOCKS":
-        report["targets"] = [_grade("gyro rotation on blocks (ratio)", abs(g_ratio), 0.05)]
+        report["targets"] = [_grade("gyro rotation on blocks (ratio)", abs(g_ratio), 0.05),
+                             # Decision 610: wheels that never turned kept the gyro still too, and scored 100.
+                             _grade("wheels reach the speed asked (ratio)", w_ratio, 0.8, lower_is_better=False)]
         report["summary"] = f"On blocks: wheels at {w_ratio * 100:.0f}% of command, gyro still."
         if w_ratio < 0.8:
             F.append(finding("warn", "Wheels did not reach the commanded spin speed",
@@ -1828,6 +1830,9 @@ def heading_report(result, gains=None):
     return _finish(report)
 
 
+STRAIGHT_FAR = 0.7        # decision 610: a run that went less of its distance than this shows nothing about drift
+
+
 def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
     ch, meta = result["channels"], result.get("meta", {})
     t, cmd = ch.get("t", []), ch.get("cmd_vx", [])
@@ -1851,6 +1856,19 @@ def straight_report(result, measured_forward_m=None, measured_lateral_m=None):
     dist = meta.get("distance_m", fwd)
     report["measured"] = {"odometry_forward_m": fwd, "odometry_lateral_m": lat,
                           "heading_change_deg": dh, "commanded_m": dist}
+    if A.finite(dist) and dist > 0 and not (A.finite(fwd) and fwd >= STRAIGHT_FAR * dist):
+        # Decision 610: a robot that stood still kept its heading, and scored 100: "Straight and true".
+        went = f"went {U.length(fwd)}" if A.finite(fwd) and fwd >= 0.02 else "went backward" if A.finite(fwd) and fwd <= -0.02 else \
+            "didn't move" if A.finite(fwd) else "has no position"
+        F.append(finding(
+            "error", f"By its odometry the robot {went}: the test asked for {U.length(dist)}",
+            "Its heading over a distance it didn't drive says nothing about drifting, so this run isn't scored. If the robot did drive "
+            "it, the odometry isn't following the wheels: check each pod's drive reading on Live. If it didn't, find what held it "
+            "(a motor with no power, a wheel on blocks, or something in the way), then run it again.",
+            {"type": "troubleshoot", "symptom": "robot_slow"}, code="straight.short"))
+        report["summary"] = f"Straight: the robot {went} of {U.length(dist)}. Not scored." if A.finite(fwd) and fwd >= 0.02 else \
+            f"Straight: the robot {went}. Not scored."
+        return _finish(report)
     report["targets"] = [_grade("heading change (deg)", abs(dh), 1.0)]
     # AprilTags, when a camera saw them standing still at the start and at the far end: the ground
     # truth without a tape. The distance between the two poses (field frame, so its length).

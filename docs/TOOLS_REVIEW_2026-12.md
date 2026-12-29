@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 609)
+## Through the night (2026-12-26 to 27, decisions 475 to 610)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1394,6 +1394,9 @@ Looked at and left alone, so nobody chases them again:
   a duty too low to reach the limit, or an encoder nothing reads looks the same, and it said "held at every current" and offered 3 A to
   save. The report now wants the motor's own current to reach half the limit it is judged at, and its position to have moved at all;
   otherwise it says which is missing and suggests nothing. Never tried on a real mechanism. Recommendation: keep.
+- **610. A robot that didn't move doesn't pass.** The straight line was scored only on its heading, so a robot that stood still scored 100:
+  "Straight and true". Under 70% of the distance it was asked for, it now says how far it went and isn't scored. A spin on blocks was
+  scored only on the gyro staying still; the wheels reaching 80% of the speed asked is now a goal too. Recommendation: keep.
 
 ## When the robots are back, in order
 
