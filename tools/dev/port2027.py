@@ -174,7 +174,7 @@ BLOCKS = [
 ]
 
 # A 2026 file with a 2027 one of its own, whole: YAGSL was written again.
-WHOLE = {"YagslDrivetrainIO": "f9e7c45505f2"}
+WHOLE = {"YagslDrivetrainIO": "489839af4bc5"}
 
 
 # Tests of a library with no 2027 build yet: take one out once it has (PathPlannerLib, decision 564).

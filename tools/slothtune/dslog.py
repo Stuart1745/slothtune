@@ -1181,7 +1181,8 @@ def after_reboot(names):
     return " Its own encoder starts again from zero." + "".join(text for kind, text in (
         ("steer", " A steering one leaves its pod pointing the wrong way until the robot code restarts (a Sloth Tune library "
                   "from 2026-12-28 on sets it again)."),
-        ("drive", " A drive one makes the robot's place on the field jump, so an auto ends in the wrong place."),
+        ("drive", " A drive one makes the robot's place on the field jump, so an auto ends in the wrong place (a Sloth Tune library "
+                  "from 2026-12-29 on puts it back)."),
         ("mechanism", " An arm or elevator that reads that encoder has its targets and limits in the wrong place until it is "
                       "homed again.")) if kind in kinds)
 

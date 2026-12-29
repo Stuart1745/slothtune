@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 27, decisions 475 to 619)
+## Through the night (2026-12-26 to 27, decisions 475 to 620)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1427,12 +1427,17 @@ Looked at and left alone, so nobody chases them again:
 - **618. A pod is lined up again when its steering controller restarts.** Both robots steer on the motor's own encoder, set from the absolute one only at
   startup, so a blink of power left that pod pointing the wrong way until the code restarted. It is now set again within about a second, and the
   Driver Station is told if that didn't work. This one acts in matches too. It only sends one position, never a setting. A drive controller's
-  restart still makes the robot's position on the field jump: vision has to correct that. Needs a deploy; never tried on a real robot.
+  restart still makes the robot's position on the field jump: see 620. Needs a deploy; never tried on a real robot.
   Recommendation: keep, after the robot-day check.
 - **619. Troubleshoot says what a restarted controller leaves wrong.** The logs already named a controller that rebooted, but only the "cuts out"
   problem read them, and the report said its motor "stopped until it was back". Its encoder starts from zero, so the trouble stays: a crooked
   wheel, an auto that ends in the wrong place, an arm that misses its targets. Each of those problems now has the question, answered from the last
   log, and only by the right kind of controller: an intake's restart is not blamed for a wheel. No deploy needed. Recommendation: keep.
+- **620. The robot's place on the field survives a drive controller's restart.** This is what 618 left open. The wheel's distance falls to zero, odometry
+  takes that as the wheel rolling all the way back, and the place jumps by about a quarter of everything that wheel had driven. The distance is now
+  put back, which undoes the jump. It takes both signs, the fall to zero and the controller saying it restarted, so the place is wrong for
+  about a third of a second. If it doesn't take, the Driver Station is told. This one acts in matches too. Needs a deploy; never tried on a real robot.
+  Recommendation: keep, after the robot-day check.
 
 ## When the robots are back, in order
 

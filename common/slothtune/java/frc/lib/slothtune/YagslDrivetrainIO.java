@@ -943,6 +943,15 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
     return true;
   }
 
+  @Override
+  public boolean setDrivePosition(int m, double metres) {
+    if (sim) {
+      return false;
+    }
+    modules[m].getDriveMotor().setPosition(metres);
+    return true;
+  }
+
   /** Every pod back on its motor encoder, scaled by its gear ratio, re-seeded from the absolute reading. */
   private String backToMotor() {
     for (SwerveModule module : modules) {

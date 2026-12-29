@@ -253,6 +253,14 @@ public interface DrivetrainIO {
     return false;
   }
 
+  /**
+   * Sets one drive motor's encoder to this distance, metres, after its controller restarted and lost it
+   * (decision 620). False if this drivetrain can't.
+   */
+  default boolean setDrivePosition(int module, double metres) {
+    return false;
+  }
+
   /** Re-syncs the steering motor encoder to the absolute encoder when the module is still. */
   ApplyResult applyEncoderAutoSync(boolean enabled, double deadbandDeg);
 

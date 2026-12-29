@@ -3,7 +3,7 @@ package frc.lib.slothtune;
 import java.util.List;
 
 /**
- * Decisions 616 to 618: what a motor controller loses when its power blinks (a loose lead, a breaker)
+ * Decisions 616 to 618 and 620: what a motor controller loses when its power blinks (a loose lead, a breaker)
  * while the robot code keeps running, put back or said. It starts again with what is saved in it:
  *
  * <ul>
@@ -11,6 +11,8 @@ import java.util.List;
  *       encoder isn't homed any more;
  *   <li>a pod steering on its motor's encoder would point off by as much for the rest of the match: it
  *       is set from the pod's absolute encoder again, as at startup;
+ *   <li>a drive wheel's distance falls to 0, and odometry takes that as the wheel rolling all the way
+ *       back, so the robot's place jumps: the distance is put back, and the place comes back with it;
  *   <li>the gains sent to it since the code started were never saved in it: they are sent again,
  *       never on a match field or during a test.
  * </ul>
@@ -25,6 +27,16 @@ final class Restarts {
   /** The pod is set once it turns slower than this, degrees a loop, or after {@link #STILL_WAIT_S}. */
   static final double STILL_DEG = 0.5;
   static final double STILL_WAIT_S = 1.0;
+  /**
+   * A wheel that had rolled this far, metres, and reads this near zero one loop later has lost its distance.
+   * Less than that moves the robot's place by under a quarter of it.
+   */
+  static final double LOST_M = 1.0;
+  static final double NEAR_ZERO_M = 0.4;
+  /** The controller must say it restarted within this long, or it was code that set the wheels to zero. */
+  static final double SAYS_SO_S = 1.5;
+  /** Distances aren't judged this soon after the code starts: YAGSL sets them to zero then. */
+  static final double STARTUP_S = 3.0;
   private static final double SEED_WAIT_S = 0.15;
   private static final int TRIES = 4;
 
@@ -40,6 +52,13 @@ final class Restarts {
   private final double[] seedAtS;
   private final int[] seedTries;
   private final double[] lastDeg;
+  /** The wheel's distance last loop; what it lost, NaN when nothing; when; when to try again, and tries. */
+  private final double[] lastM;
+  private final double[] lostM;
+  private final double[] lostAtS;
+  private final double[] putBackAtS;
+  private final int[] putBackTries;
+  private double startS = Double.NaN;
   private double gainsAtS = Double.NaN;
   private int gainTries;
 
@@ -60,6 +79,11 @@ final class Restarts {
     seedAtS = filled(n, Double.NaN);
     lastDeg = filled(n, Double.NaN);
     seedTries = new int[n];
+    lastM = filled(n, Double.NaN);
+    lostM = filled(n, Double.NaN);
+    lostAtS = filled(n, Double.NaN);
+    putBackAtS = filled(n, Double.NaN);
+    putBackTries = new int[n];
   }
 
   private static double[] filled(int n, double v) {
@@ -83,6 +107,9 @@ final class Restarts {
 
   /** Every loop, after the motor guard. {@code blocked}: why no gain may change now, or null. */
   void update(double now, String blocked) {
+    if (Double.isNaN(startS)) {
+      startS = now;
+    }
     for (int m = 0; m < steerName.length; m++) {
       double steer = lastReset(steerName[m]);
       double drive = lastReset(driveName[m]);
@@ -97,6 +124,7 @@ final class Restarts {
         driveSeenS[m] = drive;
         gainsLost(now);
       }
+      distance(m, now);
       if (now >= seedAtS[m]) {
         seed(m, now);
       }
@@ -159,6 +187,50 @@ final class Restarts {
       seedTries[m]++;
       // Nothing to set on a pod that steers on its absolute encoder: that one lost nothing.
       seedAtS[m] = io.seedSteer(m) ? now + SEED_WAIT_S : Double.NaN;
+    }
+  }
+
+  /**
+   * Decision 620: one wheel's distance put back after its drive controller restarted. Odometry adds up the
+   * changes, so the jump back undoes the jump to zero. It takes both signs: the distance fell to zero in one
+   * loop, and the controller says it restarted.
+   */
+  private void distance(int m, double now) {
+    double was = lastM[m];
+    double at = io.drivePositionM(m);
+    lastM[m] = at;
+    if (now - startS < STARTUP_S) {
+      return;
+    }
+    if (Math.abs(was) >= LOST_M && Math.abs(at) <= NEAR_ZERO_M) {
+      lostM[m] = was;
+      lostAtS[m] = now;
+      putBackTries[m] = 0;
+      putBackAtS[m] = now;
+    }
+    if (Double.isNaN(lostM[m])) {
+      return;
+    }
+    if (putBackTries[m] == 0 && driveSeenS[m] < lostAtS[m] - SAYS_SO_S) {
+      if (now - lostAtS[m] > SAYS_SO_S) {
+        lostM[m] = Double.NaN;  // no restart: code set the wheels to zero, and knows it did
+      }
+      return;
+    }
+    if (putBackTries[m] > 0 && (at - was) * Math.signum(lostM[m]) > Math.abs(lostM[m]) / 2) {
+      lostM[m] = Double.NaN;
+      guard.log(now, driveName[m] + " restarted: its wheel's distance was put back, so the robot's place on the field holds.");
+    } else if (now >= putBackAtS[m]) {
+      if (putBackTries[m] >= TRIES || !io.setDrivePosition(m, lostM[m] + at)) {
+        if (putBackTries[m] > 0) {
+          guard.alert(now, driveName[m] + " restarted and its wheel's distance couldn't be put back: the robot's place on the"
+              + " field is wrong until a camera sees a tag.");
+        }
+        lostM[m] = Double.NaN;
+        return;
+      }
+      putBackTries[m]++;
+      putBackAtS[m] = now + SEED_WAIT_S;
     }
   }
 

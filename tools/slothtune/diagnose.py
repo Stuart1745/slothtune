@@ -779,7 +779,8 @@ SYMPTOMS = [
                      "The controller started again with its encoder at zero, so the robot thought it had jumped across the field and "
                      "drove the rest of the auto from there.",
                      "Robot off: tug that controller's power wires at both ends and tighten its PDH port. The next enable starts from "
-                     "the right place once the auto sets its starting pose.", 1),
+                     "the right place once the auto sets its starting pose. Deploy a Sloth Tune library from 2026-12-29 or later: "
+                     "it puts the place back by itself.", 1),
             check("Does odometry go the right way (robot forward = pose x up)?",
                   "'Goes the wrong way for the stick': stick forward, pose x up.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",

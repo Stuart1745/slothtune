@@ -256,6 +256,15 @@ public final class YagslDrivetrainIO implements DrivetrainIO {
   }
 
   @Override
+  public boolean setDrivePosition(int m, double metres) {
+    if (sim) {
+      return false;
+    }
+    driveOf(m).setEncoderPosition(Meters.of(metres));
+    return true;
+  }
+
+  @Override
   public double steerSetpointDeg(int m) {
     return Double.isFinite(steerCommandDeg[m]) ? steerCommandDeg[m] : drive.getDesiredModuleStates()[m].angle.getDegrees();
   }

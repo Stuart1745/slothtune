@@ -47,6 +47,9 @@ final class FakeDrivetrain implements DrivetrainIO {
   /** Steers on the absolute encoder: nothing to set after a restart. */
   boolean absoluteFeedback;
   int seeds;
+  /** The drive motors' controllers, when a test wants them watched. */
+  FakeMotorChannel[] driveMotors;
+  int distancesSet;
   /** Its setPosition doesn't take. */
   boolean seedFails;
   boolean coast;
@@ -506,6 +509,20 @@ final class FakeDrivetrain implements DrivetrainIO {
   @Override
   public double[] driveFeedforward(int m) {
     return ff[m].clone();
+  }
+
+  @Override
+  public boolean setDrivePosition(int m, double metres) {
+    distancesSet++;
+    if (!seedFails) {
+      position[m] = metres;
+    }
+    return true;
+  }
+
+  @Override
+  public MotorGuard.MotorChannel driveMotorChannel(int m) {
+    return driveMotors == null ? null : driveMotors[m];
   }
 
   @Override

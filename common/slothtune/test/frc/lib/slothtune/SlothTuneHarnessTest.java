@@ -633,6 +633,46 @@ class SlothTuneHarnessTest {
   }
 
   @Test
+  void aWheelsDistanceIsPutBackAfterItsDriveControllerRestarts() {
+    // Decision 620: odometry takes the fall to zero as the wheel rolling all the way back.
+    io.driveMotors = new FakeMotorChannel[] {
+      new FakeMotorChannel(60), new FakeMotorChannel(60), new FakeMotorChannel(60), new FakeMotorChannel(60)};
+    tune = new SlothTune(io, nt, ds, () -> now[0], "test robot", SlothTuneConfig.parse("{}"), false, owner, true);
+    ds.enabled = false;
+    io.position[1] = 30;
+    loop(20);
+    io.position[1] = 0;     // the code starting: YAGSL sets them all to zero
+    loop(200);
+    assertEquals(0, io.distancesSet, "not in the first seconds");
+
+    java.util.Arrays.fill(io.position, -12);
+    loop(5);
+    java.util.Arrays.fill(io.position, 0);
+    loop(120);
+    assertEquals(0, io.distancesSet, "code set the wheels to zero: no controller restarted");
+
+    java.util.Arrays.fill(io.position, -12);
+    loop(5);
+    io.position[1] = 0.1;   // it came back, and the wheel has rolled a little since
+    loop(3);
+    assertEquals(0, io.distancesSet, "not before the controller says it restarted");
+    io.driveMotors[1].resetFlag = true;
+    loop(40);
+    assertEquals(-11.9, io.position[1], 1e-9);
+    assertEquals(1, io.distancesSet, "once, and only that wheel");
+    assertTrue(tune.motors().events().stream().anyMatch(e -> e.contains("place on the field holds")),
+        tune.motors().events().toString());
+
+    io.seedFails = true;
+    io.position[2] = 0;
+    io.driveMotors[2].resetFlag = true;
+    loop(120);
+    assertTrue(io.distancesSet <= 5, "it gives up: " + io.distancesSet);
+    assertTrue(tune.motors().events().stream().anyMatch(e -> e.contains("until a camera sees a tag")),
+        "said, when it didn't take");
+  }
+
+  @Test
   void gainsBeingTriedAreSentAgainAfterARestartButNeverOnAMatchField() {
     loop(1);
     nt.getDoubleTopic(SlothTuneTopics.GAINS + "Steer/kP").publish().set(0.02);
