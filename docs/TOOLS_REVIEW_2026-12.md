@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 720)
+## Through the night (2026-12-26 to 30, decisions 475 to 722)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2180,6 +2180,25 @@ they are seeing and walking them through testing and fixing the problem with del
   a second press or the N key does nothing. If the tool can't be reached, both buttons are live
   again. Tried in a browser with the answer held back 1.8 s, by finger and by mouse: one line in
   the record and one read, after three presses.
+  Recommendation: keep.
+- **721. Typed words about a status light, or about parts coming loose, list the lookup first.**
+  Start here's box found problems only. "Spark blinking red" listed the CAN problem and the LED
+  strips, and "wheel fell off" listed the robot that tips over. Both have a better answer that is
+  not a problem's walk. A light word with a color, a blink or a device ("rio light red", "radio
+  light off", "RSL") now lists "Look up a status light" first, and its card opens Status lights
+  on the device that was named. "Fell off", "came loose" and "loose" list "Check the build
+  quality" first. The problems still follow, six cards in all. Words about the robot's own LED
+  strips ("LED strip stuck on red") still find the LEDs problem and no lookup.
+  Recommendation: keep.
+- **722. Six more things a student types find their problem first.** Forty more phrases were
+  tried. "Arm stuck" found the intake that jams, and "the arm doesn't move" found the arm that
+  shakes: both now find the arm that doesn't get where it's told, then the motor that does
+  nothing. "Robot keeps restarting" found the problem for after a restart: it now finds power
+  that cuts out, and "code keeps restarting" finds the code that crashes. "Robot too fast" found
+  the robot that tips: it now finds driving that is hard to control. "Arm fell" found the robot
+  that tips too: it now finds the arm that sags. "Loose wire" found the robot that drives
+  sideways: it now finds power that cuts out and the CAN problem. "Robot won't move" still finds
+  "Enables, but nothing moves": a test caught the first attempt taking that away.
   Recommendation: keep.
 
 ## When the robots are back, in order

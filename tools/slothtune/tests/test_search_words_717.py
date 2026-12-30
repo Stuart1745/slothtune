@@ -71,8 +71,9 @@ class Lists(unittest.TestCase):
     def test_a_phrase_is_a_pattern_and_the_word_it_becomes(self):
         for find, put in findproblem.PHRASES:
             self.assertTrue(hasattr(find, "sub"))
-            self.assertRegex(put, r"^[a-z]+$")
-            self.assertTrue(any(put in words.split() for words in findproblem.WORDS.values()), put)
+            # One word; decision 722: it may keep the words matched before it ("arm ... won't move").
+            self.assertRegex(put, r"^(?:\\\d)*\s?[a-z]+$")
+            self.assertTrue(any(put.split()[-1] in words.split() for words in findproblem.WORDS.values()), put)
 
 
 if __name__ == "__main__":

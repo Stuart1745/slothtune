@@ -5594,9 +5594,10 @@ def api_symptoms(_):
 
 def api_symptoms_find(q):
     """Decision 705: the problems that the words typed on Start here fit best, the closest first. Ids only:
-    the page already holds every problem's title and what it looks like."""
+    the page already holds every problem's title and what it looks like. ``views`` (decision 721): the
+    lookups those words fit, Status lights or Build quality, which the page offers before the problems."""
     words = str((q or {}).get("q") or "")[:findproblem.LONGEST]
-    return {"ok": True, "q": words, "ids": findproblem.find(words)}
+    return {"ok": True, "q": words, "ids": findproblem.find(words), "views": findproblem.lookups(words)}
 
 
 def api_causes(_):

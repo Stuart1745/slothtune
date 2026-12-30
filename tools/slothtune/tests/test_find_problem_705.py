@@ -120,11 +120,11 @@ class Find(unittest.TestCase):
 class Api(unittest.TestCase):
     def test_it_answers_with_ids_only(self):
         r = server.api_symptoms_find({"q": "arm falls"})
-        self.assertEqual(r, {"ok": True, "q": "arm falls", "ids": findproblem.find("arm falls")})
+        self.assertEqual(r, {"ok": True, "q": "arm falls", "ids": findproblem.find("arm falls"), "views": []})   # views: decision 721
         self.assertEqual(r["ids"][0], "mechanism_sags")
 
     def test_nothing_typed_is_an_empty_list_not_an_error(self):
-        self.assertEqual(server.api_symptoms_find({}), {"ok": True, "q": "", "ids": []})
+        self.assertEqual(server.api_symptoms_find({}), {"ok": True, "q": "", "ids": [], "views": []})
         self.assertEqual(server.api_symptoms_find({"q": ""})["ids"], [])
 
     def test_it_is_a_read(self):
@@ -141,8 +141,9 @@ class Page(unittest.TestCase):
 
     def test_what_fits_takes_the_nine_choices_place_and_a_card_opens_its_problem(self):
         out = JS[JS.index("  function pickOutHtml() {"):JS.index("  function pickHtml() {")]
-        self.assertIn('if (found.length) return `<div class="ts-pick-grid two">${found.map(s => `<button class="ts-pick-card" data-open="${esc(s.id)}" '
-                      'data-tip="trouble.sym.${esc(s.id)}" data-quiet>', out)
+        # Decision 721: a lookup the words fit comes before the problems, in the same grid.
+        self.assertIn('if (found.length || looks.length) return `<div class="ts-pick-grid two">${looks.map(look).join("")}${found.map(s => '
+                      '`<button class="ts-pick-card" data-open="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>', out)
         self.assertIn('<span class="ts-pick-t">${esc(s.title)}</span><span class="ts-pick-s">${esc(s.looks_like)}</span>', out)
         self.assertIn('$$("[data-open]", out).forEach(b => b.onclick = async () => { await open(b.dataset.open); pickGroup = null; });', out)
 

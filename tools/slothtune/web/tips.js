@@ -1578,7 +1578,7 @@ const TIPS = {
   "trouble.start-over": ["Asks every check again, from the first one.", "Pick this when the robot was rewired, repaired or given new code since: an old answer may no longer be true. The earlier answers stay under What we tried.", "troubleshoot_steps"],
   "trouble.near": ["Opens this problem instead: it is close to this one, so it can look alike.", "Read what it looks like first, then start its checks. The closest are first.", null],
   "trouble.find": ["Type what the robot does, in your own words: Sloth Tune lists the problems that fit, the closest first.",
-    "Say what it does and which part: \"arm falls\", \"wheel backwards\", \"keeps disconnecting\". It only lists problems, each with what it looks like: you pick. Clear the box to get the nine choices back.", null],
+    "Say what it does and which part: \"arm falls\", \"wheel backwards\", \"keeps disconnecting\". It lists problems, each with what it looks like: you pick. A blinking status light, or parts coming loose, lists its lookup first. Clear the box for the nine choices.", null],
   "trouble.near-all": ["Shows the problems closest to this one, each with what it looks like.", "Pick the one closest to what you see: it opens in place of this problem. Close leaves this one open.", null],
   "trouble.gone-yes": ["The problem no longer happens: it is closed as fixed, with what was wrong and what fixed it.", "The record goes to History. If it comes back, the case can be opened again and carried on.", null],
   "trouble.gone-no": ["The problem still happens: that fix stays, and the next check starts.", "A problem can have more than one cause. What was fixed is kept in the record.", "troubleshoot_steps"],

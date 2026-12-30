@@ -29,7 +29,15 @@ STOP = frozenset(
 
 # Decision 717: two words that mean one thing are joined before the words are split. "Won't turn on" is
 # about power, not about turning: read word by word it found the motor that won't turn.
-PHRASES = ((re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|start|power)(?:s|ed|ing)? up)\b"), "poweron"),)
+PHRASES = ((re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|start|power)(?:s|ed|ing)? up)\b"), "poweron"),
+           # Decision 722: a part that fell off or came loose did not "fall" the way an arm sags or a robot tips.
+           (re.compile(r"\b(?:fell|fall|falls|falling|came|come|comes|coming|pop|pops|popped|popping) "
+                       r"(?:off|loose|apart|undone|unplugged)\b"), "cameloose"),
+           # "The robot won't move" is the whole robot; "the arm won't move" is one mechanism, or its motor.
+           (re.compile(r"\b(arm|elevator|lift|wrist|pivot|climber|shooter|turret|mechanism|motor)((?: \w+){0,2}) "
+                       r"(?:wont|doesnt|didnt|not|isnt|cant|never|stopped) (?:move|moving|budge|go|going)\b"), r"\1\2 mechstuck"),
+           # Code that keeps restarting is a crash; a robot that keeps restarting is its power.
+           (re.compile(r"\b(?:code|program) (?:keeps? |kept |is |just )?(?:restart|reboot|reset|crash)(?:s|es|ed|ing)?\b"), "codecrash"),)
 
 # A student's word -> the words the problems use. Both sides are stemmed before they are compared.
 ALSO = {
@@ -69,23 +77,25 @@ ALSO = {
 WORDS = {
     "no_comms": "connect connection red ping radio wifi offline poweron",
     "nothing_moves": "poweron",
-    "motor_dead": "dead spin spins spinning turn turning run running",
+    "motor_dead": "dead spin spins spinning turn turning run running stuck mechstuck",
     "robot_wrong_direction": "backwards backward reversed inverted opposite direction",
     "drives_sideways": "drift drifts strafe strafes crab",
     "wont_drive_straight": "curve curves veers pulls straight crooked arc circle circles",
     "robot_slow": "slow slower sluggish speed",
     "sim_ok_robot_wrong": "sim simulation real",
     "comms_drops": "disconnect disconnects disconnecting connection drops lag radio wifi",
-    "no_robot_code": "crash crashes crashed exception code red",
+    "no_robot_code": "crash crashes crashed crashing exception code red codecrash",
     "wont_enable": "enable disabled estop",
-    "cuts_out": "brownout battery voltage power dies resets breaker breakers tripped trips fuse",
+    "cuts_out": "brownout battery voltage power dies resets breaker breakers tripped trips fuse restarts restarting "
+                "reboots rebooting loose cameloose wire wires wiring",
     "button_wrong": "joystick controller gamepad xbox trigger bumper",
     "leds_dark": "lights led strip blinkin",
     "camera": "vision apriltag tag tags photonvision see sees seeing detect detects",
     "gyro": "navx imu heading",
-    "mechanism_sags": "falls fall sinks slides droops gravity hold holding stay stays down",
+    "mechanism_sags": "falls fall fell sinks slides droops gravity hold holding stay stays down",
     "mechanism_shaky": "vibrates wobbles bounces oscillates jitters",
-    "mechanism_off": "stops short target setpoint position",
+    "mechanism_off": "stops short target setpoint position stuck mechstuck",
+    "twitchy": "fast sensitive touchy jumpy",
     "robot_tips": "tip tips tipping tipped tippy topple rock rocks rocking wheelie wheelies fell over lean leans heavy",
     "shots_vary": "shot shots inconsistent consistent vary varies miss misses missed land lands scatter spread between",
     "intake_jams": "intake intakes roller rollers conveyor indexer feeder pickup pick picks jam jams jammed stuck piece ball",
@@ -93,10 +103,27 @@ WORDS = {
     "new_noise": "noise noises noisy sound sounds loud louder grind grinds grinding click clicks clicking pop pops popping "
                  "squeal squeals squealing squeak squeaks squeaking squeaky rattle rattles rattling whine whines whining "
                  "scrape scrapes scraping knock knocks knocking clunk clunks crunch crunching ratchet ratcheting chain "
-                 "gearbox skipping",
+                 "gearbox skipping loose cameloose",
     "wont_deploy": "upload build compile gradle",
-    "can_errors": "canbus",
+    "can_errors": "canbus loose cameloose wire wires wiring",
 }
+
+# Decision 721: two things a student types about are answered by a lookup, not by a problem's walk: what a
+# device's status light is showing, and parts that fell off or keep coming loose. The page offers the lookup
+# before the problems. The device names are the Status lights view's own (web/blinks.js).
+_LIGHT = frozenset("light lights led leds lamp indicator".split())
+_LIT = frozenset("blink blinks blinking blinked flash flashes flashing flashed solid strobe strobes strobing pulse "
+                 "pulses pulsing red green blue orange yellow magenta cyan white amber purple pink teal".split())
+_STRIP = frozenset("strip strips underglow pattern patterns animation animations".split())   # the robot's own LEDs
+LIGHT_DEVICES = (("flex", "SPARK Flex"), ("sparkflex", "SPARK Flex"), ("spark", "SPARK MAX"), ("sparks", "SPARK MAX"),
+                 ("sparkmax", "SPARK MAX"), ("roborio", "roboRIO"), ("rio", "roboRIO"), ("systemcore", "SystemCore"),
+                 ("rsl", "RSL"), ("signal", "RSL"), ("radio", "VH-109 radio"), ("pdh", "REV PDH"), ("navx", "navX"),
+                 ("blinkin", "Blinkin"), ("canandgyro", "Canandgyro"), ("luma", "Luma P2"))
+_LOOSE = re.compile(r"\b(?:(?:fell|fall|falls|falling|came|come|comes|coming|pop|pops|popped|popping) "
+                    r"(?:off|loose|apart|undone|unplugged)"
+                    r"|(?:shake|shakes|shook|shaking|vibrate|vibrates|vibrated|vibrating|rattle|rattles|rattled|rattling"
+                    r"|work|works|worked|working) (?:loose|apart)"
+                    r"|loose|loosens?|loosened|loosening)\b")
 
 LIMIT = 6        # the most problems one search returns: more than six cards is a list to read, not a pick
 LONGEST = 200    # characters of a search that are read
@@ -170,6 +197,25 @@ def rank(query):
         if held:
             out.append((-score, -held, n, s["id"]))
     return [(sid, -h, -sc) for sc, h, _n, sid in sorted(out)]
+
+
+def lookups(query):
+    """Decision 721: the lookups the typed words fit, in the order to offer them: ``{"view": "lights",
+    "device": name or ""}`` for words about a status light, ``{"view": "quality"}`` for parts that fell off
+    or keep coming loose. ``[]`` for most searches.
+
+    A status light: a light word with a color, a blink, a device or "status"; or a device with a color or a
+    blink ("spark blinking red"). Words about the robot's own LED strips are the LEDs problem, not this."""
+    raw = _raw(str(query or "")[:LONGEST])
+    words = set(raw)
+    out = []
+    device = next((name for w, name in LIGHT_DEVICES if w in words), "")
+    light, lit, status = bool(words & _LIGHT), bool(words & _LIT), "status" in words
+    if not words & _STRIP and ((light and (lit or device or status)) or ((device or status) and lit) or "rsl" in words):
+        out.append({"view": "lights", "device": device})
+    if _LOOSE.search(" ".join(raw)):
+        out.append({"view": "quality"})
+    return out
 
 
 def find(query, limit=LIMIT):

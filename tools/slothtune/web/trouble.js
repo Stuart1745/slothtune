@@ -531,20 +531,30 @@ const Trouble = (() => {
   }
   // Decision 705: Start here takes typed words too. They go to findproblem.py, which holds the checks' own
   // words; the problems they fit take the nine choices' place, the closest first, and the student picks.
-  let findQ = "", findIds = null, findSeq = 0, findTimer = null;
-  const findFound = () => (findQ.trim() && findIds || []).map(id => symptoms.find(x => x.id === id)).filter(Boolean);
-  const findMiss = () => !!findQ.trim() && !!findIds && !findFound().length;
+  let findQ = "", findIds = null, findViews = [], findSeq = 0, findTimer = null;
+  // Decision 721: words about a status light, or about parts coming loose, fit a lookup. It is offered before
+  // the problems, and the cards stay six in all: more is a list to read, and would not fit a laptop's window.
+  const findLooks = () => (findQ.trim() && findViews || []).filter(v => v && (v.view === "lights" || v.view === "quality")).slice(0, 2);
+  const findFound = () => (findQ.trim() && findIds || []).map(id => symptoms.find(x => x.id === id)).filter(Boolean).slice(0, 6 - findLooks().length);
+  const findMiss = () => !!findQ.trim() && !!findIds && !findFound().length && !findLooks().length;
   // The line over question 1 says which question this is, or what the typed words found: a line of its
   // own under the box put the nine choices 13 px out of a laptop's window.
   function findNote() {
-    const n = findFound().length;
+    const n = findFound().length, looks = findLooks().length;
+    if (looks) return `${looks === 1 ? "A lookup" : "Two lookups"}${n ? ` and ${n === 1 ? "1 problem" : n + " problems"}` : ""} ${
+      looks + n === 1 ? "fits" : "fit"} those words. Pick one, or clear the box for the nine choices.`;
     return n ? `${n === 1 ? "1 problem fits" : n + " problems fit"} those words, the closest first. Pick one, or clear the box for the nine choices.`
       : findMiss() ? "No problem fits those words. Say what it does and which part, or pick below."
       : "Question 1 of 2 \u00b7 Pick what you see it do, not what you think is broken.";
   }
   function pickOutHtml() {
-    const found = findFound();
-    if (found.length) return `<div class="ts-pick-grid two">${found.map(s => `<button class="ts-pick-card" data-open="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
+    const found = findFound(), looks = findLooks();
+    const look = v => v.view === "lights"
+      ? `<button class="ts-pick-card" data-view="lights" data-device="${esc(v.device || "")}" data-tip="trouble.lights" data-quiet>
+        <span class="ts-pick-t">Look up a status light${v.device && Blinks.DEVICES[v.device] ? ": " + esc(v.device) : ""}</span><span class="ts-pick-s">What each color and blink of a device's light means, and what to do about it.</span></button>`
+      : `<button class="ts-pick-card" data-view="quality" data-tip="trouble.quality" data-quiet>
+        <span class="ts-pick-t">Check the build quality</span><span class="ts-pick-s">Reads the saved runs and the match logs for loose power joints, plugs that drop out and parts that rub.</span></button>`;
+    if (found.length || looks.length) return `<div class="ts-pick-grid two">${looks.map(look).join("")}${found.map(s => `<button class="ts-pick-card" data-open="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
         <span class="ts-pick-t">${esc(s.title)}</span><span class="ts-pick-s">${esc(s.looks_like)}</span></button>`).join("")}</div>`;
     return `<div class="ts-pick-grid">${entry.map(x => `<button class="ts-pick-card" data-pick="${esc(x.key)}" data-tip="trouble.pick" data-quiet>
         <span class="ts-group-ic">${branchIcon(x.key)}</span><span class="ts-pick-t">${esc(x.label)}</span><span class="ts-pick-s">${esc(x.looks_like)}</span></button>`).join("")}</div>`;
@@ -555,6 +565,12 @@ const Trouble = (() => {
     // A problem opened from here goes back to here: the words and what they fit, not the problem's group.
     $$("[data-open]", out).forEach(b => b.onclick = async () => { await open(b.dataset.open); pickGroup = null; });
     $$("[data-pick]", out).forEach(b => b.onclick = () => { pickGroup = b.dataset.pick || null; paintList(); focusPick(); });
+    $$("[data-view]", out).forEach(b => b.onclick = () => {
+      if (b.dataset.view === "lights") { showLights(Blinks.DEVICES[b.dataset.device] ? b.dataset.device : lightsDevice, null); return; }
+      homeView = "quality"; lightsFrom = null; lightsReturn = null;
+      paintList();
+      if (!bq && !bqBusy) loadBq();
+    });
   }
   function paintFind() {
     const out = $("#ts-pick-out", root);
@@ -567,12 +583,13 @@ const Trouble = (() => {
   function findNow() {
     clearTimeout(findTimer);
     const q = findQ.trim(), seq = ++findSeq;
-    if (!q) { findIds = null; paintFind(); return; }
+    if (!q) { findIds = null; findViews = []; paintFind(); return; }
     App.api("/api/symptoms/find?q=" + encodeURIComponent(q)).then(r => {
       if (seq !== findSeq) return;      // a later keystroke has asked since
       findIds = (r && r.ids) || [];
+      findViews = (r && r.views) || [];
       paintFind();
-    }).catch(() => { if (seq === findSeq) { findIds = null; paintFind(); } });
+    }).catch(() => { if (seq === findSeq) { findIds = null; findViews = []; paintFind(); } });
   }
   function pickHtml() {
     const g = entry.find(x => x.key === pickGroup);
