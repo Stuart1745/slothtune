@@ -1438,7 +1438,7 @@ const Trouble = (() => {
     // Decision 695: on the Fix step the cause, and a fix of one sentence, run on from their leads: a line each
     // of their own put the table of settings to flip, and the button under it, out of a laptop's window.
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
-      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
+      <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(k.off ? "Robot off" : whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
         : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>`}
       ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Only what you find now counts.</span></div>` : ""}
@@ -1525,8 +1525,10 @@ const Trouble = (() => {
       <div class="ts-note"><b>Answered then:</b>${fine.length ? `<span>\u2713 Fine: ${some(fine)}.</span>` : ""}${bad.length ? `<span>\u2715 Not fine: ${some(bad)}.</span>` : ""}${
         fine.length || bad.length ? "" : "<span>A fix was being tested.</span>"}</div>
       <div class="callout info">Those answers are as old as that day. If the robot was rewired, repaired or given new code since, start over: an old answer may no longer be true.</div></div>
-      <div class="ts-node-foot"><div class="ts-answer"><button class="btn" data-carry data-tip="trouble.carry" data-quiet><span class="ts-a-t">Yes, carry on <kbd>Y</kbd></span><span class="ts-a-d">Keep those answers.</span></button>
-        <button class="btn" data-start-over data-tip="trouble.start-over" data-quiet><span class="ts-a-t">No, start over <kbd>N</kbd></span><span class="ts-a-d">Ask every check again.</span></button></div></div>`;
+      <div class="ts-node-foot"><div class="ts-answer"><button class="btn" data-carry data-tip="trouble.carry" data-quiet${restarting ? " disabled" : ""}><span class="ts-a-t">Yes, carry on <kbd>Y</kbd></span><span class="ts-a-d">Keep those answers.</span></button>
+        <button class="btn" data-start-over data-tip="trouble.start-over" data-quiet${restarting ? ' disabled aria-busy="true"' : ""}>${restarting
+          ? '<span class="ts-a-t">Starting over\u2026</span><span class="ts-a-d">Reading the robot and its files again.</span>'
+          : '<span class="ts-a-t">No, start over <kbd>N</kbd></span><span class="ts-a-d">Ask every check again.</span>'}</button></div></div>`;
   }
   // The fix held on its check: now the robot itself. Gone ends the problem; not gone, the next check.
   function goneHtml(c, i) {
@@ -2088,9 +2090,24 @@ const Trouble = (() => {
   }
   // Start over: every answer is dropped (the case keeps them in its record), the evidence is read again, and
   // the walk begins at "Is this what you see?".
+  // Decision 720: the press shows at once and a second one does nothing. Starting over reads the robot and
+  // its files again, and until that came back the page looked as if nothing had happened: a second press
+  // wrote "started over" in the record twice.
+  let restarting = false;
   async function startOver() {
+    if (!current || restarting) return;
+    restarting = true;
+    paint();
+    focusNow();
+    try { await startOverNow(); } finally {
+      restarting = false;
+      if (current && pickup) paint();     // it could not start over: the two buttons are live again
+    }
+  }
+  async function startOverNow() {
     const id = current.id;
     await caseSend({ action: "pickup", how: "start" }, true);
+    if (!current || current.id !== id) return;      // the person left while it was written down
     const r = await App.api("/api/trouble/case", { action: "recheck", symptom: id }).catch(() => null);
     const fresh = r && r.ev;
     if (!fresh || r.stale || !Array.isArray(fresh.checks) || !current || current.id !== id) { App.toast((r && r.error) || "Couldn't start over.", 6000); return; }

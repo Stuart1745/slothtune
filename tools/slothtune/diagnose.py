@@ -20,6 +20,8 @@ watch for.
 
 from __future__ import annotations
 
+import re
+
 from . import dslog, sparkset
 
 # Shorthand for the "where" of each check.
@@ -59,11 +61,18 @@ DS_LIGHTS = {"src": "img/ts/ds-lights.svg",
                               "battery and status line, and what green and red mean."}}
 
 
+ROBOT_OFF = re.compile(r"\b[Rr]obot off\b")
+
+
 def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handtest=None,
           tier=None, short=None, figure=None):
     """One yes/no question. ``tier`` (1-3) places it on the flow chart, ``short`` (32 characters at
     most) names it there, and ``figure`` ({"src", "alt"}) is its drawing, when it has its own."""
     c = {"q": q, "how": how, "where": where, "if_no": if_no, "fix": fix, "tier": tier, "short": short}
+    # Decision 719: a check that asks for the robot off says so where the page names its place. The page said
+    # "Robot disabled" over a question that began "Robot off": disabled, the robot still has power.
+    if where == DISABLED and ROBOT_OFF.search(f"{q} {how}"):
+        c["off"] = True
     if figure:
         c["figure"] = figure
     if handtest:
@@ -1278,7 +1287,7 @@ SYMPTOMS = [
                   "bent shaft or a gear with a damaged tooth.",
                   None, tier=2, short="Turns smoothly by hand"),
             check("Are the gears greased, with every tooth whole and none worn to a point?",
-                  "Look at the open gears, and at a swerve module's bevel gears: a film of grease, no metal dust, "
+                  "Robot off. Look at the open gears, and at a swerve module's bevel gears: a film of grease, no metal dust, "
                   "no chipped or pointed teeth.", DISABLED,
                   "Dry gears whine and wear fast. Metal dust or pointed teeth mean the gears are wearing each "
                   "other away, and a chipped tooth clicks once each turn.",
@@ -1286,7 +1295,7 @@ SYMPTOMS = [
                   "the gear it runs against. Grease them with the grease the gearbox's maker names.",
                   None, tier=2, short="Gears greased, teeth whole"),
             check("Is each chain and belt tight, in line, and seated on its teeth?",
-                  "Press the middle of each run with a finger: it gives a little and does not hang slack. Sight "
+                  "Robot off. Press the middle of each run with a finger: it gives a little and does not hang slack. Sight "
                   "along it: its sprockets or pulleys sit in one line.", DISABLED,
                   "A slack chain or belt jumps teeth when the motor pushes hard: a loud click, a pop or a "
                   "ratcheting burst. One out of line rubs its guard or climbs the side of its sprocket.",
@@ -2512,7 +2521,7 @@ SYMPTOMS = [
                   NETCHECK, {"net": ["dslog-drops", "robotlog-radio", "robotlog-restart"]}, SEE_RADIO, tier=2,
                   short="roboRIO, radio power held"),
             check("Are the CAN plugs latched: each Molex SL locked, each SPARK's JST-PH clip caught?",
-                  "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
+                  "Robot off. Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
                   "A hit pops a plug that wasn't caught: every device past it drops off CAN, and that "
                   "part of the robot stops.",
                   "Push each plug until its clip or latch catches; tie the chain down so a hit can't pull it.",

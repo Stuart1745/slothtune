@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 718)
+## Through the night (2026-12-26 to 30, decisions 475 to 720)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2163,6 +2163,23 @@ they are seeing and walking them through testing and fixing the problem with del
   lit and the radio's PWR light on. Its fix is the battery, the main breaker, then the radio's
   power wires, and it says not to press in a breaker that trips again. A person answers it; the
   network check has no word on it.
+  Recommendation: keep.
+- **719. A check that asks for the robot off says "Robot off".** Over each check the page names
+  where the robot must be. Twenty-two checks ask for the robot off ("Robot off, is every Powerpole
+  pair slid together flush"), and the page said "Robot disabled" over them. Disabled, the robot
+  still has power, and those are the checks where hands go into wiring, gears and chains. The
+  chip over them now says "Robot off", and its tip says what off means. Three of the 22 sat
+  between two robot-off checks without saying it (the gears and the chains of the noise problem,
+  and the CAN plugs after a hard hit); they say it now, so the chip never reads off, disabled,
+  off. A test holds that.
+  Recommendation: keep.
+- **720. "No, start over" shows that it was pressed.** On a problem picked up again after hours,
+  "No, start over" reads the robot and its files again before the first page comes back. Until
+  then the page did not change, and a second press wrote a second "started over" in the record
+  and read everything twice. The button now says "Starting over" at once, both buttons wait, and
+  a second press or the N key does nothing. If the tool can't be reached, both buttons are live
+  again. Tried in a browser with the answer held back 1.8 s, by finger and by mouse: one line in
+  the record and one read, after three presses.
   Recommendation: keep.
 
 ## When the robots are back, in order

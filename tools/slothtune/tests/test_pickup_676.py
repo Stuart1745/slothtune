@@ -173,7 +173,7 @@ OPENS = ("let same, log, asked, was, again, fixedSet, r, overs, current, pickup,
            "  overs: new Set(), current: { checks: [{}, {}, {}] } };\n"
            "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(over => opened(Object.assign({}, base, over, over.fixed ? { fixedSet: new Set(over.fixed) } : {},\n"
            "  over.overs ? { overs: new Set(over.overs) } : {})))));")
-CARD = ("const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst stamp = t => 'THEN';\nlet pickup, answers;\n"
+CARD = ("const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst stamp = t => 'THEN';\nlet pickup, answers, restarting = false;\n"
         + cut("  const daysAgo = t =>", "  // The fix held on its check: now the robot itself.")
         + "const c = { checks: ['Plug <A>', 'B', 'C', 'D', 'E', 'F', 'G'].map(short => ({ short })) };\n"
           "// Noon, so many days back: never a minute either side of midnight, or of a clock change.\n"
@@ -259,7 +259,8 @@ class PageTest(unittest.TestCase):
     def test_start_over_that_cannot_read_again_says_so_and_stays(self):
         got = node(ANSWERS, json.dumps({"how": "start", "reply": {"ok": False, "error": "No such problem."}}))
         self.assertEqual(got["toasts"], ["No such problem."])
-        self.assertEqual((got["seen"], got["answers"], got["painted"]), (False, ["yes", None], 0))
+        # Decision 720: drawn waiting at the press, and drawn again with its buttons live when it could not.
+        self.assertEqual((got["seen"], got["answers"], got["painted"]), (False, ["yes", None], 2))
         self.assertIsNotNone(got["pickup"], "the question is still open")
 
 

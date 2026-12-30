@@ -979,7 +979,7 @@ const TIPS = {
   "trouble.history": ["Every problem worked on this robot, newest first, with what was tried and how it ended.", "Pick one to read its record in order. An open one can be carried on; a closed one can be opened again if the problem came back.", null],
   "trouble.hist-open": ["Shows this case: every answer, test run, change and note, in order.", "Reading it changes nothing.", null],
   "trouble.hist-go": ["Opens the problem with this case, its answers already filled in.", "A closed case is opened again and carries on in the same record.", null],
-  "trouble.where": ["Where the robot must be to answer this question.", "Checks with the robot disabled come first, because nothing can move.", "environment"],
+  "trouble.where": ["Where the robot must be to answer this question.", "Checks with the robot off or disabled come first, because nothing can move. Off means its main breaker is off: disabled, it still has power.", "environment"],
   "trouble.yes": ["Yes: this part is fine. The next check opens.", "After a fix, Yes means the check passes now, and the next step is to try the robot.", null],
   "trouble.no": ["No: this part is not fine. It shows the likely cause and how to fix it.", "After a fix, No means it is still not fine, and the fix opens again.", null],
   "trouble.net-first": ["The network check looks at this check by itself: this laptop, the firewall, the radio and the Driver Station's logs.", "It needs no connection to the robot. Its answer shows here with its reason, and you still press Yes or No. A run from more than 15 minutes before the checks started is too old to answer.", null],
