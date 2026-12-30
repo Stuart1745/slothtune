@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 690)
+## Through the night (2026-12-26 to 29, decisions 475 to 691)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1890,6 +1890,11 @@ they are seeing and walking them through testing and fixing the problem with del
   not answering), the page went back to "The tool found: not fine", the same words as the first time.
   It now says "Since the fix, the tool found: not fine", so a person knows the fix did not hold and it
   is not the old log talking. Recommendation: keep.
+- **691. The last page fits a laptop again.** 686's block (two lines of lead over a list) pushed the
+  last page's steps out of its card on seven problems at 1536x740, by up to 73 px: the walk of every
+  problem showed it. The checks to look at again now sit in one row beside a short lead ("Flagged by
+  the tool, answered "fine":"), under the heading that already says to look again; more than three
+  fixes on the way are counted in one line, and fewer run on from their lead. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -124,7 +124,7 @@ class Page(unittest.TestCase):
         # student to them; and what still runs on says "More below", as every other page of the walk does.
         done = self._fn("doneHtml", "paint()")
         self.assertIn('fixed.length > 3', done)
-        self.assertIn('${fixed.length} checks: each is marked "fixed" in the steps on the left.', done)
+        self.assertIn('<b>${fixed.length} fixes on the way, and the problem still happens.</b>', done)   # one line: decision 691
         self.assertIn('esc(fixed.map(k => k.short || k.q).join("; "))', done)
         self.assertLess(done.index("It may be a different problem"), done.index("Record a capture while it happens"))
         self.assertEqual(done.count("nearHtml("), 1)   # under its step, not again after the list

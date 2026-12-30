@@ -42,14 +42,14 @@ class PageTest(unittest.TestCase):
         html, = done([[PLAIN, WARNED, FINE], ["yes", "yes", "yes"]])
         self.assertIn(HEAD + "Not found yet: look again at what the tool had.</h2>", html)
         self.assertNotIn("Every usual cause checked out", html)
-        self.assertIn('<b>The tool had something on this check, and the answer was "fine". Look again first:</b>', html)
+        self.assertIn('<b>Flagged by the tool, answered "fine":</b>', html)
         self.assertIn('<li><button class="linkbtn" data-reopen="1" data-tip="trouble.reopen" data-quiet>Laptop on the robot network</button></li>', html)
         self.assertEqual(html.count("data-reopen="), 1)
         self.assertLess(html.index("trouble.against"), html.index("What to do next, in order:"), "before Chief Delphi")
 
     def test_a_cause_the_tool_found_and_a_person_passed_over_is_named_too(self):
         html, = done([[FOUND, PLAIN, WARNED, OLD], ["yes", "yes", "yes", "yes"]])
-        self.assertIn("The tool had something on these checks", html)
+        self.assertEqual(html.count('<b>Flagged by the tool, answered "fine":</b>'), 1)
         self.assertEqual([html.index(f'data-reopen="{i}"') > 0 for i in (0, 2, 3)], [True] * 3)
         self.assertLess(html.index('data-reopen="0"'), html.index('data-reopen="2"'), "in the order they were asked")
         self.assertIn(">Is the robot code deployed and running?</button>", html, "a check with no short name is named by its question")

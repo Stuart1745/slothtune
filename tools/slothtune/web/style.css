@@ -2089,6 +2089,9 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-code-at { margin: 0; font-size: 14px; }
 /* Decision 677: the network check offered on the first page: a button in a line of text, the line no taller for it. */
 .ts-note .ts-first .btn { margin: -4px 4px -4px 0; }
+/* Decision 691: the checks to look at again on the last page sit in one row that wraps, beside their lead. */
+.ts-relook { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+.ts-relook .ts-lost { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; }
 .ts-code-pane .ts-code { gap: 8px; }
 .ts-code-pane .ts-code code { font-size: 14px; }
 .ts-code > div.ts-code-1 { grid-template-columns: 4.6em 1fr; gap: 8px; align-items: baseline; }
