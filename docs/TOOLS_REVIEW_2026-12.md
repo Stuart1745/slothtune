@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 672)
+## Through the night (2026-12-26 to 29, decisions 475 to 673)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1761,6 +1761,12 @@ they are seeing and walking them through testing and fixing the problem with del
   asked again, with the deploy's words on the check, a line in What we tried and a short message saying why
   the walk went back. An answer given after the deploy stays: the code may have been fixed since.
   Recommendation: keep.
+- **673. Every problem's first page fits a laptop window.** At 1536x740, six of the 42 first pages ("Is this
+  what you see?") still scrolled inside their card, by 14 to 79 px, with the end of "What comes next" under
+  the fold. On a short window the sentence that sums up the checks now gives way (the rail beside the card
+  names every check; a taller window still shows it), and two problems' long texts lost a line each and no
+  fact: the description and note of the dark LEDs, and the note of "Wrong after a restart". All 42 first
+  pages now fit at 1536x740 and at 1920x940, measured in a browser. Recommendation: keep.
 
 ## When the robots are back, in order
 

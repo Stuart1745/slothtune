@@ -1287,7 +1287,7 @@ const Trouble = (() => {
       ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
       ${nearHtml(c, "Not quite it? Close to it:")}
       <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}
-        ${tip[0] ? `<span>${esc(tip[0])}</span>` : ""}
+        ${tip[0] ? `<span class="ts-approach">${esc(tip[0])}</span>` : ""}
         <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div></div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>
         <div class="ts-answer"><button class="btn" data-start data-tip="trouble.start" data-quiet><span class="ts-a-t">Yes, that's it <kbd>Y</kbd></span><span class="ts-a-d">Start the checks.</span></button>

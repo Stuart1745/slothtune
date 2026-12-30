@@ -2355,6 +2355,8 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-fixit { font-size: 15px; }
   .ts-do { gap: 3px; }
   .ts-near ul { gap: 4px 18px; }
+  /* The first page: the rail beside the card names every check, so the sentence that sums them up gives way. */
+  .ts-intro .ts-approach { display: none; }
   .ts-answer > .btn { min-height: 52px; }
 }
 @media (max-width: 1100px) {

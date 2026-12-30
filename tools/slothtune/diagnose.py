@@ -1279,10 +1279,9 @@ SYMPTOMS = [
         "title": "Wrong after a restart or a battery change",
         "looks_like": "A wheel, or the heading, is wrong straight after the robot boots, and "
                       "another restart fixes it; or it went wrong after a battery swap or repair.",
-        "note": "The Through Bore absolute encoder keeps its position with the power off, so it "
-                "never needs zeroing again after a restart. What is set once at boot is the "
-                "steering motor's own encoder (copied from the absolute encoder) and the gyro's "
-                "zero: those are where a bad boot shows.",
+        "note": "The absolute encoder keeps its position with the power off: a restart never needs it "
+                "zeroed again. A boot sets the steering motor's encoder (from the absolute one) and the "
+                "gyro's zero: a bad boot shows there.",
         "checks": [
             check("Is the steering resynced from the absolute encoder after boot?",
                   "Config tab: encoderAutoSync in slothtune.json, or steering on the absolute "
@@ -2361,11 +2360,11 @@ SYMPTOMS = [
         "id": "leds_dark",
         "title": "The LEDs are dark, stuck, or show the wrong thing",
         "looks_like": "A Blinkin, an LED strip, a strip on the PDH's switchable channel, a Limelight's "
-                      "LEDs or a ConnectorX stays dark, shows its own pattern whatever the code asks, "
-                      "lights only part of the strip, or shows the wrong colors.",
+                      "LEDs or a ConnectorX stays dark, plays its own pattern, lights only partly, or "
+                      "shows the wrong colors.",
         "note": "Only LED controllers the robot code registers with Sloth Tune (tune.led) show on the "
-                "Live tab. Black team and Peashooter have none in their code yet; Examples has a "
-                "Blinkin, a strip and a strip on the PDH's switchable channel.",
+                "Live tab. Black team and Peashooter register none yet; Examples has a Blinkin and "
+                "two strips.",
         "checks": [
             check("Does the LED controller have power: a Blinkin's Status light on, and its 12V or 5V "
                   "light showing the kind of strip you have?",
