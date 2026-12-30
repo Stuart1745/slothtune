@@ -3161,6 +3161,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         if x.get("level") == "warn" and x.get("id") not in net_bad:
             net_warn.setdefault(x.get("id"), x.get("title"))
     net_ok = {x.get("id") for x in net_checks if x.get("level") == "ok"} - set(net_bad) - set(net_warn)
+    # Decision 682: the lines read from a Driver Station session of an earlier day, with their age in words.
+    net_old = {x.get("id"): x["old"] for x in net_checks if x.get("old")}
     # Decision 619: which kinds of controller a line is about, when it names them.
     net_who = {x["id"]: dslog.reboot_kinds(x["devices"]) for x in net_checks if x.get("devices")}
     now = {x["id"]: x for x in live or []}
@@ -3197,6 +3199,10 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
                 c["suggest"] = "no"
                 c["suggest_by"] = "net"
                 c["evidence"] = [net_warn[x] for x in asks if x in net_warn]
+                # Decision 682: when every line of it is that old, the page asks whether it is still so.
+                then = {net_old.get(x) for x in asks if x in net_warn}
+                if len(then) == 1 and None not in then:
+                    c["suggest_old"] = then.pop()
             elif "lint" in auto and "monitor" not in auto and any(
                     symptom_id == sid and c["q"].startswith(prefix) for sid, prefix in SETTLED_BY_CONFIG):
                 why = next(((unread or {})[x] for x in ("*", *auto["lint"]) if x in (unread or {})), None)

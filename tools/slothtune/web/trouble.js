@@ -1174,6 +1174,12 @@ const Trouble = (() => {
   function knownHtml(k, i) {
     const fixing = answers[i] === "no";
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
+    // Decision 682: what the Driver Station's log showed on an earlier day. Not "press No if you agree":
+    // nobody can agree with a robot of three weeks ago. The age leads, and the line's own "(22 days ago)" goes.
+    if (k.suggest === "no" && k.suggest_old) {
+      const tail = ` (${k.suggest_old})`, said = (k.evidence || []).map(x => x.endsWith(tail) ? x.slice(0, -tail.length) : x);
+      return `<div class="ts-note warn" data-tip="trouble.found-then" data-quiet><b>${esc(k.suggest_old[0].toUpperCase() + k.suggest_old.slice(1))}, the Driver Station's log showed this${fixing ? ":" : ". Is it still so?"}</b><span>${esc(said.join("; "))}</span></div>`;
+    }
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
     if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : WHO_SAYS[k.suggest_by] || "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span>${fixing ? "" : "<span>Press No if you agree.</span>"}</div>`;

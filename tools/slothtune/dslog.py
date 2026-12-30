@@ -36,6 +36,7 @@ import glob
 import os
 import re
 import struct
+import time
 from collections import Counter
 
 from . import battery, wpilog
@@ -57,6 +58,10 @@ RHYTHM_SHARE = 0.05             # ... and at least this share of the session's s
 TRACE_NEAR_S = 1.0              # the robot's own overrun report this close to a stall is about that stall
 DISK_LOW_MB = 50                # REVLib's status logger deletes its oldest logs under this (its own message)
 LOSS_NEAR = 5                   # records (0.1 s) each side of a gap where a lost packet counts toward a drop
+# Decision 682: the newest session on this laptop that reached a robot can be weeks old (the robot was away, or
+# another laptop drove it). One that ended longer ago than this is from an earlier day: it says what was
+# wrong then, not what is wrong now.
+OLD_SESSION_S = 12 * 3600.0
 RADIO_BACK_S = 20.0             # a lost link this long is a radio restarting (about a minute) sooner than a loose cable
 LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
 # Decision 474: a stall this long before to this long after a Sloth Tune test started, or ended, is the
@@ -1968,6 +1973,7 @@ def _latest_of_both(dirs, first):
                 continue
             if not s["heard_s"]:
                 continue    # a session that never reached a robot says nothing about the link
+            s["ended"] = when[f]
         if s:
             return s
     return None
@@ -1978,6 +1984,7 @@ def _latest_dslog(found):
     seen = set()
     for dslog, _ in found:
         try:
+            written = os.path.getmtime(dslog)   # decision 682: when the session was last written
             dslog = dsjoin.head(dslog)      # decision 623: a log that carries on from another is part of it
             if dslog in seen:
                 continue
@@ -1988,6 +1995,7 @@ def _latest_dslog(found):
         s = summary(log, events, os.path.basename(dslog)[:-6])
         if not s["heard_s"] and not says_without_code(s):
             continue    # a session that never reached a robot says nothing about the link
+        s["ended"] = written
         return s        # decision 486: one where the code never started says why the robot can't be enabled
     return None
 
@@ -2480,10 +2488,44 @@ def _held_start(s, out):
                          "on the bus before anything else.")
 
 
-def checks(s):
-    """Checks from one session's summary, the network check's shape."""
+def ago_words(seconds):
+    """"14 hours ago", "22 days ago"."""
+    hours = seconds / 3600.0
+    return f"{max(1, round(hours))} hours ago" if hours < 48 else f"{round(hours / 24)} days ago"
+
+
+def aged(s, now=None):
+    """Decision 682: how long ago the session ended, in words, when that is long enough ago that it is from an
+    earlier day; "" for a recent one, and for one with no time (a file a person named is judged as it is)."""
+    ended = (s or {}).get("ended")
+    if not ended:
+        return ""
+    age = (time.time() if now is None else now) - ended
+    return ago_words(age) if age > OLD_SESSION_S else ""
+
+
+_THEN = {"fail": "warn", "ok": "info"}
+
+
+def _then(c, old):
+    """Decision 682: a check read from a session of an earlier day. What failed then is a warning to look at
+    now, with its age in its title; what was fine then says nothing about now. ``then`` keeps the level it had,
+    ``old`` the age in words."""
+    return dict(c, level=_THEN.get(c["level"], c["level"]), title=f"{c['title']} ({old})", then=c["level"], old=old,
+                why=c["why"] + f" This is from the newest Driver Station session on this laptop that reached a robot, {old}. "
+                "It says what happened then: the robot may have been changed since.")
+
+
+def checks(s, now=None):
+    """Checks from one session's summary, the network check's shape. A session from an earlier day (decision
+    682) fails nothing and passes nothing: see :func:`_then`."""
     if not s:
         return []
+    old = aged(s, now)
+    return [_then(c, old) for c in _checks(s)] if old else _checks(s)
+
+
+def _checks(s):
     out = []
     where = f"In the session {s['name']}" if s.get("name") else "In the last session"
     first = s.get("format") == FIRST_DS

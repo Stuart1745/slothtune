@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 681)
+## Through the night (2026-12-26 to 29, decisions 475 to 682)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1823,6 +1823,17 @@ they are seeing and walking them through testing and fixing the problem with del
   letters; the card grew 63 px wider than its column to hold it, pushing its edge under the record
   beside it. Found by the full walk at 677. Now a word that long breaks where the column ends.
   Recommendation: keep.
+- **682. A Driver Station session from an earlier day says what was wrong then.** The network check reads
+  the newest Driver Station session on the laptop that reached a robot, however old. On this laptop that
+  session is 22 days old, and today's network check failed two checks from it; Troubleshoot would open a
+  problem with "The tool found: not fine" for a robot nobody has seen in three weeks, and "No brownout"
+  from then answered "fine" for the battery now. It is worst on the very day it matters: when the robot
+  won't connect, today's session never reached it, so the check falls back to the last one that did.
+  Found while trying 678 in a browser. Now a session that ended more than 12 hours ago fails nothing and
+  passes nothing: what failed then is a warning with its age in the line ("... (22 days ago)"), which the
+  person answers, and what was fine then says nothing. In the walk such a check reads "22 days ago, the
+  Driver Station's log showed this. Is it still so?" in place of "Press No if you agree". A log a person
+  names on the command line is judged as it is. Recommendation: keep.
 
 ## When the robots are back, in order
 
