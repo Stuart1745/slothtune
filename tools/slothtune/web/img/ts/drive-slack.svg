@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-drive-slack" role="img">
+<title>Slack check: hold the motor's gear, rock the arm</title>
+<desc>Animated, plays once. Side view of an arm on a pivot, driven by a chain from a small sprocket on its motor. Two grips hold the motor's sprocket still. The arm is rocked up and down by hand and swings through a small angle while the motor's sprocket does not move. Final frame: a dashed line shows how far the arm swung, with an X and the label slack: the arm moves before the motor does. Note with a check mark: robot disabled: the arm should not move until the motor does.</desc>
+<style>
+.ts-drive-slack .paper { fill: var(--paper, #fff); }
+.ts-drive-slack .ink { fill: var(--paper-ink, #222); }
+.ts-drive-slack .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-drive-slack .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-drive-slack .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-drive-slack .steel { fill: #9aa3ab; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-drive-slack .chain { fill: none; stroke: var(--paper-ink, #222); stroke-width: 6; stroke-dasharray: 8 4; }
+.ts-drive-slack .arm-edge { fill: none; stroke: var(--paper-ink, #222); stroke-width: 24; stroke-linecap: round; }
+.ts-drive-slack .arm { fill: none; stroke: #d9dde1; stroke-width: 20; stroke-linecap: round; }
+.ts-drive-slack .grip { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 7; stroke-linecap: round; }
+.ts-drive-slack .trace { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; stroke-dasharray: 5 5; }
+.ts-drive-slack .bounds { fill: none; stroke: none; }
+.ts-drive-slack .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-drive-slack .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-drive-slack .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-drive-slack .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-drive-slack .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-drive-slack text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-drive-slack .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-drive-slack .m1 { transform-box: fill-box; transform-origin: center; animation: ts-drive-slack-m1 2.6s ease-in-out .3s both; }
+@keyframes ts-drive-slack-m1 { 0% { transform: rotate(0deg); } 22% { transform: rotate(-7deg); } 44% { transform: rotate(0deg); } 66% { transform: rotate(-7deg); } 88% { transform: rotate(0deg); } }
+.ts-drive-slack .late { animation: ts-drive-slack-late .4s ease-out 2.9s both; }
+@keyframes ts-drive-slack-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-drive-slack * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="36">Slack check: hold the motor's gear, rock the arm</text>
+
+<!-- The frame it stands on -->
+<rect class="fillpart" x="70" y="336" width="520" height="12" rx="3"/>
+<rect class="fillpart" x="350" y="250" width="20" height="86"/>
+
+<!-- Motor and its sprocket, held still -->
+<rect class="fillpart" x="92" y="226" width="58" height="48" rx="6"/>
+<rect class="fillpart" x="110" y="274" width="22" height="62"/>
+<text x="84" y="256" text-anchor="end">motor</text>
+
+<!-- The arm and its sprocket: rocked by hand -->
+<g class="m1">
+  <circle class="bounds" cx="360" cy="250" r="200"/>
+  <line class="arm-edge" x1="360" y1="250" x2="515.6" y2="141"/>
+  <line class="arm" x1="360" y1="250" x2="515.6" y2="141"/>
+  <circle class="fillpart" cx="360" cy="250" r="42"/>
+  <circle class="part" cx="381.3" cy="235.1" r="6"/>
+  <circle class="ink" cx="360" cy="250" r="7"/>
+</g>
+
+<!-- The chain from the motor's sprocket to the arm's -->
+<path class="chain" d="M147.5 228.1 L354.7 204.3 A46 46 0 1 1 354.7 295.7 L147.5 271.9 A22 22 0 0 1 147.5 228.1"/>
+<circle class="steel" cx="150" cy="250" r="18"/>
+<circle class="ink" cx="150" cy="250" r="5"/>
+<path class="grip" d="M136 221 L164 221 M136 279 L164 279"/>
+<text x="40" y="196">hold the motor's gear still</text>
+
+<!-- Rock it -->
+<path class="arrow" d="M545.4 147.2 A212 212 0 0 0 504.6 95 M507.8 105.5 L504.6 95 L515.3 97.5 M545.6 136.2 L545.4 147.2 L536 141.5"/>
+<text x="486" y="206">rock the arm</text>
+
+<g class="late">
+  <line class="trace" x1="360" y1="250" x2="501.2" y2="122.9"/>
+  <line class="line" x1="440" y1="100" x2="486" y2="126"/>
+  <path class="x-bad" d="M240 60 L252 72 M252 60 L240 72"/>
+  <text class="bad-t" x="260" y="72">slack: the arm moves</text>
+  <text class="bad-t" x="260" y="94">before the motor does</text>
+</g>
+
+<path class="ok" d="M20 368 L26 375 L38 361"/>
+<text class="ok-t" x="46" y="376">robot disabled: the arm should not move until the motor does</text>
+</svg>

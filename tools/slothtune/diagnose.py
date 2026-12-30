@@ -1017,7 +1017,9 @@ SYMPTOMS = [
                   "the diagonal at every start and stop, and the light wheel slips.",
                   "Loosen that module's mounting bolts, seat it flat on the frame and tighten them evenly. "
                   "Straighten or replace a bent frame rail.",
-                  None, tier=2, short="All four wheels touch"),
+                  None, tier=2, short="All four wheels touch",
+                  figure={"src": "img/ts/wheels-touch.svg",
+                          "alt": "A robot rocking on a flat floor with one wheel lifted, and a sheet of paper slid under that wheel."}),
             check("On the floor with everything stowed: from half speed, then from full speed, does it stop with "
                   "all four wheels down?",
                   "Clear floor, nobody beside the robot. Drive straight, then let go of the stick. Do it forward, "
@@ -1329,7 +1331,9 @@ SYMPTOMS = [
                   "that has failed, or a damaged tooth that catches once each turn.",
                   "Open it where it catches and look. Clear out what is in the gears. Replace a rough bearing, a "
                   "bent shaft or a gear with a damaged tooth.",
-                  None, tier=2, short="Turns smoothly by hand"),
+                  None, tier=2, short="Turns smoothly by hand",
+                  figure={"src": "img/ts/wheel-bind.svg",
+                          "alt": "A swerve wheel turned by hand that goes stiff at one rub point."}),
             check("Are the gears greased, with every tooth whole and none worn to a point?",
                   "Robot off. Look at the open gears, and at a swerve module's bevel gears: a film of grease, no metal dust, "
                   "no chipped or pointed teeth.", DISABLED,
@@ -1337,7 +1341,9 @@ SYMPTOMS = [
                   "other away, and a chipped tooth clicks once each turn.",
                   "Wipe out the old grease and grit. Replace a gear with chipped or pointed teeth, and look at "
                   "the gear it runs against. Grease them with the grease the gearbox's maker names.",
-                  None, tier=2, short="Gears greased, teeth whole"),
+                  None, tier=2, short="Gears greased, teeth whole",
+                  figure={"src": "img/ts/gear-teeth.svg",
+                          "alt": "Two meshing gears with grease where their teeth meet, one chipped tooth ringed, and metal dust under them."}),
             check("Is each chain and belt tight, in line, and seated on its teeth?",
                   "Robot off. Press the middle of each run with a finger: it gives a little and does not hang slack. Sight "
                   "along it: its sprockets or pulleys sit in one line.", DISABLED,
@@ -1345,7 +1351,9 @@ SYMPTOMS = [
                   "ratcheting burst. One out of line rubs its guard or climbs the side of its sprocket.",
                   "Tension it with its tensioner, or by moving the gearbox or bearing block. Line the sprockets "
                   "or pulleys up with spacers. Replace a chain with a stiff link, or a belt with missing teeth.",
-                  None, tier=2, short="Chains and belts tight, in line"),
+                  None, tier=2, short="Chains and belts tight, in line",
+                  figure={"src": "img/ts/chain-line.svg",
+                          "alt": "A finger pressing the middle of a chain's run, which gives a little; a chain that hangs slack; two sprockets out of line."}),
             check("Is every pinion, gear, sprocket, pulley and wheel fast on its shaft?",
                   "Robot off: draw a paint-pen line across each hub and its shaft. Run it, then look. A line "
                   "that has split means that part slips on its shaft.", DISABLED,
@@ -1514,7 +1522,9 @@ SYMPTOMS = [
                   "the gap, lands too far and pushes back, over and over.",
                   "Take the slack out: tension the chain or belt, tighten set screws and clamping hubs, replace a "
                   "worn hex bore or a chewed gear. Lower kP and kD for slack that has to stay.",
-                  None, tier=2, short="No slack in its drive"),
+                  None, tier=2, short="No slack in its drive",
+                  figure={"src": "img/ts/drive-slack.svg",
+                          "alt": "An arm rocked by hand while its motor's sprocket is held still: an arm that moves first has slack in its drive."}),
             check("Is its encoder tight on the shaft it reads? (The motor's own encoder: yes.)",
                   "Mark the encoder's bore and the shaft with a paint pen and move the mechanism by hand a few "
                   "times: the marks still line up. Then wiggle its cable while you watch its position in the "
@@ -1715,7 +1725,9 @@ SYMPTOMS = [
                   "Move a roller or the surface it squeezes against a small step at a time, trying by hand after "
                   "each, until the piece is squeezed a little everywhere. Set the gap on the robot: the CAD gap is a "
                   "starting point. Give a roller that still slides a grippier cover.",
-                  None, tier=2, short="Grips a piece pushed in by hand"),
+                  None, tier=2, short="Grips a piece pushed in by hand",
+                  figure={"src": "img/ts/roller-squeeze.svg",
+                          "alt": "A game piece under an intake roller three ways: too loose and it falls out, squeezed a little, and too tight to push in."}),
             check("On blocks with the intake running, does every roller turn the way that pulls a piece in?",
                   "Run the intake from its button and stand clear. Look at each roller from the side: all of "
                   "them carry a piece the same way, inward.", BLOCKS,

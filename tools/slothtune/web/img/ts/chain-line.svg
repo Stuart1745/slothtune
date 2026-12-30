@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-chain-line" role="img">
+<title>Chain or belt: press the middle of a run</title>
+<desc>Animated, plays once. Side view of a chain running over a large sprocket and a small one. A finger comes down on the middle of the top run and presses: the run gives a little under it and no more. Final frame: the finger rests on the run, which dips slightly, with a check mark and the label gives a little: tight. Two small pictures below show what is wrong: a chain whose bottom run hangs in a deep curve, marked with an X and the label hangs slack; and, seen from above, two sprockets on their shafts where one sits to the side of the other so the chain runs at a slant away from a dashed straight line, marked with an X and the label out of line. Note with a check mark: robot off: every run gives a little, sprockets in one line.</desc>
+<style>
+.ts-chain-line .paper { fill: var(--paper, #fff); }
+.ts-chain-line .ink { fill: var(--paper-ink, #222); }
+.ts-chain-line .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-chain-line .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-chain-line .steel { fill: #9aa3ab; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-chain-line .skin { fill: #e8b98f; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-chain-line .chain { fill: none; stroke: var(--paper-ink, #222); stroke-width: 6; stroke-dasharray: 8 4; }
+.ts-chain-line .chain-s { fill: none; stroke: var(--paper-ink, #222); stroke-width: 4; stroke-dasharray: 6 3; }
+.ts-chain-line .shaft { fill: none; stroke: var(--paper-ink, #222); stroke-width: 4; stroke-linecap: round; }
+.ts-chain-line .trace { fill: none; stroke: var(--paper-ink, #222); stroke-width: 2; stroke-dasharray: 5 5; }
+.ts-chain-line .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-chain-line .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-chain-line .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-chain-line .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-chain-line text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-chain-line .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-chain-line .m1 { transform: translateY(8px); animation: ts-chain-line-m1 2.2s ease-in-out .3s both; }
+@keyframes ts-chain-line-m1 { 0% { transform: translateY(-16px); } 30% { transform: translateY(0); } 45% { transform: translateY(0); } 60% { transform: translateY(8px); } }
+.ts-chain-line .run-a { opacity: 0; animation: ts-chain-line-a 2.2s linear .3s both; }
+@keyframes ts-chain-line-a { 0%, 46% { opacity: 1; } 56% { opacity: 0; } }
+.ts-chain-line .run-b { animation: ts-chain-line-b 2.2s linear .3s both; }
+@keyframes ts-chain-line-b { 0%, 46% { opacity: 0; } 56% { opacity: 1; } }
+.ts-chain-line .late { animation: ts-chain-line-late .4s ease-out 2.5s both; }
+@keyframes ts-chain-line-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-chain-line * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="36">Chain or belt: press the middle of a run</text>
+
+<!-- Two sprockets and the chain round them, side view -->
+<circle class="fillpart" cx="130" cy="165" r="45"/>
+<circle class="ink" cx="130" cy="165" r="8"/>
+<circle class="fillpart" cx="370" cy="165" r="25"/>
+<circle class="ink" cx="370" cy="165" r="6"/>
+<path class="chain" d="M372.5 135.1 A30 30 0 0 1 372.5 194.9 L134.2 214.8 A50 50 0 1 1 134.2 115.2"/>
+<!-- The top run: straight, then pressed -->
+<path class="chain run-a" d="M134.2 115.2 L372.5 135.1"/>
+<path class="chain run-b" d="M134.2 115.2 Q253.4 141.2 372.5 135.1"/>
+
+<!-- A finger presses the middle of the run -->
+<g class="m1">
+  <rect class="skin" x="242.4" y="58" width="22" height="62" rx="11"/>
+  <path class="line" d="M247 104 Q253.4 98 259.8 104"/>
+</g>
+<text x="278" y="78">press the middle</text>
+
+<g class="late">
+  <line class="line" x1="392" y1="98" x2="284" y2="126"/>
+  <path class="ok" d="M398 92 L404 99 L416 85"/>
+  <text class="ok-t" x="424" y="100">gives a little: tight</text>
+</g>
+
+<!-- Wrong: the bottom run hangs -->
+<circle class="fillpart" cx="64" cy="304" r="15"/>
+<circle class="fillpart" cx="176" cy="304" r="9"/>
+<path class="chain-s" d="M65 285 L176.7 291 A13 13 0 0 1 176.7 317 Q120 352 65 323 A19 19 0 1 1 65 285"/>
+<path class="x-bad" d="M202 296 L214 308 M214 296 L202 308"/>
+<text class="bad-t" x="222" y="308">hangs slack</text>
+
+<!-- Wrong: seen from above, one sprocket sits to the side of the other -->
+<text x="352" y="270">seen from above:</text>
+<line class="shaft" x1="392" y1="284" x2="392" y2="346"/>
+<rect class="fillpart" x="366" y="300" width="52" height="10" rx="2"/>
+<line class="shaft" x1="566" y1="284" x2="566" y2="346"/>
+<rect class="fillpart" x="548" y="314" width="36" height="10" rx="2"/>
+<line class="trace" x1="418" y1="305" x2="604" y2="305"/>
+<line class="chain-s" x1="418" y1="305" x2="548" y2="319"/>
+<path class="x-bad" d="M440 330 L452 342 M452 330 L440 342"/>
+<text class="bad-t" x="460" y="342">out of line</text>
+
+<path class="ok" d="M20 368 L26 375 L38 361"/>
+<text class="ok-t" x="46" y="376">robot off: every run gives a little, sprockets in one line</text>
+</svg>

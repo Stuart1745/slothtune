@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 724)
+## Through the night (2026-12-26 to 30, decisions 475 to 725)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2221,6 +2221,20 @@ they are seeing and walking them through testing and fixing the problem with del
   each, no errors, and every Test page fits. Two reworded lines had each added a line to a page,
   and were shortened until the pages were as before.
   Recommendation: keep.
+- **725. The hands-on mechanical checks have a drawing.** Of the checks done with the robot still,
+  103 had no picture. The electrical ones did: a connector seated, a light's pattern, a chain of
+  controllers. The ones done with the hands on a chain, a gear, a roller or an arm had words only
+  ("it gives a little and does not hang slack"). Six now show what right and wrong look like,
+  beside the check, drawn in once and then held to study: a chain's run pressed in the middle,
+  with one that hangs slack and two sprockets out of line; gears with grease, a chipped tooth and
+  metal dust; a game piece under an intake roller too loose, squeezed a little and too tight; an
+  arm rocked while its motor's sprocket is held; a robot rocking with paper slid under one wheel;
+  and the wheel that binds, already drawn, on the noise problem's turn-it-by-hand check. Right
+  and wrong are marked by a check mark, an X and words, not by color alone. No drawing gives a
+  number: how tight is tight differs by mechanism. Looked at in both themes, and the four
+  problems walked by finger and by mouse: 148 pages each, nothing scrolls, no errors. The
+  drawings are general shop practice, like the noise problem's checks.
+  Recommendation: keep, and have a mentor who builds look at the five new drawings.
 
 ## When the robots are back, in order
 

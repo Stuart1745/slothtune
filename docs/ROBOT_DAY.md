@@ -155,6 +155,7 @@ with the walk before the cable is fixed. Don't help; what they ask is what to fi
 | ☐ | When a controller's or the roboRIO's light shows anything but its normal pattern: type what it does into Start here's box, as a student would say it. | Look up a status light is the first card, and it opens on that device (721). Write down the words that did not find it. |
 | ☐ | With a student at any problem: have them read the How to check line aloud on three checks, and do what its first sentence says. | Each first sentence is something to do (723). Write down any line they read twice or asked about. |
 | ☐ | With a student at a check answered No: have them do the numbered fix, one step at a time, without help. | Every number is something to do (724). Write down any step they could not do from its words. |
+| ☐ | With a student at a check that has a drawing beside it (a chain, a gear, an intake's grip, an arm's slack, the four wheels): have them do the check from the drawing. | They do what it shows (725). Write down any drawing that did not match the robot's part. |
 
 ## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 

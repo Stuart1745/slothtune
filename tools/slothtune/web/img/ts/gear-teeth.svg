@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-gear-teeth" role="img">
+<title>Gears: a film of grease, every tooth whole</title>
+<desc>Animated, plays once. Side view of a large gear meshing with a small one. The two turn slowly against each other and stop. Final frame: a band of grease lies over the teeth where they meet, with a check mark and the label a film of grease. One tooth of the large gear is broken short and ringed in teal, with an X and the label chipped tooth. A scatter of dark specks lies under the gears, with an X and the label metal dust: it is wearing. Note with a check mark: robot off: look at open gears and a swerve module's bevel gears.</desc>
+<style>
+.ts-gear-teeth .paper { fill: var(--paper, #fff); }
+.ts-gear-teeth .ink { fill: var(--paper-ink, #222); }
+.ts-gear-teeth .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-gear-teeth .part { fill: var(--paper, #fff); stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-gear-teeth .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-gear-teeth .teeth { fill: none; stroke: var(--paper-ink, #222); stroke-width: 14; stroke-dasharray: 9.425 9.425; }
+.ts-gear-teeth .teeth-b { stroke-dashoffset: 9.425; }
+.ts-gear-teeth .grease { fill: none; stroke: #b8860b; stroke-width: 12; stroke-linecap: round; opacity: .6; }
+.ts-gear-teeth .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-gear-teeth .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-gear-teeth .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-gear-teeth .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-gear-teeth .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-gear-teeth text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-gear-teeth .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-gear-teeth .m1 { transform-box: fill-box; transform-origin: center; animation: ts-gear-teeth-m1 2.4s linear .3s both; }
+@keyframes ts-gear-teeth-m1 { 0% { transform: rotate(-36deg); } 80% { transform: rotate(0deg); } }
+.ts-gear-teeth .m2 { transform-box: fill-box; transform-origin: center; animation: ts-gear-teeth-m2 2.4s linear .3s both; }
+@keyframes ts-gear-teeth-m2 { 0% { transform: rotate(72deg); } 80% { transform: rotate(0deg); } }
+.ts-gear-teeth .late { animation: ts-gear-teeth-late .4s ease-out 2.5s both; }
+@keyframes ts-gear-teeth-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-gear-teeth * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="36">Gears: a film of grease, every tooth whole</text>
+
+<!-- Large gear: 30 teeth, one of them chipped -->
+<g class="m1">
+  <circle class="teeth" cx="200" cy="205" r="90"/>
+  <circle class="paper" cx="156.9" cy="120.4" r="6.5"/>
+  <circle class="fillpart" cx="200" cy="205" r="82"/>
+  <circle class="part" cx="200" cy="155" r="11"/>
+  <circle class="part" cx="243.3" cy="230" r="11"/>
+  <circle class="part" cx="156.7" cy="230" r="11"/>
+  <circle class="ink" cx="200" cy="205" r="10"/>
+  <path class="grease" d="M268.9 147.1 A90 90 0 0 1 289.1 192.5"/>
+</g>
+
+<!-- Small gear: 15 teeth, meshing -->
+<g class="m2">
+  <circle class="teeth teeth-b" cx="335" cy="205" r="45"/>
+  <circle class="fillpart" cx="335" cy="205" r="37"/>
+  <circle class="part" cx="335" cy="183" r="6"/>
+  <circle class="ink" cx="335" cy="205" r="7"/>
+  <path class="grease" d="M290.4 198.7 A45 45 0 0 1 303.2 173.2"/>
+</g>
+
+<g class="late">
+  <!-- Good: grease where the teeth meet -->
+  <line class="line" x1="396" y1="124" x2="300" y2="166"/>
+  <path class="ok" d="M402 118 L408 125 L420 111"/>
+  <text class="ok-t" x="428" y="126">a film of grease</text>
+
+  <!-- Wrong: a chipped tooth -->
+  <circle class="here" cx="157" cy="121" r="22"/>
+  <line class="line" x1="112" y1="98" x2="138" y2="110"/>
+  <path class="x-bad" d="M22 80 L34 92 M34 80 L22 92"/>
+  <text class="bad-t" x="42" y="92">chipped tooth</text>
+
+  <!-- Wrong: metal dust under the gears -->
+  <circle class="ink" cx="262" cy="318" r="1.8"/>
+  <circle class="ink" cx="270" cy="324" r="1.8"/>
+  <circle class="ink" cx="279" cy="317" r="1.8"/>
+  <circle class="ink" cx="286" cy="326" r="1.8"/>
+  <circle class="ink" cx="294" cy="319" r="1.8"/>
+  <circle class="ink" cx="301" cy="325" r="1.8"/>
+  <circle class="ink" cx="274" cy="331" r="1.8"/>
+  <circle class="ink" cx="290" cy="333" r="1.8"/>
+  <path class="x-bad" d="M330 314 L342 326 M342 314 L330 326"/>
+  <text class="bad-t" x="350" y="326">metal dust: it is wearing</text>
+</g>
+
+<path class="ok" d="M20 368 L26 375 L38 361"/>
+<text class="ok-t" x="46" y="376">robot off: look at open gears and a swerve module's bevel gears</text>
+</svg>

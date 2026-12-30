@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-roller-squeeze" role="img">
+<title>Intake grip: push a piece in by hand</title>
+<desc>Animated, plays once. Three side views of an intake roller above the surface it squeezes a game piece against. Left: the gap is wider than the piece, which sits under the roller without touching it, marked with an X and the label too loose: it falls out. Middle: a piece is pushed in by hand from the left and ends under the roller, pressed slightly flat between the roller and the surface, marked with a check mark and the label squeezed a little. Right: the gap is much smaller than the piece, which is stopped at the mouth against the roller, marked with an X and the label too tight: a hard shove. Note with a check mark: robot disabled: centered and to each side, a worn piece and a new one.</desc>
+<style>
+.ts-roller-squeeze .paper { fill: var(--paper, #fff); }
+.ts-roller-squeeze .ink { fill: var(--paper-ink, #222); }
+.ts-roller-squeeze .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-roller-squeeze .piece { fill: #f6c445; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-roller-squeeze .floor { fill: none; stroke: var(--paper-ink, #222); stroke-width: 4; stroke-linecap: round; }
+.ts-roller-squeeze .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-roller-squeeze .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-roller-squeeze .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-roller-squeeze .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-roller-squeeze .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-roller-squeeze text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-roller-squeeze .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-roller-squeeze .mid { text-anchor: middle; }
+.ts-roller-squeeze .m1 { animation: ts-roller-squeeze-m1 2s cubic-bezier(.3,0,.3,1) .4s both; }
+@keyframes ts-roller-squeeze-m1 { 0% { transform: translateX(-76px); } 70% { transform: translateX(0); } }
+.ts-roller-squeeze .late { animation: ts-roller-squeeze-late .4s ease-out 2.2s both; }
+@keyframes ts-roller-squeeze-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-roller-squeeze * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="36">Intake grip: push a piece in by hand</text>
+
+<!-- Too loose: the gap is wider than the piece -->
+<line class="floor" x1="26" y1="290" x2="194" y2="290"/>
+<circle class="fillpart" cx="110" cy="162" r="34"/>
+<circle class="ink" cx="110" cy="162" r="5"/>
+<circle class="piece" cx="110" cy="249" r="40"/>
+<path class="x-bad" d="M104 304 L116 316 M116 304 L104 316"/>
+<text class="bad-t mid" x="110" y="340">too loose: it falls out</text>
+
+<!-- Right: squeezed a little -->
+<line class="floor" x1="236" y1="290" x2="404" y2="290"/>
+<circle class="fillpart" cx="320" cy="184" r="34"/>
+<circle class="ink" cx="320" cy="184" r="5"/>
+<g class="m1">
+  <ellipse class="piece" cx="320" cy="254" rx="44" ry="35"/>
+</g>
+<path class="arrow" d="M214 254 L262 254 M250 246 L262 254 L250 262"/>
+<text x="206" y="236">push in</text>
+<g class="late">
+  <path class="ok" d="M311 311 L317 318 L329 304"/>
+  <text class="ok-t mid" x="320" y="340">squeezed a little</text>
+</g>
+
+<!-- Too tight: the piece stops at the mouth -->
+<line class="floor" x1="428" y1="290" x2="614" y2="290"/>
+<circle class="fillpart" cx="530" cy="204" r="34"/>
+<circle class="ink" cx="530" cy="204" r="5"/>
+<circle class="piece" cx="472" cy="250" r="40"/>
+<path class="x-bad" d="M515 304 L527 316 M527 304 L515 316"/>
+<text class="bad-t mid" x="521" y="340">too tight: a hard shove</text>
+
+<path class="ok" d="M20 368 L26 375 L38 361"/>
+<text class="ok-t" x="46" y="376">robot disabled: centered and to each side, a worn piece and a new one</text>
+</svg>

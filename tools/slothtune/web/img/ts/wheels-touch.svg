@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" class="ts-art ts-wheels-touch" role="img">
+<title>Do all four wheels touch the floor?</title>
+<desc>Animated, plays once. A robot seen from the front on a flat floor, a wheel under each end of its frame. A hand pushes down on one corner and the robot rocks: the wheel at the other end lifts a little off the floor and comes back. Final frame: that wheel sits just clear of the floor, a sheet of paper has slid under it, the gap is ringed in teal, and an X marks the label it slides under: that wheel is off the floor. Note with a check mark: flat floor: no rocking, and the paper goes under no wheel.</desc>
+<style>
+.ts-wheels-touch .paper { fill: var(--paper, #fff); }
+.ts-wheels-touch .ink { fill: var(--paper-ink, #222); }
+.ts-wheels-touch .line { fill: none; stroke: var(--paper-line, #7a7a7a); stroke-width: 2; }
+.ts-wheels-touch .fillpart { fill: #d9dde1; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-wheels-touch .tire { fill: #4a4a4a; stroke: var(--paper-ink, #222); stroke-width: 2; }
+.ts-wheels-touch .sheet { fill: #fff; stroke: var(--paper-ink, #222); stroke-width: 1.5; }
+.ts-wheels-touch .floor { fill: none; stroke: var(--paper-ink, #222); stroke-width: 4; stroke-linecap: round; }
+.ts-wheels-touch .bounds { fill: none; stroke: none; }
+.ts-wheels-touch .here { fill: none; stroke: var(--paper-here, #0b6e7a); stroke-width: 4; }
+.ts-wheels-touch .ok { fill: none; stroke: var(--paper-ok, #2e7d32); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-wheels-touch .x-bad { fill: none; stroke: var(--paper-bad, #c62828); stroke-width: 3; stroke-linecap: round; }
+.ts-wheels-touch .bad-t { fill: var(--paper-bad, #c62828); }
+.ts-wheels-touch .ok-t { fill: var(--paper-ok, #2e7d32); }
+.ts-wheels-touch .arrow { fill: none; stroke: var(--paper-ink, #222); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.ts-wheels-touch text { font: 600 16px system-ui, "Segoe UI", Arial, sans-serif; fill: var(--paper-ink, #222); }
+.ts-wheels-touch .title { font: 700 20px system-ui, "Segoe UI", Arial, sans-serif; }
+.ts-wheels-touch .m1 { transform-box: fill-box; transform-origin: center; transform: rotate(-2deg); animation: ts-wheels-touch-m1 2.4s ease-in-out .3s both; }
+@keyframes ts-wheels-touch-m1 { 0% { transform: rotate(0deg); } 25% { transform: rotate(-2deg); } 45% { transform: rotate(0deg); } 65% { transform: rotate(-2deg); } }
+.ts-wheels-touch .m2 { animation: ts-wheels-touch-m2 2.4s ease-out .3s both; }
+@keyframes ts-wheels-touch-m2 { 0%, 68% { transform: translateX(84px); } 92% { transform: translateX(0); } }
+.ts-wheels-touch .late { animation: ts-wheels-touch-late .4s ease-out 2.7s both; }
+@keyframes ts-wheels-touch-late { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ts-wheels-touch * { animation: none !important; } }
+</style>
+<rect class="paper" width="640" height="400" rx="8"/>
+<text class="title" x="16" y="36">Do all four wheels touch the floor?</text>
+
+<line class="floor" x1="40" y1="300" x2="600" y2="300"/>
+
+<!-- The sheet of paper: slides under the wheel that is off the floor -->
+<g class="m2">
+  <rect class="sheet" x="448" y="294" width="126" height="4"/>
+</g>
+<text x="500" y="276">a sheet of paper</text>
+
+<!-- The robot, from the front: rocks about the wheel that stays down -->
+<g class="m1">
+  <circle class="bounds" cx="180" cy="299" r="380"/>
+  <rect class="fillpart" x="250" y="136" width="140" height="64" rx="4"/>
+  <rect class="fillpart" x="140" y="200" width="360" height="44" rx="5"/>
+  <rect class="tire" x="162" y="244" width="36" height="54" rx="6"/>
+  <rect class="tire" x="444" y="244" width="36" height="54" rx="6"/>
+</g>
+
+<!-- Push down on a corner -->
+<path class="arrow" d="M150 122 L150 186 M140 174 L150 186 L160 174"/>
+<text x="60" y="108">push down on each corner</text>
+
+<g class="late">
+  <circle class="here" cx="462" cy="293" r="24"/>
+  <line class="line" x1="420" y1="330" x2="446" y2="314"/>
+  <path class="x-bad" d="M70 330 L82 342 M82 330 L70 342"/>
+  <text class="bad-t" x="90" y="342">it slides under: that wheel is off the floor</text>
+</g>
+
+<path class="ok" d="M20 368 L26 375 L38 361"/>
+<text class="ok-t" x="46" y="376">flat floor: no rocking, and the paper goes under no wheel</text>
+</svg>
