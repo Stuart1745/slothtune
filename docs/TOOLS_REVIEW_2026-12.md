@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 727)
+## Through the night (2026-12-26 to 30, decisions 475 to 728)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2261,6 +2261,16 @@ they are seeing and walking them through testing and fixing the problem with del
   and on the tipping problem's raised check, keeping people clear is step 1. All 48 problems
   walked by finger and by mouse at the small size, 1,399 pages each: no errors, every Test page
   fits, and by mouse nothing scrolls anywhere.
+  Recommendation: keep.
+- **728. No line of a check hides a second sentence.** The page prints a how-to a sentence to a
+  line, and splits where a full stop is followed by a capital. Two how-tos had sentences that
+  began with code, in lower case ("whileTrue(...) runs it only while the button is held."), so
+  the page printed them as one paragraph: the button problem's binding check was a single line
+  of 42 words under How to check. Those sentences now begin with a word ("With whileTrue(...)
+  it runs only while the button is held."), and each kind of binding prints on a line of its
+  own. A test holds it for every how-to and every fix: no printed line holds a full stop and
+  then a word in lower case, and no how-to line is longer than 200 characters. The two pages
+  were looked at by finger at the small size: nothing scrolls, no errors.
   Recommendation: keep.
 
 ## When the robots are back, in order

@@ -2368,8 +2368,8 @@ SYMPTOMS = [
                   tier=2, short="The button itself works"),
             check("Is that button bound in the code to what you expect?",
                   "Find the button's line in the code, most often in Robot or RobotContainer. "
-                  "controller.a().onTrue(...) starts a command once for each press. whileTrue(...) runs it only "
-                  "while the button is held. toggleOnTrue(...) starts it on one press and stops it on the next.", LAPTOP,
+                  "With controller.a().onTrue(...) a command starts once for each press. With whileTrue(...) it runs only "
+                  "while the button is held. With toggleOnTrue(...) it starts on one press and stops on the next.", LAPTOP,
                   "The button is bound to something else or to nothing, or bound the other way: onTrue where "
                   "whileTrue was meant.",
                   "Change the binding. Deploy. Try it with the robot on blocks.",
@@ -2399,7 +2399,7 @@ SYMPTOMS = [
         "checks": [
             check("Does the drive command ask for field-relative driving?",
                   "Read the default drive command in the code: YAGSL's driveFieldOriented(...), or drive(..., "
-                  "fieldRelative true, ...). drive(...) with false, or speeds handed straight to drive(), is "
+                  "fieldRelative true, ...). With false in drive(...), or speeds handed straight to drive(), it is "
                   "robot-centric.",
                   LAPTOP,
                   "The code drives robot-centric, on purpose or by mistake.",
