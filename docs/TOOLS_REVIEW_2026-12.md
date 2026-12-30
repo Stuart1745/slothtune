@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 670)
+## Through the night (2026-12-26 to 29, decisions 475 to 671)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1746,6 +1746,12 @@ they are seeing and walking them through testing and fixing the problem with del
   lesson and the servo lesson now say so, and name a hub that can (REV's Servo Hub, on CAN). The five CAN buses
   and their built-in terminators are still only in the alpha specification, as the lesson says.
   Recommendation: keep.
+- **671. The Deploy box says how the last deploy ended.** A deploy that failed showed what stopped it, and
+  the button to the walk for it (666), only while the box stayed open. Closed and opened again, the box
+  showed its first page as if nothing had happened, so a student who closed it to go and look at the code
+  came back to no error and no walk. The server had kept both. The first page now starts with "The last
+  deploy from this page stopped at 5:12 PM", the same words and lines from the build, and the same button,
+  until the next deploy starts. Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -42,7 +42,7 @@
       : n ? `<p class="small">Saved here since the last deploy from this laptop:</p>${table(r.changes, "On the robot", "This copy", x => [cell(x.was), cell(x.now)])}`
         : `<p class="small">No setting has changed here since the last deploy from this laptop.</p>`;
     return `<p>Builds this copy of ${esc(r.robot)}'s code and puts it on the robot${r.team ? ` (team ${esc(r.team)})` : ""}. The robot's
-        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${wrongHtml(wrong, r.bad)}${unsavedHtml(r.unsaved)}${what}
+        program stops and starts again: <b>disable the robot first</b>, and put the arm or lift down.</p>${lastHtml(r)}${wrongHtml(wrong, r.bad)}${unsavedHtml(r.unsaved)}${what}
       ${r.blocked ? `<div class="callout warn">${esc(r.blocked)}</div>` : ""}
       <div class="row">${r.bad ? `<button class="btn primary" id="dp-fix" data-tip="header.bad-file">Fix it…</button>` : `<button class="btn${r.unsaved || wrong.length ? "" : " primary"}" id="dp-go" data-tip="deploy.go">Deploy${wrong.length ? " anyway" : r.unsaved ? " without them" : ""}</button>`}${backBtn(r)}<button class="btn" id="dp-close">Close</button></div>`;
   }
@@ -69,6 +69,17 @@
   // this deploy's own words on the check for that step (decision 664).
   const WALKS = ["compile", "library", "no_robot", "half"];
   const walkBtn = v => v.state === "error" && !v.back && WALKS.includes(v.why) ? `<button class="btn" id="dp-walk" data-tip="deploy.walk">Walk through it</button>` : "";
+  // Decision 671: opened again after a deploy that failed, the box showed its first page as if nothing had
+  // happened: what stopped it, and the walk for it, went when the box closed. The server still has both.
+  const clock = s => s ? ` at ${new Date(s * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "";
+  function lastHtml(r) {
+    const v = r.job || {};
+    if (v.running || v.state !== "error" || v.robot !== r.robot) return "";
+    const walk = walkBtn(v);
+    return `<div class="callout bad" id="dp-last"><b>${v.back ? "Putting an earlier one back" : "The last deploy from this page"} stopped${clock(v.ended)}.</b>
+      ${esc(v.text || "It didn't run.")}${(v.lines_out || []).length ? `<pre class="diff">${esc(v.lines_out.join("\n"))}</pre>` : ""}
+      ${(v.log || []).length ? log(v) : ""}${walk ? `<div class="row">${walk}</div>` : ""}</div>`;
+  }
 
   function paint(r) {
     if (!open()) return;

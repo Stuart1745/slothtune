@@ -20,6 +20,7 @@ import re
 import signal
 import subprocess
 import threading
+import time
 
 from . import deploylook, putback, teamcode
 
@@ -128,6 +129,8 @@ class Job:
         return bool(self.thread and self.thread.is_alive())
 
     def _set(self, **kw):
+        if kw.get("state") in ("done", "error", "stopped"):
+            kw["ended"] = time.time()       # decision 671: the page says when the last one stopped
         with self.lock:
             self.state.update(kw)
 
