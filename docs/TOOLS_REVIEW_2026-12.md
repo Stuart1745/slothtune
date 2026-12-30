@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 673)
+## Through the night (2026-12-26 to 29, decisions 475 to 675)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1767,6 +1767,16 @@ they are seeing and walking them through testing and fixing the problem with del
   names every check; a taller window still shows it), and two problems' long texts lost a line each and no
   fact: the description and note of the dark LEDs, and the note of "Wrong after a restart". All 42 first
   pages now fit at 1536x740 and at 1920x940, measured in a browser. Recommendation: keep.
+- **674. The robot's code a check asks about shows beside the question.** Thirteen checks show the lines of
+  the robot's own code they ask about. In the question card those lines pushed the rest of the card out of
+  sight on a laptop: ten of them scrolled inside it, by up to 256 px. The lines now take the picture's place
+  beside the question (none of these checks has a picture), under "This robot's code", at the pane's width,
+  and the card says where they are. A check with a picture, or with no lines to show, keeps them in the
+  card. Recommendation: keep.
+- **675. The first check opens on its picture.** Since the first page ("Is this what you see?") was added,
+  the first check of every problem opened with What we tried beside it instead of its picture: the first
+  page counted as the first check's page, so "a check with a picture opens on it" never ran for check 1,
+  and the picture was a press away that nobody knew to make. Found while trying 674. Recommendation: keep.
 
 ## When the robots are back, in order
 

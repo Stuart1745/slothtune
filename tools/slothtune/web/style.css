@@ -2080,6 +2080,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-note.warn { background: var(--warn-bg); --tone: var(--warn); }
 /* Decision 513: the lines of the robot's code a question asks about. */
 .ts-code > div { display: grid; gap: 1px; }
+/* Decision 674: beside the question the lines have the pane's width, and the card says where they are. */
+.ts-code-at { margin: 0; font-size: 14px; }
+.ts-code-pane .ts-code { gap: 8px; }
+.ts-code-pane .ts-code code { font-size: 14px; }
 .ts-code > div.ts-code-1 { grid-template-columns: 4.6em 1fr; gap: 8px; align-items: baseline; }
 .ts-ran { width: 100%; }
 .ts-ran td, .ts-ran th { padding-block: 2px; }

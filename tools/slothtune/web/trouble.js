@@ -1112,6 +1112,10 @@ const Trouble = (() => {
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
     deploy: "The last deploy from this page:" };
+  // Decision 674: those lines take the picture's place beside the question, where they have room: in the card
+  // they pushed the end of the question's own words out of sight on a laptop. A check with a picture, or
+  // with no lines to show (one sentence says so), keeps them in the card.
+  const codeBeside = k => !!(k && k.code && (k.code.rows || []).length && !k.handtest && !k.figure && !k.diagram);
   // Decision 513: the lines of this robot's code the question asks about. Shown, never judged.
   function codeHtml(k) {
     const c = k.code;
@@ -1242,7 +1246,8 @@ const Trouble = (() => {
     const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;
     // A cause the tool itself finds: it checks again after the fix, and only "not the cause here" passes it.
     const found = k.auto_answer === "no";
-    const look = `${howHtmlOf(k)}${codeHtml(k)}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
+    const code = codeBeside(k) ? `<p class="ts-code-at">The lines it asks about are under <b>This robot's code</b>, beside this question.</p>` : codeHtml(k);
+    const look = `${howHtmlOf(k)}${code}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
     const go = k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : "";
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
@@ -1353,6 +1358,7 @@ const Trouble = (() => {
     const robotAt = k && k.handtest ? at : -1;
     const artAt = robotAt < 0 && k && k.figure ? at : -1;
     const mapAt = robotAt < 0 && artAt < 0 && k && k.diagram ? at : -1;
+    const codeAt = codeBeside(k) ? at : -1;
     // Beside the question (decision 464), one pane at a time so both fit a laptop screen: the check's
     // picture, or what was tried. Each pane stays in the page while hidden, so a hand test keeps its Stop.
     const pic = robotAt >= 0 ? `<div class="ts-fig tr-where" id="tr-robot">
@@ -1360,14 +1366,18 @@ const Trouble = (() => {
           <svg class="robot-svg" viewBox="-200 -200 400 400" role="img" aria-label="Swerve modules seen from above"></svg></div>`
       : artAt >= 0 ? `<div class="ts-fig tr-where"><div class="row ts-art-ctl">${artYears(k.figure)}<button class="btn small" data-art-replay data-tip="trouble.art-replay">Replay</button></div>
             <figure class="ts-art-slot" data-art="${artAt}"></figure></div>`
-      : mapAt >= 0 ? `<div class="ts-fig tr-where"><div class="frc-slot" data-diagram="${mapAt}"></div></div>` : "";
+      : mapAt >= 0 ? `<div class="ts-fig tr-where"><div class="frc-slot" data-diagram="${mapAt}"></div></div>`
+      : codeAt >= 0 ? `<div class="ts-code-pane">${codeHtml(k)}</div>` : "";
     const picName = robotAt >= 0 ? "On the robot" : artAt >= 0 ? "What to look for" : "Where to look";
-    const key = `${c.id}:${at}`;
+    // Decision 675: the first page has no picture, and it used to count as the first check's page: after
+    // "Yes, that's it" the first check stayed on What we tried, its picture a press away nobody knew to make.
+    const key = `${c.id}:${seen ? at : "first page"}`;
     if (key !== sideFor) { sideFor = key; sideTab = pic ? "pic" : sideKeep; }
     else if (sideTab === "pic" && !pic) sideTab = sideKeep;
     const sideOn = id => `data-side="${id}" class="${sideTab === id ? "on" : ""}" aria-pressed="${sideTab === id}"`;
     const side = `<section class="panel ts-side" aria-label="Beside the question">
           <div class="seg ts-side-tabs" role="group" aria-label="Show beside the question">${!pic ? "" : robotAt >= 0 ? `<button ${sideOn("pic")} data-tip="trouble.robot" data-quiet>On the robot</button>`
+            : codeAt >= 0 ? `<button ${sideOn("pic")} data-tip="trouble.side-code" data-quiet>This robot's code</button>`
             : `<button ${sideOn("pic")} data-tip="trouble.side-pic" data-quiet>${picName}</button>`}<button ${sideOn("case")} data-tip="trouble.side-case" data-quiet>What we tried <span class="chip" id="ts-case-n"></span></button><button ${sideOn("live")} data-tip="trouble.side-live" data-quiet>Live</button><button ${
               sideOn("msgs")} data-tip="trouble.side-msgs" data-quiet>Messages <span class="chip" id="ts-msgs-n"></span></button><button ${sideOn("match")} data-tip="trouble.side-match" data-quiet>Match log</button></div>
           ${pic ? `<div class="ts-pane" data-ts-pane="pic"${sideTab === "pic" ? "" : " hidden"}>${pic}</div>` : ""}
