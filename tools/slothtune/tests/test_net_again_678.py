@@ -64,8 +64,11 @@ class PageTest(unittest.TestCase):
 
 class WiringTest(unittest.TestCase):
     def test_the_button_does_it_and_says_so(self):
-        self.assertIn('$$("[data-redo]", root).forEach(b => b.onclick = () => redoFix(+b.dataset.redo));', JS)
-        self.assertIn('${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}', JS)
+        # Decision 712: the button's press goes through didFix, which makes the buttons wait and then does this.
+        self.assertIn('$$("[data-redo]", root).forEach(b => b.onclick = () => didFix(+b.dataset.redo));', JS)
+        self.assertIn("    try { await redoFix(i); } finally {\n", JS.replace("\r\n", "\n"))
+        self.assertIn('["I did the fix", netAgain ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."]', JS)
+        self.assertIn('    const netAgain = k.net === "said";\n', JS.replace("\r\n", "\n"))
 
     def test_a_file_fix_made_from_the_page_does_not_wait_for_it(self):
         paint = JS[JS.index("  function paint() {"):]

@@ -996,7 +996,7 @@ const TIPS = {
   "trouble.code": ["The lines of this robot's own code that the question asks about, read just now.", "They are shown, not judged: a minus sign can be in either file, and two cancel out. Comments are left out. Read them, then press Yes or No.", null],
   "trouble.from-log": ["You came here from a problem the match logs show, and this is the check it points at.", "A log can't see a loose plug, so it answers nothing: look, then press Yes or No. The other checks follow, easiest first.", null],
   "trouble.last-run": ["What this test found the last time it finished on this robot, in the same place.", "It never answers the question for you. Run it again if anything changed since: a part, the code, the gains or the carpet.", null],
-  "trouble.redo": ["You did the fix: the same check is asked again, with what the robot and its files say now.", "One fix, then one test. When the check passes, the next step is to try the robot and see whether the problem is gone.", null],
+  "trouble.redo": ["You did the fix: the same check is asked again, with what the robot and its files say now.", "One fix, then one test. Reading them takes a moment, and the button says so while it waits. When the check passes, the next step is to try the robot and see whether the problem is gone.", null],
 
   // ---------------------------------------------------------------- tune
   "tune.loop.steer": ["Tests how fast and exactly each wheel turns to the angle it's told.", "The wheel jumps between angles and the tool times how it gets there.", "step_response"],

@@ -78,7 +78,7 @@ class WiringTest(unittest.TestCase):
 
     def test_i_did_the_fix_runs_it_exactly_where_the_button_is_dropped(self):
         self.assertIn('if (current.checks[i].net === "said") await netQuietly(true);', JS)   # decision 684: with no window
-        self.assertIn('${k.net === "said" ? "The network check runs again."', JS)
+        self.assertIn('["I did the fix", netAgain ? "The network check runs again."', JS)   # decision 712: one name for it
 
     def test_the_fix_step_is_told_by_the_answer(self):
         known = cut("  function knownHtml(k, i) {", "  // Decision 394: what the test this check asks for said")

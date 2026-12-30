@@ -29,6 +29,7 @@ const Trouble = (() => {
   let tries = {};            // check -> times its fix was tested again and it was still not fine
   let skips = {};            // decision 650: check -> 1 put off until the others are done, 2 couldn't tell
   let pickup = null;         // decision 676: { t, mine } the case was last worked hours or days ago: ask before carrying on
+  let redoing = null;        // decision 712: { id, i } the check whose fix is being checked again: its buttons wait
   function resetWalk() { again = -1; goneAsk = -1; solved = -1; fixedSet = new Set(); tries = {}; skips = {}; }
   // What the case's record says of the walk, so a problem opened again carries on at the same step.
   function walkFromCase(c) {
@@ -1402,6 +1403,10 @@ const Trouble = (() => {
     // button for it: one fix, then one press.
     const netAgain = k.net === "said";
     const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;
+    // Decision 712: while the fix is checked again, the button that was pressed says so, and both wait.
+    const busy = fixing && !!redoing && redoing.id === c.id && redoing.i === i;
+    const redoSays = busy ? (netAgain ? ["Checking the networks\u2026", "About 15 seconds."] : ["Checking again\u2026", "One moment."])
+      : ["I did the fix", netAgain ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."];
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     // Decision 695: on the Fix step the cause, and a fix of one sentence, run on from their leads: a line each
     // of their own put the table of settings to flip, and the button under it, out of a laptop's window.
@@ -1417,9 +1422,9 @@ const Trouble = (() => {
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><span><b>Cause:</b> ${esc(k.if_no)}</span></div>
           <div class="ts-fixit">${sentences(k.fix).length > 1 ? `<b>How to fix it, one step at a time:</b>${fixHtmlOf(k)}` : `<span><b>How to fix it:</b> ${esc(k.fix)}</span>`}</div>
           ${flipsHtml(k, i)}${goFix}` : ""}</div>
-      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${safety}${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
-            ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
-              : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${safety}${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet${busy ? ' disabled aria-busy="true"' : ""}><span class="ts-a-t">${redoSays[0]}</span><span class="ts-a-d">${redoSays[1]}</span></button>
+            ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet${busy ? " disabled" : ""}><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
+              : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet${busy ? " disabled" : ""}><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
         : `<p class="ts-ask" id="ts-ask">What did you find?</p>
            <div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet><span class="ts-a-t">Yes <kbd>Y</kbd></span><span class="ts-a-d">${retest ? "It is fine now. Try the robot." : "That part is fine. Next check."}</span></button>
            <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
@@ -1658,7 +1663,7 @@ const Trouble = (() => {
     });
     $$("[data-yes]", root).forEach(b => b.onclick = () => answer(+b.dataset.yes, "yes"));
     $$("[data-no]", root).forEach(b => b.onclick = () => answer(+b.dataset.no, "no"));
-    $$("[data-redo]", root).forEach(b => b.onclick = () => redoFix(+b.dataset.redo));
+    $$("[data-redo]", root).forEach(b => b.onclick = () => didFix(+b.dataset.redo));
     $$("[data-over]", root).forEach(b => b.onclick = () => answer(+b.dataset.over, "yes", true));
     $$("[data-reopen]", root).forEach(b => b.onclick = () => reopen(+b.dataset.reopen));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
@@ -1975,6 +1980,28 @@ const Trouble = (() => {
     const q = $("#ts-q", root);
     if (q) q.focus();
   }
+  // Decision 712: "I did the fix" shows at once that it was pressed. The fix goes on the record and the robot
+  // and its files are read again (for some checks the networks too), which takes from a moment to fifteen
+  // seconds. Until that came back the page looked as if nothing had happened: a second press was a second
+  // fix on the record, and its answer, landing after the next step, pulled the page back to this check.
+  async function didFix(i) {
+    if (!current || (redoing && redoing.id === current.id)) return;   // already checking: a second press does nothing
+    const mine = redoing = { id: current.id, i };
+    const body = $(".ts-node-body", root), top = body ? body.scrollTop : 0;
+    paint();
+    const now = $(".ts-node-body", root), q = $("#ts-q", root), said = $("#ts-said", root);
+    if (now && top) now.scrollTop = top;    // the fix stays where it was read
+    if (q) q.focus({ preventScroll: true });
+    if (said) said.textContent = "Checking again.";
+    try { await redoFix(i); } finally {
+      // Nothing came back, or the person went on meanwhile: the buttons are live again. A check still
+      // running for a problem that was left (the network check takes fifteen seconds) holds up no other.
+      if (redoing === mine) {
+        redoing = null;
+        if (current && current.id === mine.id && $("[data-redo][disabled]", root)) paint();
+      }
+    }
+  }
   // Decision 678: what the network check said about a check is as old as its last run. "I did the fix" on
   // such a check runs it again first: without that, "the tool checks it again" read the answer from before
   // the fix and said the cause was still there, however well it had been fixed.
@@ -1985,7 +2012,7 @@ const Trouble = (() => {
     await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
     if (!current || current.id !== id) return;
     if (current.checks[i].net === "said") await netQuietly(true);
-    if (current && current.id === id) recheck(i, true);
+    if (current && current.id === id) await recheck(i, true);
   }
   // Decision 684: in the walk the network check answers on the page, on the check it belongs to. Its window of
   // every line (versions, the VPN, the internet) does not open between a person and their next step: the
@@ -2002,7 +2029,12 @@ const Trouble = (() => {
   // what was found before the fix. Later answers depended on this one, so they are asked again too.
   async function recheck(i, stamped) {
     if (!stamped) await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
+    if (!current) return;
+    const id = current.id, step = String(stepNow);
     const r = await App.api("/api/trouble/case", { action: "recheck", symptom: current.id }).catch(() => null);
+    // Decision 712: an answer that lands after the person went on (another step, another problem, the
+    // list) changes nothing. It used to put this problem back on the page, on this check.
+    if (!current || current.id !== id || String(stepNow) !== step) return;
     const fresh = r && r.ev;
     if (!fresh || !Array.isArray(fresh.checks)) { App.toast((r && r.error) || "Couldn't check again.", 6000); return; }
     current = fresh;
@@ -2013,6 +2045,7 @@ const Trouble = (() => {
     again = i;
     goneAsk = answers[i] === "yes" ? i : -1;
     if (answers[i] === "no") tries[i] = (tries[i] || 0) + 1;
+    if (redoing && redoing.id === id) redoing = null;
     paint();
     focusNow();
   }

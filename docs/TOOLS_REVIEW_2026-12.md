@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 711)
+## Through the night (2026-12-26 to 30, decisions 475 to 712)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2096,6 +2096,17 @@ they are seeing and walking them through testing and fixing the problem with del
   now a step that says "if". One how-to-check asked a question of its own; it now says what to
   look at. A test holds it for all 319 checks: one question each, no question inside a fix or a
   how-to-check (but the deploy error it quotes), and no fix longer than four steps.
+  Recommendation: keep.
+- **712. "I did the fix" shows at once that it was pressed.** The press puts the fix on the record
+  and reads the robot and its files again, and for some checks the networks: from a moment to
+  fifteen seconds. Until that came back the page looked as if nothing had happened. A second
+  press was a second fix on the record, and its answer, landing after the next step, put the
+  page back on the check just left. Found by walking every page: on a slow moment the walk
+  pressed twice, and a "Problem gone?" page went missing. Now the button says "Checking again"
+  (or "Checking the networks") and both buttons wait; a second press does nothing; and an answer
+  that lands after the person went on, to another step, another problem or the list, changes
+  nothing. Tried in a browser with the answer held back two seconds, by mouse and by touch: one
+  check asked, one fix on the record, and the list stayed the list.
   Recommendation: keep.
 
 ## When the robots are back, in order

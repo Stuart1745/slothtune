@@ -172,7 +172,7 @@ class Page(unittest.TestCase):
         node = self._fn("nodeHtml", "introHtml")
         self.assertIn('const found = k.auto_answer === "no";', node)
         # "It wasn't this" would only land on the same finding again: the other choice is the person's call.
-        self.assertIn('${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet>', node)
+        self.assertIn('${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet${busy ? " disabled" : ""}>', node)   # 712: it waits too
         for words in ("The tool checks it again.", "Checked again, and the tool still finds it.",
                       "the tool found this one, so it comes first"):
             self.assertIn(words, node)

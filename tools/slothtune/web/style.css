@@ -2074,6 +2074,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-walk li.on { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .ts-walk-n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; flex: none;
   background: var(--panel); color: var(--ink); font-size: 12px; font-weight: 700; }
+/* Decision 712: the button that was pressed keeps its ink while it waits, so its words can be read. */
+.ts-answer > .btn[aria-busy="true"] { opacity: 1; cursor: progress; }
 .ts-a-t { font-size: 16px; font-weight: 700; }
 .ts-a-d { font-size: 13px; font-weight: 400; }
 .ts-ask { margin: 0; font-size: 14px; font-weight: 700; }
