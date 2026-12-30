@@ -2101,6 +2101,11 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-code-at { margin: 0; font-size: 14px; }
 /* Decision 677: the network check offered on the first page: a button in a line of text, the line no taller for it. */
 .ts-note .ts-first .btn { margin: -4px 4px -4px 0; }
+/* Decision 698: a problem opened from another problem's check: over its own checks, where it was opened
+   from, and one press back. By finger the way back is a row's height. */
+.ts-came { display: grid; gap: 2px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }
+.ts-came .linkbtn { justify-self: start; text-align: left; font-weight: 700; }
+:root[data-input="touch"] .ts-came .linkbtn { min-height: 44px; }
 /* Decision 691: the checks to look at again on the last page sit in one row that wraps, beside their lead. */
 .ts-relook { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .ts-relook .ts-lost { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 18px; }

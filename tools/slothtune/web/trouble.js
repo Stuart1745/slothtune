@@ -19,6 +19,12 @@ const Trouble = (() => {
   let solved = -1;           // the check whose fix ended it
   let stepNow = null;        // the walk's page now, for the way back from another tab: [test|again|fix|gone|end, check]
   let refocus = false;       // back from another tab: the question takes the focus once the page is redrawn
+  // Decision 698: 25 checks hand over to another problem ("See 'Steering is slow to line up'"). The problem
+  // such a check's button opens says where it was opened from, and leads back to that check.
+  let cameFrom = null;       // { id, title, n, of, short, to }: the check of another problem that opened this one
+  let cameBefore = [];       // the hand-overs before that one, oldest first: one problem can send on to a third
+  let handOver = null;       // set by that check's button, taken by the open that follows
+  let backing = false;       // going back to it: that problem opens on its check, not on its first page
   let fixedSet = new Set();  // checks fixed that didn't end it
   let tries = {};            // check -> times its fix was tested again and it was still not fine
   let skips = {};            // decision 650: check -> 1 put off until the others are done, 2 couldn't tell
@@ -817,11 +823,19 @@ const Trouble = (() => {
       App.toast((r && r.error) || "Couldn't open that problem.", 6000);
       current = null;
       caseNow = null;
+      cameFrom = handOver = null;
+      cameBefore = [];
+      backing = false;
       paintList();
       return;
     }
     current = ev;
     caseNow = r.case || null;
+    // Decision 698: where this problem was opened from stays with it while it is the one open.
+    const back = backing;
+    ({ from: cameFrom, before: cameBefore } = cameTo(ev.id, cameFrom, cameBefore, handOver, back));
+    handOver = null;
+    backing = false;
     noteDraft = "";
     sideFor = "";
     // Today's evidence first; then what a person answered in this case before.
@@ -838,9 +852,9 @@ const Trouble = (() => {
     const worked = was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0;
     // Decision 676: a case last worked hours or days ago. Its answers are as old as that day: the page says
     // so and asks, before a check is skipped on their word.
-    pickup = !same && !log && !asked.length && worked && r.picked_up
+    pickup = !same && !back && !log && !asked.length && worked && r.picked_up
       ? { t: r.picked_up.t, mine: was.map((x, i) => x && x.by === "you" && (overs.has(i) || !current.checks[i].auto_answer) ? i : -1).filter(i => i >= 0) } : null;
-    seen = !pickup && (same || !!log || worked || asked.length > 0);
+    seen = !pickup && (same || back || !!log || worked || asked.length > 0);
     paint();
     focusNow();
     if (asked.length) saysAgain(current.checks[asked[0]]);
@@ -1094,8 +1108,11 @@ const Trouble = (() => {
   const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs", bringup: "Design check" };
   function actionButton(a) {
     if (!a) return "";
-    let label = { guide: "Open that Guide step", troubleshoot: "Open that symptom", config: "Preview the file change",
+    let label = { guide: "Open that Guide step", troubleshoot: "Open that problem", config: "Preview the file change",
       netcheck: "Check the networks", deploy: "Open Deploy" }[a.type] || "Do this";
+    // Another problem is opened by its name too (decision 698): on the Test step nothing else has named it yet.
+    const to = a.type === "troubleshoot" && symptoms.find(s => s.id === a.symptom);
+    if (to) label = `Open: ${to.title}`;
     // A named place in a tab goes there by its name (decision 156): "Open Calibrate: Camera lens".
     if (a.type === "config" && !a.path) label = "Open the Config tab";
     if (a.type === "tab") label = a.name ? `Open ${TAB_NAME[a.tab] || a.tab}: ${a.name}` : `Open the ${TAB_NAME[a.tab] || a.tab} tab`;
@@ -1381,7 +1398,7 @@ const Trouble = (() => {
         <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div></div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>
         <div class="ts-answer"><button class="btn" data-start data-tip="trouble.start" data-quiet><span class="ts-a-t">Yes, that's it <kbd>Y</kbd></span><span class="ts-a-d">Start the checks.</span></button>
-          <button class="btn" data-not-it data-tip="trouble.not-it" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">Back to the list.</span></button></div></div>`;
+          <button class="btn" data-not-it data-tip="trouble.not-it" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${cameFrom ? "Back to where you came from." : "Back to the list."}</span></button></div></div>`;
   }
   // Decision 676: a case left open on an earlier day. Its answers are as old as that day and the robot may
   // have been worked on since, so no check is skipped on their word until a person says to carry on.
@@ -1417,8 +1434,10 @@ const Trouble = (() => {
       <h2 class="ts-q ok-t" id="ts-q" tabindex="-1">Solved.</h2>
       <div class="ts-note ok"><b>What was wrong:</b><span>${esc(k.if_no)}</span><b>What fixed it:</b>${fixHtmlOf(k)}</div>
       <p class="ts-look">${n} check${n === 1 ? "" : "s"} answered to get here.${caseNow ? " It is closed as fixed, with everything that was tried, under History." : ""}</p>
-      <p class="small muted">Tell a mentor what it was. If it comes back, the same fix keeps coming undone: look for why.</p></div>
-      <div class="ts-node-foot"><div class="row"><button class="btn primary" data-done data-tip="trouble.done" data-quiet>Done: back to Start here</button>
+      <p class="small muted">Tell a mentor what it was. If it comes back, the same fix keeps coming undone: look for why.</p>
+      ${cameFrom ? `<div class="ts-note"><span><b>You came here from:</b> ${esc(cameFrom.title)}, check ${cameFrom.n} (${esc(cameFrom.short)}). Go back and carry on from that check.</span></div>` : ""}</div>
+      <div class="ts-node-foot"><div class="row">${cameFrom ? `<button class="btn primary" data-back-to data-tip="trouble.back-to" data-quiet>Back to that check</button>`
+        : `<button class="btn primary" data-done data-tip="trouble.done" data-quiet>Done: back to Start here</button>`}
         <button class="btn" data-came-back data-tip="trouble.came-back" data-quiet>It came back: carry on</button></div></div>`;
   }
   // Every check answered and none the cause: what to do next, in order.
@@ -1444,7 +1463,8 @@ const Trouble = (() => {
           <ul class="ts-lost">${lost.map(([k, i]) => `<li><button class="linkbtn" data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${esc(k.short || k.q)}</button></li>`).join("")}</ul></div>` : ""}
       <div class="ts-fixit"><b>What to do next, in order:</b><ol class="ts-do">
         <li>Try the robot once more. If the problem is gone, close it as fixed under What we tried.</li>
-        <li>Look again at what the robot does. It may be a different problem${near ? `.${near}` : ": Back to the list has them all."}</li>
+        ${cameFrom ? `<li>Go back to where you came from: <button class="linkbtn" data-back-to data-tip="trouble.back-to" data-quiet>${esc(cameFrom.title)}, check ${cameFrom.n}</button>. It has more to check.</li>`
+          : `<li>Look again at what the robot does. It may be a different problem${near ? `.${near}` : ": Back to the list has them all."}</li>`}
         <li>Record a capture while it happens: the button below opens it.</li>
         <li>Bring the saved run to a mentor: the Runs tab has the data.</li>
         <li>Still stuck? Search Chief Delphi or ask on the FRC Discord, with what you saw and what you ruled out.</li></ol></div></div>
@@ -1515,16 +1535,18 @@ const Trouble = (() => {
           <button class="btn small" data-open-config data-tip="trouble.unasked" data-quiet>Open the Config tab</button></div>` : ""}
         ${c.before && !k ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div>` : ""}</div>
       <div class="ts-run">
-        <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, seen ? at : -1)}</nav>
+        <nav class="panel ts-rail" aria-label="The checks, easiest first">${cameFrom ? `<div class="ts-came"><span class="small muted">You came here from check ${cameFrom.n} of</span>
+          <button class="linkbtn" data-back-to data-tip="trouble.back-to" data-quiet>${esc(cameFrom.title)}</button></div>` : ""}${railHtml(c, seen ? at : -1)}</nav>
         <section class="panel ts-node">${!seen ? (pickup ? pickupHtml(c) : introHtml(c)) : solved >= 0 ? solvedHtml(c, solved) : goneAsk >= 0 ? goneHtml(c, goneAsk)
           : at >= 0 ? nodeHtml(c, at) : doneHtml(c)}</section>
         ${side}
       </div>
       <div class="vw" role="status" id="ts-said"></div>
     </div>`;
-    $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
+    $("#tr-back", root).onclick = () => { leaveCase(); current = null; cameFrom = null; cameBefore = []; paintList(); };
     $$("[data-start]", root).forEach(b => b.onclick = () => { seen = true; paint(); focusNow(); });
-    $$("[data-not-it]", root).forEach(b => b.onclick = () => $("#tr-back", root).click());
+    $$("[data-not-it]", root).forEach(b => b.onclick = () => cameFrom ? backToCheck() : $("#tr-back", root).click());
+    $$("[data-back-to]", root).forEach(b => b.onclick = backToCheck);
     $$("[data-carry]", root).forEach(b => b.onclick = () => carryOn());
     $$("[data-start-over]", root).forEach(b => b.onclick = () => startOver());
     // Solved: the next problem starts from the first question, not from this one's group.
@@ -1989,6 +2011,37 @@ const Trouble = (() => {
     Tune.show(d);
   }
 
+  // Decision 698: where the problem `id` is opened from. `from` and `before` are the hand-overs in force,
+  // `hand` the one a check's button just made, `back` whether this open goes back along the last one.
+  function cameTo(id, from, before, hand, back) {
+    if (hand && hand.id !== id) {
+      const all = from ? [...before, from] : [];
+      const loop = all.findIndex(f => f.id === id);   // sent to a problem already left: that is a way back, not deeper
+      if (loop >= 0) return { from: loop ? all[loop - 1] : null, before: all.slice(0, Math.max(0, loop - 1)) };
+      return { from: { ...hand, to: id }, before: all };
+    }
+    if (back) return { from: before.length ? before[before.length - 1] : null, before: before.slice(0, -1) };
+    return from && from.to === id ? { from, before } : { from: null, before: [] };
+  }
+  // Decision 698: a check that hands over to another problem. The record of the problem being left says
+  // so first (while its case is still the open one), and the problem that opens knows where it came from.
+  async function handTo(id) {
+    const c = current, at = stepNow && stepNow[1] >= 0 ? stepNow[1] : -1, k = c && at >= 0 ? c.checks[at] : null;
+    const to = symptoms.find(s => s.id === id);
+    if (k && c.id !== id) {
+      await caseSend({ action: "note", text: `Opened "${to ? to.title : id}" from "${k.short || k.q}".` });
+      handOver = { id: c.id, title: c.title, n: at + 1, of: c.checks.length, short: k.short || k.q };
+    }
+    return open(id);
+  }
+  // Back to the check that opened this problem. That problem's case was left open, so its answers are
+  // there, and it opens on the check it was on.
+  function backToCheck() {
+    const f = cameFrom;
+    if (!f) return;
+    backing = true;
+    return open(f.id);
+  }
   function act(a) {
     if (a.type === "run" || a.type === "tune") {
       if (a.test === "capture") { Guide.go("health"); return; }
@@ -2001,7 +2054,7 @@ const Trouble = (() => {
     } else if (a.type === "guide") {
       Guide.go(a.step);
     } else if (a.type === "troubleshoot") {
-      open(a.symptom);
+      handTo(a.symptom);
     } else if (a.type === "netcheck") {
       // Its findings answer this symptom's checks: open it again once the check is done.
       const id = current && current.id;

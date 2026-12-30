@@ -16,7 +16,7 @@ JS = (WEB / "trouble.js").read_text(encoding="utf-8")
 CSS = (WEB / "style.css").read_text(encoding="utf-8")
 DONE_JS = JS[JS.index("  function doneHtml(c) {"):JS.index("  function paint() {")]
 
-DONE = ("const esc = s => String(s), nearHtml = () => '';\nlet skips = {}, answers = [], fixedSet = new Set();\n" + DONE_JS
+DONE = ("const esc = s => String(s), nearHtml = () => '';\nlet skips = {}, answers = [], fixedSet = new Set(), cameFrom = null;\n" + DONE_JS
         + "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(([checks, given, fixed]) => { answers = given; fixedSet = new Set(fixed || []); return doneHtml({ checks }); })));")
 WARNED = {"short": "Laptop on the robot network", "suggest": "no", "suggest_by": "net"}
 FOUND = {"short": "Robot answers", "auto_answer": "no"}

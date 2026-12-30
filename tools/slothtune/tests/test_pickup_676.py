@@ -165,7 +165,7 @@ WALK = ("let again = -1, goneAsk = -1, fixedSet = new Set(), tries = {};\n" + cu
         + "walkFromCase({ status: 'open', entries: JSON.parse(process.argv[1]) });\n"
           "console.log(JSON.stringify({ fixed: [...fixedSet], again, goneAsk, tries }));")
 HELD = [{"kind": "answer", "check": 1, "a": "no"}, {"kind": "answer", "check": 1, "why": "fixed", "after": True}, {"kind": "answer", "check": 1, "a": "yes"}]
-OPENS = ("let same, log, asked, was, again, fixedSet, r, overs, current, pickup, seen;\n"
+OPENS = ("let same, log, asked, was, again, fixedSet, r, overs, current, pickup, seen, back = false;\n"
          "function opened(s) {\n  ({ same, log, asked, was, again, fixedSet, r, overs, current } = s);\n"
          + cut("    const worked = was.some", "    paint();\n    focusNow();\n    if (asked.length)")
          + "  return { pickup, seen };\n}\n"

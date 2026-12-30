@@ -354,7 +354,7 @@ const Blinks = (() => {
     const rows = g => g.rows.filter(r => !just || (r.id && now.has(r.id))).map(r => {
       const on = r.id && now.has(r.id);
       const go = r.go ? `<button class="btn small" data-light-go='${esc(JSON.stringify(r.go))}' data-tip="lights.go" data-quiet>${
-        r.go.tab ? `Open ${esc(r.go.tab[0].toUpperCase() + r.go.tab.slice(1))}` : r.go.netcheck ? "Check the networks" : "Open that symptom"}</button>` : "";
+        r.go.tab ? `Open ${esc(r.go.tab[0].toUpperCase() + r.go.tab.slice(1))}` : r.go.netcheck ? "Check the networks" : "Open that problem"}</button>` : "";
       return `<tr class="${on ? "now" : ""}"><td class="led-cell">${compact ? lookShort(r, on) : look(r) + (on ? `<span class="chip warn" data-tip="lights.now" data-quiet>should show now</span>` : "")}</td>
         <td>${esc(say(compact ? r.s || r.m : r.m))}</td>
         ${compact ? "" : `<td>${r.d ? esc(r.d) : ""}${go ? `<div>${go}</div>` : ""}</td>`}</tr>`;

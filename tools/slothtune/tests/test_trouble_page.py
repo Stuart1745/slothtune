@@ -19,7 +19,7 @@ class TroublePageTest(unittest.TestCase):
         self.js = read("trouble.js")
 
     def test_back_clears_the_open_symptom(self):
-        self.assertIn('$("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };', self.js)
+        self.assertIn('$("#tr-back", root).onclick = () => { leaveCase(); current = null; cameFrom = null; cameBefore = []; paintList(); };', self.js)
 
     def test_focus_goes_to_the_question_not_its_yes(self):
         self.assertNotIn('$("[data-yes], [data-redo]", root)', self.js)

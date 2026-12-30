@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 697)
+## Through the night (2026-12-26 to 30, decisions 475 to 698)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1938,6 +1938,16 @@ they are seeing and walking them through testing and fixing the problem with del
   step and what it asks, with one button back to that step: Back to the check, Back to the fix,
   Back to answer. It is not shown on a problem's first page or once it is solved. Tried on all 14
   other tabs at both sizes, light and dark, mouse and touch: none scrolls with the row on.
+  Recommendation: keep.
+- **698. A problem that sends you to another leads back.** 25 checks hand over to another problem
+  ("See 'Steering is slow to line up'"), and some of those hand over again. The button said only
+  "Open that symptom", and the problem it opened knew nothing of where it came from: Back went to
+  the list and solving it ended on Start here, with the first problem left on the check that had
+  sent you away. Now the button names the problem it opens; the record of the problem being left
+  says where you went; the problem that opens says over its checks which check of which problem
+  sent you; and its first page (No), its Solved page and its last page each lead back to that
+  check, with its answers as they were. A chain of three goes back one problem at a time. Opening
+  a problem from the list starts fresh. Tried by mouse and touch at both sizes: no page scrolls.
   Recommendation: keep.
 
 ## When the robots are back, in order

@@ -13,7 +13,7 @@ from pathlib import Path
 WEB = Path(__file__).resolve().parent.parent / "web"
 JS = (WEB / "trouble.js").read_text(encoding="utf-8")
 
-DONE = ("const esc = s => String(s), nearHtml = () => '';\nlet skips = {}, answers = [], fixedSet = new Set();\n"
+DONE = ("const esc = s => String(s), nearHtml = () => '';\nlet skips = {}, answers = [], fixedSet = new Set(), cameFrom = null;\n"
         + JS[JS.index("  function doneHtml(c) {"):JS.index("  function paint() {")]
         + "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(([checks, given, put_off]) => { answers = given; skips = put_off || {}; return doneHtml({ checks }); })));")
 PLAIN, FINE = {"short": "Radio lights"}, {"short": "Firewall", "suggest": "yes", "suggest_by": "net"}
