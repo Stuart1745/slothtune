@@ -272,7 +272,8 @@ class WiringTest(unittest.TestCase):
     def test_opening_it_says_why_the_walk_went_back(self):
         body = self.js[self.js.index("async function openNow("):self.js.index("// ---------------------------------------------------------------- the case file")]
         self.assertIn("const asked = r.asked_again || [];", body)
-        self.assertIn("|| asked.length > 0;", body, "a case whose only answer was asked again still opens on its check")
+        self.assertIn("seen = !pickup && (same || !!log || worked || asked.length > 0);", body, "a case whose only answer was asked again still opens on its check")
+        self.assertIn("pickup = !same && !log && !asked.length && worked && r.picked_up", body, "and is not asked whether to carry on (decision 676)")
         self.assertIn("if (asked.length) saysAgain(current.checks[asked[0]]);", body)
 
     def test_what_we_tried_says_it(self):

@@ -101,9 +101,10 @@ class Page(unittest.TestCase):
         for words in ("Is this what you see?", "What comes next", "data-start", "data-not-it", "Close to it",
                       "The tool has already answered"):
             self.assertIn(words, intro)
-        self.assertIn("!seen ? introHtml(c)", self.js)
+        self.assertIn("!seen ? (pickup ? pickupHtml(c) : introHtml(c))", self.js)
         # Skipped when the logs sent the person here, or the case already holds their answers.
-        self.assertIn('seen = same || !!log || was.some(x => x && x.by === "you")', self.js)
+        self.assertIn('const worked = was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0;', self.js)
+        self.assertIn("seen = !pickup && (same || !!log || worked || asked.length > 0);", self.js)
 
     def test_the_last_page_offers_the_problems_close_to_this_one(self):
         # Decision 657: every check fine and the problem still there is often the wrong problem picked.

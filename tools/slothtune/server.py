@@ -1879,6 +1879,8 @@ def api_trouble_case(body):
     - ``answer`` (check, a): a person's Yes or No; with no ``a`` the check is asked again (``after``: and
       every check behind it; ``why``: "fixed" after a fix).
     - ``note`` (text); ``close`` (result: fixed or not_fixed, text); ``reopen`` (id); ``leave``.
+    - ``pickup`` (how: carry or start): a case last worked hours or days ago (``picked_up`` in what
+      ``open`` answers) is carried on, or started over with every answer asked again (decision 676).
     """
     from . import caselog
     action = str(body.get("action") or "")
@@ -1915,6 +1917,8 @@ def api_trouble_case(body):
         c, resumed = caselog.open_case(robot, sid, ev.get("title"), _case_snapshot(), create=action == "open")
         if not c:
             return bound(none)
+        # Decision 676: a case last worked hours or days ago is not carried on without a word: the page asks.
+        left = caselog.last_worked(c) if (resumed and action == "open") else None
         S.case_left = None
         S.case_since = (sid, c["opened"])
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
@@ -1929,7 +1933,8 @@ def api_trouble_case(body):
         if told or asked:
             c = caselog.case(c["id"])
         return bound({"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
-                      "resumed": resumed, **({"asked_again": asked} if asked else {})})
+                      "resumed": resumed, **({"asked_again": asked} if asked else {}),
+                      **({"picked_up": {"t": left}} if left and time.time() - left > caselog.PICKUP_HOURS * 3600.0 else {})})
     if action == "leave":
         S.case_left = S.case.get("symptom") if S.case else S.case_left
         S.case = None
@@ -1967,6 +1972,8 @@ def api_trouble_case(body):
             return {"ok": False, "error": "Type the note first."}
         _case_gains()
         _case_add("note", text=text)
+    elif action == "pickup":
+        _case_add("pickup", how="start" if body.get("how") == "start" else "carry", since=caselog.last_worked(caselog.case(cid)))
     elif action == "close":
         result = body.get("result") if body.get("result") in caselog.RESULTS else "not_fixed"
         _case_gains()

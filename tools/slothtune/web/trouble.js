@@ -20,6 +20,7 @@ const Trouble = (() => {
   let fixedSet = new Set();  // checks fixed that didn't end it
   let tries = {};            // check -> times its fix was tested again and it was still not fine
   let skips = {};            // decision 650: check -> 1 put off until the others are done, 2 couldn't tell
+  let pickup = null;         // decision 676: { t, mine } the case was last worked hours or days ago: ask before carrying on
   function resetWalk() { again = -1; goneAsk = -1; solved = -1; fixedSet = new Set(); tries = {}; skips = {}; }
   // What the case's record says of the walk, so a problem opened again carries on at the same step.
   function walkFromCase(c) {
@@ -28,6 +29,7 @@ const Trouble = (() => {
     const moved = () => { if (held >= 0) fixedSet.add(held); held = -1; };
     for (const e of c.entries || []) {
       if (e.kind === "note" || e.kind === "close" || e.kind === "reopen") { moved(); continue; }
+      if (e.kind === "pickup") { if (e.how === "start") { redo = -1; held = -1; fixedSet = new Set(); tries = {}; } continue; }   // decision 676
       if (e.kind !== "answer" || typeof e.check !== "number" || e.by === "tool") continue;
       if (!e.a) { moved(); redo = e.why === "fixed" ? e.check : -1; if (e.why === "deploy") fixedSet.delete(e.check); }
       else if (e.a === "yes" && e.check === redo) { held = redo; redo = -1; }
@@ -830,7 +832,12 @@ const Trouble = (() => {
     // one already being worked, opens on its check.
     // Decision 672: a deploy since then stopped at a step a person had called fine. That check is open again.
     const asked = r.asked_again || [];
-    seen = same || !!log || was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0 || asked.length > 0;
+    const worked = was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0;
+    // Decision 676: a case last worked hours or days ago. Its answers are as old as that day: the page says
+    // so and asks, before a check is skipped on their word.
+    pickup = !same && !log && !asked.length && worked && r.picked_up
+      ? { t: r.picked_up.t, mine: was.map((x, i) => x && x.by === "you" && (overs.has(i) || !current.checks[i].auto_answer) ? i : -1).filter(i => i >= 0) } : null;
+    seen = !pickup && (same || !!log || worked || asked.length > 0);
     paint();
     focusNow();
     if (asked.length) saysAgain(current.checks[asked[0]]);
@@ -867,6 +874,11 @@ const Trouble = (() => {
     const s = `<b>${esc(e.short || "A check")}</b>`;
     if (e.kind === "open") text = `Opened. ${esc(snapWords(e.snapshot))}`;
     else if (e.kind === "reopen") text = "Opened again.";
+    else if (e.kind === "pickup") {
+      mark = "\u21ba";
+      const since = e.since ? ` (last worked ${esc(stamp(e.since))})` : "";
+      text = e.how === "start" ? `Picked up again${since}: <b>started over</b>, every check asked again.` : `Picked up again${since}: carried on with the answers from then.`;
+    }
     else if (e.kind === "answer" && e.a === "yes") { mark = "\u2713"; tone = "ok"; text = e.over ? `${s}: the tool flagged it; marked not the cause here.` : `${s}: fine.`; }
     else if (e.kind === "answer" && e.a === "no") {
       mark = "\u2715"; tone = "bad";
@@ -1298,6 +1310,23 @@ const Trouble = (() => {
         <div class="ts-answer"><button class="btn" data-start data-tip="trouble.start" data-quiet><span class="ts-a-t">Yes, that's it <kbd>Y</kbd></span><span class="ts-a-d">Start the checks.</span></button>
           <button class="btn" data-not-it data-tip="trouble.not-it" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">Back to the list.</span></button></div></div>`;
   }
+  // Decision 676: a case left open on an earlier day. Its answers are as old as that day and the robot may
+  // have been worked on since, so no check is skipped on their word until a person says to carry on.
+  const daysAgo = t => Math.round((new Date().setHours(0, 0, 0, 0) - new Date(t * 1000).setHours(0, 0, 0, 0)) / 86400000);
+  const agoWords = t => { const d = daysAgo(t); return d <= 0 ? "earlier today" : d === 1 ? "yesterday" : `${d} days ago`; };
+  function pickupHtml(c) {
+    const names = a => pickup.mine.filter(i => answers[i] === a).map(i => c.checks[i].short || c.checks[i].q);
+    const some = xs => esc(xs.slice(0, 4).join("; ")) + (xs.length > 4 ? `; and ${xs.length - 4} more` : "");
+    const fine = names("yes"), bad = names("no");
+    return `<div class="ts-node-body ts-pickup"><div class="ts-kicker">Picked up again</div>
+      <h2 class="ts-q" id="ts-q" tabindex="-1">Carry on where this was left?</h2>
+      <p class="ts-looks">This problem was last worked on <b>${esc(stamp(pickup.t))}</b> (${agoWords(pickup.t)}) and left open.</p>
+      <div class="ts-note"><b>Answered then:</b>${fine.length ? `<span>\u2713 Fine: ${some(fine)}.</span>` : ""}${bad.length ? `<span>\u2715 Not fine: ${some(bad)}.</span>` : ""}${
+        fine.length || bad.length ? "" : "<span>A fix was being tested.</span>"}</div>
+      <div class="callout info">Those answers are as old as that day. If the robot was rewired, repaired or given new code since, start over: an old answer may no longer be true.</div></div>
+      <div class="ts-node-foot"><div class="ts-answer"><button class="btn" data-carry data-tip="trouble.carry" data-quiet><span class="ts-a-t">Yes, carry on <kbd>Y</kbd></span><span class="ts-a-d">Keep those answers.</span></button>
+        <button class="btn" data-start-over data-tip="trouble.start-over" data-quiet><span class="ts-a-t">No, start over <kbd>N</kbd></span><span class="ts-a-d">Ask every check again.</span></button></div></div>`;
+  }
   // The fix held on its check: now the robot itself. Gone ends the problem; not gone, the next check.
   function goneHtml(c, i) {
     const k = c.checks[i];
@@ -1401,7 +1430,7 @@ const Trouble = (() => {
         ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div>` : ""}</div>
       <div class="ts-run">
         <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, seen ? at : -1)}</nav>
-        <section class="panel ts-node">${!seen ? introHtml(c) : solved >= 0 ? solvedHtml(c, solved) : goneAsk >= 0 ? goneHtml(c, goneAsk)
+        <section class="panel ts-node">${!seen ? (pickup ? pickupHtml(c) : introHtml(c)) : solved >= 0 ? solvedHtml(c, solved) : goneAsk >= 0 ? goneHtml(c, goneAsk)
           : at >= 0 ? nodeHtml(c, at) : doneHtml(c)}</section>
         ${side}
       </div>
@@ -1410,6 +1439,8 @@ const Trouble = (() => {
     $("#tr-back", root).onclick = () => { leaveCase(); current = null; paintList(); };
     $$("[data-start]", root).forEach(b => b.onclick = () => { seen = true; paint(); focusNow(); });
     $$("[data-not-it]", root).forEach(b => b.onclick = () => $("#tr-back", root).click());
+    $$("[data-carry]", root).forEach(b => b.onclick = () => carryOn());
+    $$("[data-start-over]", root).forEach(b => b.onclick = () => startOver());
     // Solved: the next problem starts from the first question, not from this one's group.
     $$("[data-done]", root).forEach(b => b.onclick = () => { pickGroup = null; $("#tr-back", root).click(); });
     $$("[data-looks]", root).forEach(b => b.onclick = () => { seen = false; paint(); focusNow(); });
@@ -1493,6 +1524,7 @@ const Trouble = (() => {
   // A step already answered, opened again: it and every step after it are asked again.
   function reopen(i) {
     logFirst = false;
+    if (pickup) { pickup = null; seen = true; }   // a step picked by hand from the "Picked up again" page: straight to it
     solved = -1;
     goneAsk = -1;
     if (again >= i) again = -1;
@@ -1508,8 +1540,8 @@ const Trouble = (() => {
   root.addEventListener("keydown", e => {
     if (e.repeat || !e.target.closest || !e.target.closest(".ts-node") || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-    const b = e.key === "y" || e.key === "Y" ? $('[data-yes], [data-start], [data-gone="yes"]', root)
-      : e.key === "n" || e.key === "N" ? $('[data-no], [data-not-it], [data-gone="no"]', root) : null;
+    const b = e.key === "y" || e.key === "Y" ? $('[data-yes], [data-start], [data-carry], [data-gone="yes"]', root)
+      : e.key === "n" || e.key === "N" ? $('[data-no], [data-not-it], [data-start-over], [data-gone="no"]', root) : null;
     if (b) { e.preventDefault(); b.click(); }
   });
 
@@ -1761,6 +1793,35 @@ const Trouble = (() => {
     again = i;
     goneAsk = answers[i] === "yes" ? i : -1;
     if (answers[i] === "no") tries[i] = (tries[i] || 0) + 1;
+    paint();
+    focusNow();
+  }
+
+  // Decision 676: the two answers of "Carry on where this was left?". Either is written in the case, so the
+  // record says it, and the question is not asked again an hour later.
+  function carryOn() {
+    pickup = null;
+    seen = true;
+    caseSend({ action: "pickup", how: "carry" });
+    paint();
+    focusNow();
+  }
+  // Start over: every answer is dropped (the case keeps them in its record), the evidence is read again, and
+  // the walk begins at "Is this what you see?".
+  async function startOver() {
+    const id = current.id;
+    await caseSend({ action: "pickup", how: "start" }, true);
+    const r = await App.api("/api/trouble/case", { action: "recheck", symptom: id }).catch(() => null);
+    const fresh = r && r.ev;
+    if (!fresh || r.stale || !Array.isArray(fresh.checks) || !current || current.id !== id) { App.toast((r && r.error) || "Couldn't start over.", 6000); return; }
+    current = fresh;
+    if (r.case) caseNow = r.case;
+    overs = new Set();
+    answers = fresh.checks.map(k => k.auto_answer || null);
+    resetWalk();
+    pickup = null;
+    seen = false;
+    logFirst = true;
     paint();
     focusNow();
   }

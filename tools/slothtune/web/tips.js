@@ -1554,6 +1554,8 @@ const TIPS = {
   "trouble.skip": ["For when you can't tell. The check waits until the others are done, then comes back.", "A guess sends the rest of the checks the wrong way. Can't tell a second time, and it is left for a mentor and named at the end.", "troubleshoot_steps"],
   "trouble.start": ["This is the problem you see: the checks start, the quickest and most likely first.", "Each check is one question. A part that is not fine is fixed and tested again before the next check.", "troubleshoot_steps"],
   "trouble.not-it": ["Not what you see: back to the list to pick a closer one.", "The checks only help when they start from the right problem.", null],
+  "trouble.carry": ["Keeps the answers from last time and goes on at the next check.", "Pick this when nothing on the robot was changed since. Any step on the left can still be opened and asked again.", "troubleshoot_steps"],
+  "trouble.start-over": ["Asks every check again, from the first one.", "Pick this when the robot was rewired, repaired or given new code since: an old answer may no longer be true. The earlier answers stay under What we tried.", "troubleshoot_steps"],
   "trouble.near": ["Opens this problem instead: it is in the same group, so it looks alike.", "Read what it looks like first, then start its checks.", null],
   "trouble.gone-yes": ["The problem no longer happens: it is closed as fixed, with what was wrong and what fixed it.", "The record goes to History. If it comes back, the case can be opened again and carried on.", null],
   "trouble.gone-no": ["The problem still happens: that fix stays, and the next check starts.", "A problem can have more than one cause. What was fixed is kept in the record.", "troubleshoot_steps"],

@@ -20,6 +20,7 @@ folder, which is never committed and never shared (telemetry.py sends runs, not 
 
 A case that was left open is carried on from where it stopped when its problem is opened again
 within RESUME_DAYS: the answers come back, as long as the check they answered still reads the same.
+One last worked more than PICKUP_HOURS ago asks first (decision 676): carry on, or start over.
 """
 from __future__ import annotations
 
@@ -31,12 +32,13 @@ from . import flaglog, runs
 CASES = os.path.join(runs.DATA, "trouble_cases.jsonl")
 KEEP_DAYS = 400          # a season and its off-season
 RESUME_DAYS = 14         # an open case older than this starts a new one
+PICKUP_HOURS = 4         # decision 676: one last worked longer ago than this asks before it carries on
 IDLE_S = 3600.0          # a case nobody touched this long stops collecting what the tool does
 MERGE_S = 600.0          # runs of one test this close together are one line (a tune's many runs)
 NOTE_MAX = 600
 DIFF_MAX = 4000
 RESULTS = {"fixed": "Fixed", "not_fixed": "Not fixed"}
-KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "faults", "close", "reopen")
+KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "faults", "close", "reopen", "pickup")
 
 
 def _rows(path=None, now=None):
@@ -102,6 +104,8 @@ def _build(rows):
             c["status"], c["result"] = "closed", r.get("result")
         elif kind == "reopen":
             c["status"], c["result"] = "open", None
+        elif kind == "pickup" and r.get("how") == "start":
+            c["answers"].clear()   # decision 676: started over, every check is asked again
     return out
 
 
@@ -144,6 +148,14 @@ def open_case(robot, symptom, title, snapshot=None, path=None, now=None, create=
     cid = _id(now, set(built))
     add(cid, "open", path, now, robot=robot, symptom=symptom, title=clip(title, 160), snapshot=snapshot or None)
     return case(cid, path, now), False
+
+
+def last_worked(c):
+    """Decision 676: when a person last did something in this case (an answer, a note, a run, a change),
+    or None. Its opening line, the tool's own findings and a deploy asking a check again are nobody's work."""
+    ts = [e["t"] for e in (c or {}).get("entries") or []
+          if e.get("kind") != "open" and not (e.get("kind") == "answer" and (e.get("by") == "tool" or e.get("why") == "deploy"))]
+    return max(ts) if ts else None
 
 
 def answers_for(c, checks):

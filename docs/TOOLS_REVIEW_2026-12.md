@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 675)
+## Through the night (2026-12-26 to 29, decisions 475 to 676)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1777,6 +1777,16 @@ they are seeing and walking them through testing and fixing the problem with del
   the first check of every problem opened with What we tried beside it instead of its picture: the first
   page counted as the first check's page, so "a check with a picture opens on it" never ran for check 1,
   and the picture was a press away that nobody knew to make. Found while trying 674. Recommendation: keep.
+- **676. A problem picked up on a later day says so, and asks before it carries on.** A case left open is
+  carried on when its problem is opened again within 14 days (decision 464): the answers come back and the
+  walk opens on the next check. It did that without a word: a student opening a problem could land on check
+  4 of 9, with three checks skipped on answers somebody gave days before, on a robot that may have been
+  rewired since, and nothing offered to ask them again but opening each step by hand. Now a case last
+  worked more than 4 hours ago opens on "Carry on where this was left?": when it was last worked, what was
+  answered then, and two answers. Carry on keeps the answers. Start over asks every check again from the
+  first page; the earlier answers stay in the record. Either is written in the case. A case worked in the
+  same meeting, one opened from the match logs, and the walk of a failed deploy open as before.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 
