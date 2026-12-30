@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 698)
+## Through the night (2026-12-26 to 30, decisions 475 to 700)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1948,6 +1948,28 @@ they are seeing and walking them through testing and fixing the problem with del
   sent you; and its first page (No), its Solved page and its last page each lead back to that
   check, with its answers as they were. A chain of three goes back one problem at a time. Opening
   a problem from the list starts fresh. Tried by mouse and touch at both sizes: no page scrolls.
+  Recommendation: keep.
+- **699. A walk for a mechanism that shakes or overshoots.** The one mechanism problem was the one
+  that stops short. An arm, elevator or shooter that gets there and buzzes, swings back and forth,
+  bounces or slams past had no walk, and it is the usual trouble with a new mechanism. The new
+  problem (the 43rd, under "Shaky, sluggish or slipping") has ten checks. First the code, read at
+  the laptop: two motors that don't follow each other, gains tuned in other units, kI. Then, robot
+  disabled, slack between the motor and the mechanism and a loose encoder, which no gain fixes.
+  Then the tests that move it, each with the Systems tab's own step test: a goal that jumps where
+  it should move on a profile, a buzz while it holds, swinging past the goal, a move down that is
+  worse than the move up (no gravity term), and a shooter's speed that surges. Each fix is one to
+  three steps. A problem can now name the problems close to it: the two mechanism problems name
+  each other. Growing slack in a mechanism (Build quality) points here first. The REV setting names
+  were checked against REVLib 2026.0.5. Walked in the browser: no page scrolls. Not tried on a real
+  mechanism: the checks are from control practice, not from a fault on our robots.
+  Recommendation: keep.
+- **700. The mechanism test leads into the walk.** The Systems tab's step test said "overshoots
+  31%: less kP, or some kD" and stopped there, though the gains are only one cause. A finding the
+  walks cover now has a link, Walk through it in Troubleshoot: overshoot and a buzz at rest open
+  the new problem (699); settling short and a speed it cannot reach open "doesn't get where it's
+  told". A move that never settled could be either, so it names neither. The link was tried in
+  the Systems tab by mouse and touch with a made-up finding, since no mechanism is registered
+  without a robot: not tried on a real test.
   Recommendation: keep.
 
 ## When the robots are back, in order

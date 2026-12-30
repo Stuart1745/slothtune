@@ -8,6 +8,9 @@ const Systems = (() => {
   const root = $("#tab-systems");
   // Decision 529: a line for its code, ready to copy, under what it is for.
   const codeLine = f => f.line ? `<pre class="diff">${esc(f.line)}</pre>` : "";
+  // Decision 700: a finding that a Troubleshoot problem walks through, one check at a time.
+  const walkLink = f => f.action && f.action.type === "troubleshoot"
+    ? ` <button class="linkbtn" data-walk="${esc(f.action.symptom)}" data-tip="sys.walk" data-quiet>Walk through it in Troubleshoot</button>` : "";
   // A mechanism's test runs at half its planned speed until someone picks full: the first runs
   // on the real robot go slowly (the walkthrough's half-speed step).
   let data = null, pick = null, last = null, edits = {}, timer = null, speed = "half", view = "test", lastPiece = null;
@@ -809,8 +812,9 @@ const Systems = (() => {
     }
     const rep = last.report || {};
     out.innerHTML = `<p><b>${esc(rep.summary || "")}</b>${rep.score != null ? ` · score ${rep.score}` : ""}</p>
-      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}</div>${codeLine(f)}</div>`).join("")}
+      ${(rep.findings || []).map(f => `<div class="finding"><div class="head"><span class="level ${f.level}">${f.level}</span><span class="title">${esc(f.title)}</span></div><div class="why">${esc(f.why)}${walkLink(f)}</div>${codeLine(f)}</div>`).join("")}
       ${(rep.actions || []).map((a, i) => `<button class="btn small" data-act="${i}" data-needs-library data-tip="sys.try">${esc(a.label)}</button>`).join(" ")}`;
+    $$("[data-walk]", out).forEach(b => b.onclick = () => Trouble.open(b.dataset.walk));
     $$("[data-act]", out).forEach(b => b.onclick = async () => {
       const a = rep.actions[+b.dataset.act];
       if (App.simOntoRobot(last)) return;   // decision 519

@@ -308,8 +308,9 @@ const Trouble = (() => {
   // YAGSL's own Discord (Stuart 12-09): the people who write the swerve library our robots run.
   const YAGSL_DISCORD_URL = "https://discord.gg/yass";
   const SWERVE_BRANCHES = new Set(["wrong", "drift", "feel"]);
+  // Decision 699: a mechanism that shakes sits with the shaky drive problems, and is no swerve problem.
   const isSwerve = id => /^(pod_|wheel_)/.test(id) || ["gyro", "drive_encoder", "gear_ratio"].includes(id) ||
-    entry.some(b => SWERVE_BRANCHES.has(b.key) && b.symptoms.includes(id));
+    (!/^mechanism_/.test(id) && entry.some(b => SWERVE_BRANCHES.has(b.key) && b.symptoms.includes(id)));
   function helpHtml() {
     return `<h3>Ask for help</h3>
       <p class="small muted">Someone has usually seen it before. Say what you see and what you've ruled out.</p>
@@ -1105,7 +1106,7 @@ const Trouble = (() => {
   const loopOf = a => TEST_LOOP[a.test] || (a.loop === "chassis" ? "spin" : a.loop) || "spin";
 
   // A check the tool answers in another tab: which tab, by its name on the bar.
-  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs", bringup: "Design check" };
+  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs", bringup: "Design check", systems: "Systems" };
   function actionButton(a) {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that problem", config: "Preview the file change",
@@ -1369,7 +1370,8 @@ const Trouble = (() => {
   // the lead took a line more, and that line put the last step of the last page, and the end of the first
   // page, out of a laptop's window on a problem walked before (its header says what it found then).
   function nearHtml(c, lead) {
-    const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
+    // Decision 699: a problem may name the ones close to it (a mechanism's are the other mechanism problems).
+    const near = (Array.isArray(c.near) ? c.near : (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id))
       .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
     return near.length ? `<div class="ts-near" role="group" aria-labelledby="ts-near-h"><b id="ts-near-h">${lead}</b>${near.map(s => `<button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button>`).join("")}</div>` : "";
   }

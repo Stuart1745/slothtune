@@ -79,6 +79,9 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
     return c
 
 
+# Decision 699: a mechanism's own test, Auto-tune and gains live in the Systems tab.
+SYSTEMS_TAB = {"type": "tab", "tab": "systems",
+               "why": "Test it runs a step and says if it buzzes, overshoots or never settles"}
 STEER_LOST = "The controller started again with its encoder at zero, so its pod points off by wherever it was."
 STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug that controller's power wires at both ends and "
               "tighten its PDH port. Deploy a Sloth Tune library from 2026-12-28 or later: it lines the pod up by itself.")
@@ -1179,6 +1182,8 @@ SYMPTOMS = [
         "title": "An arm, elevator or shooter doesn't get where it's told",
         "looks_like": "An arm or elevator stops short of its target, a shooter never gets up to speed, or a "
                       "mechanism ends up past its limits; Robot Health or the Live tab names it.",
+        # Decision 699: the problems close to it are the mechanism ones, not every part that can be weak.
+        "near": ["mechanism_shaky", "switch_wrong", "motor_dead", "motor_hot", "button_wrong"],
         "checks": [
             # Each flag sits on the question it answers: Troubleshoot marks that one "no" while it shows.
             _powered("mechanism", "Did its motor controller keep its power since it was homed?",
@@ -1249,6 +1254,97 @@ SYMPTOMS = [
                   "or elevator, kV for a shooter.",
                   None,
                   {"monitor": ["system_off_target"]}, tier=3, short="Gains hold it there"),
+        ],
+    },
+    {
+        # Decision 699: a mechanism that gets there and won't sit still. "Doesn't get where it's told" (above) is the
+        # one that stops short. Quick reads of the code first, then slack and a loose encoder (no gain fixes
+        # those), then the tests that move it: one change at a time, with the Systems tab's test after each.
+        "id": "mechanism_shaky",
+        "title": "An arm, elevator or shooter shakes or overshoots",
+        "looks_like": "It buzzes or rattles while it holds still, swings back and forth around its goal, bounces at "
+                      "the end of a move or slams past it. Or a shooter's speed surges up and down.",
+        "note": "Change one thing at a time, and run the Systems tab's test after each change: its graph shows "
+                "whether the shake got smaller.",
+        "near": ["mechanism_off", "motor_hot", "pod_oscillates"],
+        "checks": [
+            check("If two motors drive it, does one follow the other? (One motor: yes.)",
+                  "Its code: the second SPARK's settings call follow(...) with the first one's CAN ID. Two SPARKs "
+                  "that are each sent the goal run two loops.", LAPTOP,
+                  "Each SPARK chases the goal by its own encoder. They never agree exactly, so they push against "
+                  "each other: it buzzes, runs hot and wears.",
+                  "Make the second one a follower of the first in its settings, inverted if it is mounted mirrored. "
+                  "Send goals to the first only. Deploy.",
+                  None, tier=1, short="Second motor follows the first"),
+            check("Were its gains tuned after its units or gearing last changed?",
+                  "Its code: the encoder's conversion factors set the units its loop works in. Has that line, or "
+                  "the gear ratio, changed since it last behaved?", LAPTOP,
+                  "Gains are per unit. Go from turns to degrees and every error reads 360 times bigger: the same "
+                  "kP pushes 360 times as hard, and it slams back and forth.",
+                  "Scale kP, kI and kD by the same change (turns to degrees: divide them by 360), or run Auto-tune "
+                  "again in the Systems tab and save what it finds.",
+                  None, tier=1, short="Gains tuned in today's units"),
+            check("Is its kI zero, or kept to a small I-zone?",
+                  "Systems tab: its gains are shown with its test.", DISABLED,
+                  "kI adds up the error for the whole move (windup). It arrives still pushing, passes the goal "
+                  "and swings slowly back.",
+                  "Set kI to 0: kG holds the weight and kV carries the speed. If the last bit still needs a little "
+                  "kI, set an I-zone in its SPARK settings so it only counts close to the goal.",
+                  SYSTEMS_TAB, tier=1, short="kI zero, or in an I-zone"),
+            check("Robot disabled: is it free of slack between its motor and what it moves?",
+                  "Hold the motor's first pulley or gear still and rock the arm or carriage by hand. It should "
+                  "not move until the motor does.", DISABLED,
+                  "Slack (backlash): the motor turns a little before the mechanism follows. The loop pushes across "
+                  "the gap, lands too far and pushes back, over and over.",
+                  "Take the slack out: tension the chain or belt, tighten set screws and clamping hubs, replace a "
+                  "worn hex bore or a chewed gear. Slack that has to stay wants less kP and kD.",
+                  None, tier=2, short="No slack in its drive"),
+            check("Is its encoder tight on the shaft it reads? (The motor's own encoder: yes.)",
+                  "Mark the encoder's bore and the shaft with a paint pen and move the mechanism by hand a few "
+                  "times: the marks still line up. Then wiggle its cable while you watch its position in the "
+                  "Systems tab.", DISABLED,
+                  "The reading jumps when the mechanism hasn't moved, so the loop chases a position that isn't real.",
+                  "Tighten or replace the encoder's mount and seat its cable. Then check its zero against a hard stop.",
+                  None, tier=2, short="Encoder tight on its shaft",
+                  figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
+            check("Does its goal move there at a set speed and acceleration, instead of jumping?",
+                  "Its code: a motion profile (the SPARK's MAXMotion, or WPILib's ProfiledPIDController) moves the "
+                  "goal a little each loop. Code that sends the far position in one go has none.", LAPTOP,
+                  "The goal jumps, so kP asks for full power at once: it leaps off, arrives too fast and "
+                  "overshoots, and a long arm whips at the end.",
+                  "Give it a profile. Start with a top speed and an acceleration it reaches easily, then raise "
+                  "them a little at a time.",
+                  None, tier=3, short="Goal moves on a profile"),
+            check("Holding at a goal, is it quiet: no buzz or hum?",
+                  "Systems tab, Test it: run its step test and listen while it holds. The result says so when it "
+                  "buzzes, and by how many volts.", BLOCKS,
+                  "kD kicks at every encoder count, or kP is fighting slack: the output jumps back and forth "
+                  "while the mechanism barely moves.",
+                  "Halve kD until the buzz stops. If it still buzzes with kD at 0, halve kP. Save the gains that "
+                  "hold quietly.",
+                  SYSTEMS_TAB, tier=3, short="Holds without buzzing"),
+            check("After a move, does it stop at its goal without swinging past and back?",
+                  "Systems tab, Test it: the graph draws its position against its goal. Passing the goal a little, "
+                  "once, is fine. Swinging past and back, or never settling, is not.", BLOCKS,
+                  "Too much kP for its kD: it is still moving fast when it reaches the goal, so it passes it and "
+                  "comes back.",
+                  "Run Auto-tune in the Systems tab and save what it finds. By hand: halve kP until the swinging "
+                  "stops, then add kD a little at a time to brake it.",
+                  SYSTEMS_TAB, tier=3, short="Stops without swinging past"),
+            check("Does it stop as cleanly going down as going up? (A shooter or roller: yes.)",
+                  "Systems tab, Test it: compare a move up with the same move down.", BLOCKS,
+                  "Gravity has no term of its own, so kP carries the weight. Set high enough to lift it, kP is "
+                  "too much on the way down, where gravity helps.",
+                  "Give gravity its own term: kG for an elevator, kCos for an arm, whose weight changes with its "
+                  "angle. Auto-tune finds it. Then lower kP.",
+                  SYSTEMS_TAB, tier=3, short="Same going down as up"),
+            check("Does a shooter's speed hold steady, without surging up and down? (An arm or elevator: yes.)",
+                  "Systems tab, Test it: its speed against its goal, spinning with no game piece.", BLOCKS,
+                  "The SPARK's speed reading is an average, so it runs late. kP acts on that late reading: it "
+                  "keeps adding power after the speed has come back, and the speed surges.",
+                  "Let kV carry the speed and keep kP small: Auto-tune finds both. For a quicker reading, lower "
+                  "the encoder's average depth and measurement period in its SPARK settings.",
+                  SYSTEMS_TAB, tier=3, short="Shooter speed holds steady"),
         ],
     },
     {
@@ -2701,6 +2797,7 @@ GROUPS = {
     "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
     "pod_not_moving": (["weak"], ["steer", "power", "can"]),
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
+    "mechanism_shaky": (["shaky"], ["mechanisms", "settings"]),   # decision 699
     "button_wrong": (["weak"], ["joysticks", "mechanisms", "settings"]),
     "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
     "leds_dark": (["weak"], ["leds", "power"]),
@@ -2755,8 +2852,9 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("drift", "Drifts, or won't hold a line", "It turns by itself, curves, creeps with the sticks let "
      "go, or a wheel slowly stops lining up.",
      ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
-    ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, it lurches, driving is twitchy, "
-     "steering lags, it's slow, or the wheels spin.", ["pod_oscillates", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
+    ("feel", "Shaky, sluggish or slipping", "A module or a mechanism shakes or twitches, it lurches, driving is "
+     "twitchy, steering lags, it's slow, or the wheels spin.",
+     ["pod_oscillates", "mechanism_shaky", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
     ("autos", "Autos go wrong", "Paths run but end off target, a step is skipped, or the first auto after a "
      "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro, the camera, a limit switch or a beam break "

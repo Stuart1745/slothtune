@@ -353,6 +353,10 @@ def topped_out(t, meas, sp, i0, i1, volts_per):
 # What a mechanism's step test must show to be done tuning (the auto-tuner's targets).
 OVERSHOOT_OK = 15.0          # percent of the move
 RING_OS = 5.0                # still ringing at the next move with this much overshoot: too much kP
+# Decision 700: what the step test finds, and the Troubleshoot problem that walks through it one check at a
+# time. The gains are only one cause of each: slack, a loose encoder and two motors fighting shake it too.
+WALK_SHAKY = {"type": "troubleshoot", "symptom": "mechanism_shaky"}
+WALK_OFF = {"type": "troubleshoot", "symptom": "mechanism_off"}
 ERROR_OK = {True: 2.0, False: 3.0}   # settled within, percent (positional, velocity)
 LAG_OK = 10.0                # following the moving goal within this percent of the move
 SLOWER, FASTER = 0.7, 1.5    # kP steps; never more than doubled or halved in one round
@@ -727,7 +731,7 @@ def step_report(doc, all_settings=None, gains=None):
                  "its code.")
     if modeled or not sim:
         if limit:
-            F.append(advisor.finding("warn", limit[0], limit[1], code="sys.topped_out"))
+            F.append(advisor.finding("warn", limit[0], limit[1], WALK_OFF, code="sys.topped_out"))
         lag = max(mv["track_pct"] for mv in moves) if positional else 0.0
         kv = ff["kV"] / k if ff and ff.get("kV") and k else (run_ff or {}).get("kV")
         line = speed_line(facts.get("call"), kv) if plain and not speed and not limit and lag > LAG_OK else ""
@@ -738,7 +742,7 @@ def step_report(doc, all_settings=None, gains=None):
                                      code="sys.no_speed_volts", line=line))
         if worst_os > 15:
             F.append(advisor.finding("warn", f"{name} overshoots {worst_os:.0f}%",
-                                     "It passes the goal and comes back: less kP, or some kD to brake it.", code="sys.overshoot"))
+                                     "It passes the goal and comes back: less kP, or some kD to brake it.", WALK_SHAKY, code="sys.overshoot"))
         if worst_err > (2 if positional else 3):
             missed = [mv for mv in moves if abs(mv["error_pct"]) > (2 if positional else 3)]
             word = "short of" if all(mv["error_pct"] * math.copysign(1, mv["step"]) < 0 for mv in missed) else "off"
@@ -755,7 +759,7 @@ def step_report(doc, all_settings=None, gains=None):
             else:
                 why += ("more kP pulls it the rest of the way; a mechanism that sags under gravity wants "
                         "kG (or kCos for an arm) so kP isn't holding it up.")
-            F.append(advisor.finding("warn", f"{name} settles {worst_err:.1f}% {word} its goals", why, code="sys.settles_off"))
+            F.append(advisor.finding("warn", f"{name} settles {worst_err:.1f}% {word} its goals", why, WALK_OFF, code="sys.settles_off"))
         buzzy = [mv for mv in moves if (mv.get("buzz_v") or 0) > BUZZ_V]
         late = sorted(own_late)[len(own_late) // 2] if own_late else 0.0
         if late >= 0.1:
@@ -769,7 +773,7 @@ def step_report(doc, all_settings=None, gains=None):
             F.append(advisor.finding("warn", f"{name} buzzes while it holds still",
                                      f"Sitting at its goal, its output jumps about {bv:.1f} V around the hold"
                                      + (f" (its current about {ba:.0f} A)" if ba else "") + ": kD kicking at each encoder count, "
-                                     "or kP fighting slack. Less kD first; you will hear it stop.", code="sys.buzz"))
+                                     "or kP fighting slack. Less kD first; you will hear it stop.", WALK_SHAKY, code="sys.buzz"))
         if slow:
             F.append(advisor.finding("warn", f"{name} never settled within {'2' if positional else '3'}% on "
                                      f"{len(slow)} of {len(moves)} moves",

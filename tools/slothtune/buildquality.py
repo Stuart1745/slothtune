@@ -1003,7 +1003,7 @@ def judge_backlash(runs_list, load, analyze_steer, drive_report, system_backlash
     for name, days in sess(mech).items():
         u = units.get(name) or ""
         F += _growth({name: days}, 0.0, math.inf, MECH_GROW_RATIO, f" {u}" if u else "", "gearing",
-                     "backlash_mech", "mechanism", ["mechanism_off"], ["backlash"])
+                     "backlash_mech", "mechanism", ["mechanism_shaky", "mechanism_off"], ["backlash"])
     return F, {"steer": sess(steer), "drive": sess(drive), "mech": sess(mech), "units": units}
 
 
