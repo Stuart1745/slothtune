@@ -12,11 +12,11 @@ import unittest
 from slothtune import diagnose as D
 
 # What a how-to may begin with: something to do...
-DO = set("Ask Bind Build Check Compare Connect Disable Disconnect Drive Enable Feel Find Follow Grab Hold Lift Load Look Mark "
+DO = set("Ask Bind Build Check Clear Compare Connect Disable Disconnect Drive Enable Feel Find Follow Grab Hold Lift Load Look Mark "
          "Open Plug Pull Push Read Recall Roll Run Search Set Show Sort Start Try Tug Turn Unplug Wait Walk Watch Wiggle Work "
          "Zero".split())
 # ...or where the robot must be, with the thing to do after it.
-WHERE = set("Robot On In After Clear".split())
+WHERE = set("Robot On In After".split())
 
 
 def checks():

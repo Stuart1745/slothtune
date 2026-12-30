@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 725)
+## Through the night (2026-12-26 to 30, decisions 475 to 726)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2235,6 +2235,17 @@ they are seeing and walking them through testing and fixing the problem with del
   problems walked by finger and by mouse: 148 pages each, nothing scrolls, no errors. The
   drawings are general shop practice, like the noise problem's checks.
   Recommendation: keep, and have a mentor who builds look at the five new drawings.
+- **726. The first line under How to check is never only where the robot is.** The page prints a
+  how-to's first sentence on a line of its own, larger than the rest: the thing to do first. In
+  six checks that line only set the scene ("Robot off.", "On the floor, slowly.", "Clear floor,
+  nobody beside the robot."), and the student had nothing to do yet. Where the robot must be now
+  rides on its step, after a colon: "Robot off: press the middle of each run with a finger." What
+  right looks like follows on a line of its own. Two more how-tos that ran the place and the step
+  together with commas use the same colon, and one fix whose first numbered step was "Robot off."
+  now says "Turn the robot off." A test holds it: a first line that begins with where the robot
+  must be also says what to do. The checks marked as done with the robot off are the same 22.
+  The nine pages were looked at by finger at the small size: nothing scrolls, no errors.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

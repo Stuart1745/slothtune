@@ -74,8 +74,8 @@ class ProblemTest(unittest.TestCase):
         self.assertIn("can land on a person", self.s["note"])
         self.assertIn("never try to catch it", self.s["note"])
         self.assertEqual(diagnose.evaluate(SID)["note"], self.s["note"])
-        for short in ("Stops flat when stowed", "Stays flat changing direction"):
-            self.assertIn("clear floor", self.by[short]["how"].lower())
+        self.assertTrue(self.by["Stops flat when stowed"]["how"].startswith("Clear the floor: nobody stands beside the robot. "))
+        self.assertIn("clear floor", self.by["Stays flat changing direction"]["how"].lower())
         self.assertIn("Keep everyone clear of the side it would fall toward", self.by["Stops flat when raised"]["how"])
 
     def test_it_never_asks_for_a_longer_ramp(self):

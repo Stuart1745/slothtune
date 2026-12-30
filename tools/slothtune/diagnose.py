@@ -320,7 +320,7 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "wheel_backwards"}, tier=2, short="Wheel and offset checks pass"),
             check("Pushing the left stick FORWARD, does the robot drive away from you AND does the "
                   "Live view's pose x go UP?",
-                  "On the floor, slowly, field-relative, robot facing away from the driver "
+                  "Drive slowly on the floor, field-relative, with the robot facing away from the driver "
                   "station. Watch both the robot and the Pose readout.",
                   FIELD,
                   "Robot goes backwards with x going down: the code asks for -x - the stick is "
@@ -333,7 +333,7 @@ SYMPTOMS = [
                   None, tier=3, short="Stick forward drives away"),
             check("Pushing the right stick LEFT, does the robot turn counter-clockwise (seen from "
                   "above) AND does the heading go UP?",
-                  "On the floor, slowly. Watch the heading in the Live view.",
+                  "Push the stick slowly, with the robot on the floor. Watch the heading in the Live view.",
                   FIELD,
                   "Turns the wrong way: the rotation stick needs negating. Turns right way but "
                   "heading goes down: the gyro is inverted.",
@@ -421,7 +421,7 @@ SYMPTOMS = [
             _code_kept_running(),
             _gyro_powered(),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
-                  "Robot disabled, on the floor, push it round by hand, watch the heading.",
+                  "Robot disabled, on the floor: push it round by hand and watch the heading.",
                   DISABLED,
                   "Goes DOWN: the gyro is inverted, so field-relative rotates the wrong way as the "
                   "robot turns. Doesn't change at all: the gyro isn't reporting, so 'forward' "
@@ -1022,7 +1022,7 @@ SYMPTOMS = [
                           "alt": "A robot rocking on a flat floor with one wheel lifted, and a sheet of paper slid under that wheel."}),
             check("On the floor with everything stowed: from half speed, then from full speed, does it stop with "
                   "all four wheels down?",
-                  "Clear floor, nobody beside the robot. Drive straight, then let go of the stick. Do it forward, "
+                  "Clear the floor: nobody stands beside the robot. Drive straight, then let go of the stick. Do it forward, "
                   "backward and to each side. Live view: Pitch and Roll stay within a few degrees.", FIELD,
                   "The stop is harder than the robot's shape allows. It tips when it slows faster than g times "
                   "half the wheelbase over the height of its center of mass: low and wide is stable.",
@@ -1335,8 +1335,8 @@ SYMPTOMS = [
                   figure={"src": "img/ts/wheel-bind.svg",
                           "alt": "A swerve wheel turned by hand that goes stiff at one rub point."}),
             check("Are the gears greased, with every tooth whole and none worn to a point?",
-                  "Robot off. Look at the open gears, and at a swerve module's bevel gears: a film of grease, no metal dust, "
-                  "no chipped or pointed teeth.", DISABLED,
+                  "Robot off: look at the open gears, and at a swerve module's bevel gears. They should show a film of grease, "
+                  "no metal dust, and no chipped or pointed teeth.", DISABLED,
                   "Dry gears whine and wear fast. Metal dust or pointed teeth mean the gears are wearing each "
                   "other away, and a chipped tooth clicks once each turn.",
                   "Wipe out the old grease and grit. Replace a gear with chipped or pointed teeth, and look at "
@@ -1345,7 +1345,7 @@ SYMPTOMS = [
                   figure={"src": "img/ts/gear-teeth.svg",
                           "alt": "Two meshing gears with grease where their teeth meet, one chipped tooth ringed, and metal dust under them."}),
             check("Is each chain and belt tight, in line, and seated on its teeth?",
-                  "Robot off. Press the middle of each run with a finger: it gives a little and does not hang slack. Sight "
+                  "Robot off: press the middle of each run with a finger. It gives a little and does not hang slack. Sight "
                   "along it: its sprockets or pulleys sit in one line.", DISABLED,
                   "A slack chain or belt jumps teeth when the motor pushes hard: a loud click, a pop or a "
                   "ratcheting burst. One out of line rubs its guard or climbs the side of its sprocket.",
@@ -1423,7 +1423,7 @@ SYMPTOMS = [
                   "absolute encoder (a REV Through Bore).", tier=1, short="Homed, or an absolute encoder"),
             # Decision 534: an absolute encoder passes the question above, and its zero can still be wrong.
             check("Held against one of its hard stops, does it read what that end should? (No absolute encoder: yes.)",
-                  "Robot disabled, move it by hand to a stop you know and read its position in the Systems tab. The "
+                  "Robot disabled: move it by hand to a stop you know and read its position in the Systems tab. The "
                   "same amount off at both ends is the zero, not the mechanism.",
                   DISABLED,
                   "The encoder's zero is wrong: it was swapped, remounted or slipped on its shaft, or the zero was "
@@ -2605,7 +2605,7 @@ SYMPTOMS = [
                   NETCHECK, {"net": ["dslog-drops", "robotlog-radio", "robotlog-restart"]}, SEE_RADIO, tier=2,
                   short="roboRIO, radio power held"),
             check("Are the CAN plugs latched: each Molex SL locked, each SPARK's JST-PH clip caught?",
-                  "Robot off. Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
+                  "Robot off: look at every CAN joint along the chain. A gentle tug mustn't move one.", DISABLED,
                   "A hit pops a plug that wasn't caught: every device past it drops off CAN, and that "
                   "part of the robot stops.",
                   "Push each plug until its clip or latch catches; tie the chain down so a hit can't pull it.",
@@ -2678,7 +2678,7 @@ SYMPTOMS = [
                   "controller with others heard on both sides: its own two plugs.", DISABLED,
                   "A break in the chain: a plug out, a wire pulled from its crimp, or a cut cable. Every device "
                   "past it is silent.",
-                  "Robot off. Reseat the plug before the first silent controller and tug each of its wires. "
+                  "Turn the robot off. Reseat the plug before the first silent controller and tug each of its wires. "
                   "Recrimp one that pulls out. Power up and look at the chain again.",
                   {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
                   {"monitor": ["module_off_can"]}, SEE_CAN, tier=1, short="Every controller heard",
