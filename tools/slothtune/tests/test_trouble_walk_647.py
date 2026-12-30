@@ -146,7 +146,7 @@ class Page(unittest.TestCase):
         self.assertIn(".ts-near ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap;", self.css)
         small = self.css[self.css.index("@media (max-height: 820px)"):]
         small = small[:small.index("@media (max-width: 1100px)")]
-        for rule in (".ts-node, .ts-node-body { gap: 8px; }", ".ts-q { font-size: 18px; }", ".ts-answer > .btn { min-height: 52px; }"):
+        for rule in (".ts-node, .ts-node-body { gap: 6px; }", ".ts-q { font-size: 18px; }", ".ts-answer > .btn { min-height: 52px; }"):
             self.assertIn(rule, small)
 
     # ---- 648: test, fix, test again

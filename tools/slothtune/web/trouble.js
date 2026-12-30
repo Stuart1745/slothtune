@@ -1323,6 +1323,8 @@ const Trouble = (() => {
     const netAgain = k.net === "said";
     const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
+    // Decision 695: on the Fix step the cause, and a fix of one sentence, run on from their leads: a line each
+    // of their own put the table of settings to flip, and the button under it, out of a laptop's window.
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
@@ -1332,8 +1334,8 @@ const Trouble = (() => {
       ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(x => srcChip(x, x === "robot" && !App.connected() && "The robot, once connected")).join('<span class="small muted">or</span>')}</div>`}
       ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
       ${fixing ? "" : `${look}${row(noRunHtml(k))}`}
-      ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
-          <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
+      ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><span><b>Cause:</b> ${esc(k.if_no)}</span></div>
+          <div class="ts-fixit">${sentences(k.fix).length > 1 ? `<b>How to fix it, one step at a time:</b>${fixHtmlOf(k)}` : `<span><b>How to fix it:</b> ${esc(k.fix)}</span>`}</div>
           ${flipsHtml(k, i)}${goFix}` : ""}</div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${safety}${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`

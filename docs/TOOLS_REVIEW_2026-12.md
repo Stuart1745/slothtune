@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 694)
+## Through the night (2026-12-26 to 29, decisions 475 to 695)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1917,6 +1917,12 @@ they are seeing and walking them through testing and fixing the problem with del
   Test again note is one line; "This problem before" shows on a problem's first and last page, not
   over every check; and "The robot moves here" sits with the answer buttons, which never scroll, so
   no check is long enough to push it out of sight. Recommendation: keep.
+- **695. The Fix step fits a laptop too.** After 694 the only pages of the walk that still scrolled
+  inside their card were eight Fix steps, each with a table of settings to flip or a long list of
+  steps. The cause and a one-sentence fix now run on from "Cause:" and "How to fix it:" in place of
+  a line of their own; on a short window the table's rows, the card's parts and the problem's title
+  bar sit a little closer. Walked at 1536x740, all 42 problems, every step: no page scrolls inside
+  its card. Recommendation: keep.
 
 ## When the robots are back, in order
 
