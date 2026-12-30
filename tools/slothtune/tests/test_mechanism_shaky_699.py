@@ -85,7 +85,7 @@ class ProblemTest(unittest.TestCase):
 
 class CloseToIt(unittest.TestCase):
     def test_the_two_mechanism_problems_name_each_other(self):
-        self.assertEqual(diagnose.BY_ID[SID]["near"], ["mechanism_off", "motor_hot", "pod_oscillates"])
+        self.assertEqual(diagnose.BY_ID[SID]["near"], ["mechanism_off", "mechanism_sags", "motor_hot", "pod_oscillates"])
         self.assertEqual(diagnose.BY_ID["mechanism_off"]["near"][0], SID)
 
     def test_every_named_problem_exists(self):

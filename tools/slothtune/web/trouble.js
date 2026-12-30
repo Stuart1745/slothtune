@@ -544,7 +544,7 @@ const Trouble = (() => {
     return `<section class="ts-board ts-pick" aria-labelledby="ts-pick-h">
       <p class="ts-kicker"><button class="linkbtn" data-pick="" data-tip="trouble.pick-back" data-quiet>\u2039 Question 1</button> \u00b7 Question 2 of 2 \u00b7 ${esc(g.label)}</p>
       <h3 id="ts-pick-h" tabindex="-1">Which of these is closest to what you see?</h3>
-      <div class="ts-pick-grid${g.symptoms.length > 6 ? "" : " two"}">${g.symptoms.map(id => `<button class="ts-pick-card" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
+      <div class="ts-pick-grid${g.symptoms.length > 7 ? "" : " two"}">${g.symptoms.map(id => `<button class="ts-pick-card" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
         <span class="ts-pick-t">${esc(sym(id).title)}</span><span class="ts-pick-s">${esc(sym(id).looks_like)}</span></button>`).join("")}</div>
       <p class="small ts-board-foot">None of these? Go back to question 1, or ${whole}.</p>
     </section>`;
@@ -552,7 +552,9 @@ const Trouble = (() => {
   function entryHtml() {
     if (!entry.length) return "";
     if (!causeStates && !causeLoading) loadCauses();
-    return `<div class="panel ts-entry">${flowHtml()}<div class="ts-entry-main">${boardFirst ? boardHtml() : pickHtml()}${laneHtml()}</div></div>`;
+    // Decision 703: on question 2 (class q2) a touch screen on a short window drops the five steps, which
+    // question 1 showed: a branch of seven problems is four rows of cards, and they need the room.
+    return `<div class="panel ts-entry${!boardFirst && pickGroup ? " q2" : ""}">${flowHtml()}<div class="ts-entry-main">${boardFirst ? boardHtml() : pickHtml()}${laneHtml()}</div></div>`;
   }
 
   // The first page shows one view at a time: Start here (the one way in), every problem grouped, the
@@ -1370,10 +1372,27 @@ const Trouble = (() => {
   // the lead took a line more, and that line put the last step of the last page, and the end of the first
   // page, out of a laptop's window on a problem walked before (its header says what it found then).
   function nearHtml(c, lead) {
-    // Decision 699: a problem may name the ones close to it (a mechanism's are the other mechanism problems).
-    const near = (Array.isArray(c.near) ? c.near : (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id))
+    const near = nearOf(c);
+    // Decision 704: by finger each link is a 44 px row, so two or more are one button there (style.css shows
+    // the links to a mouse and the button to a finger), and it opens them as cards.
+    return near.length ? `<div class="ts-near" role="group" aria-labelledby="ts-near-h"><b id="ts-near-h">${lead}</b>${near.map(s => `<button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button>`).join("")}${
+      near.length > 1 ? `<button class="btn ts-near-all" data-near-all data-tip="trouble.near-all" data-quiet>See the ${near.length} closest problems</button>` : ""}</div>` : "";
+  }
+  // Decision 699: a problem may name the ones close to it (a mechanism's are the other mechanism problems).
+  // Without a list of its own, they are the rest of its branch. Closest first either way.
+  function nearOf(c) {
+    return (Array.isArray(c.near) ? c.near : (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id))
       .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
-    return near.length ? `<div class="ts-near" role="group" aria-labelledby="ts-near-h"><b id="ts-near-h">${lead}</b>${near.map(s => `<button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button>`).join("")}</div>` : "";
+  }
+  function showNear() {
+    App.modal(`<div class="ts-near-pop"><h2>Close to this one</h2>
+      <p class="small">Read what each looks like, then pick the one closest to what you see. It opens in place of this problem.</p>
+      <div class="ts-pick-grid two">${nearOf(current).map(s => `<button class="ts-pick-card" data-open="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
+        <span class="ts-pick-t">${esc(s.title)}</span><span class="ts-pick-s">${esc(s.looks_like)}</span></button>`).join("")}</div>
+      <div class="row"><button class="btn" id="ts-near-close">Close</button></div></div>`, box => {
+      $$("[data-open]", box).forEach(b => b.onclick = () => { App.closeModal(); open(b.dataset.open); });
+      $("#ts-near-close", box).onclick = () => App.closeModal();
+    });
   }
   // Decision 647: a problem opens on what it looks like, so the checks start on the right problem.
   function introHtml(c) {
@@ -1555,6 +1574,13 @@ const Trouble = (() => {
     $$("[data-done]", root).forEach(b => b.onclick = () => { pickGroup = null; $("#tr-back", root).click(); });
     $$("[data-looks]", root).forEach(b => b.onclick = () => { seen = false; paint(); focusNow(); });
     $$(".ts-near [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.open));
+    $$("[data-near-all]", root).forEach(b => b.onclick = showNear);
+    // Decision 704: on a short window the line of what this problem was before is one row. A tap, a click or
+    // Enter opens it, and closes it again.
+    $$(".ts-before", root).forEach(p => {
+      p.onclick = () => p.classList.toggle("open");
+      p.onkeydown = e => { if (e.key === "Enter") p.classList.toggle("open"); };
+    });
     $$("[data-gone]", root).forEach(b => b.onclick = () => gone(b.dataset.gone === "yes"));
     $$("[data-came-back]", root).forEach(b => b.onclick = cameBack);
     $$("[data-skip]", root).forEach(b => b.onclick = () => skip(+b.dataset.skip));

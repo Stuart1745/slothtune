@@ -2089,6 +2089,13 @@ table.lights.compact .lights-group th { padding-top: 5px; }
    often one fewer. By finger each link keeps a row's 44 px. */
 .ts-near { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
 :root[data-input="touch"] .ts-near .linkbtn { min-height: 44px; }
+/* Decision 704: at 44 px a link, three to seven of them pushed a first page out of its card by finger. On a
+   touch screen two or more are one button, which opens them as cards with what each looks like. */
+.ts-near-all { display: none; }
+.ts-near-pop { display: grid; gap: 10px; }
+.ts-near-pop > * { margin: 0; }
+:root[data-input="touch"] .ts-near:has(.linkbtn ~ .linkbtn) .linkbtn { display: none; }
+:root[data-input="touch"] .ts-near:has(.linkbtn ~ .linkbtn) .ts-near-all { display: inline-block; }
 .ts-answer kbd { font-size: 13px; color: var(--muted); margin-left: 4px; }
 .ts-note { display: grid; gap: 4px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
   border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
@@ -2373,6 +2380,7 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
    but its where-you-work chips and its padding give way so the symptom board keeps room to read. */
 @media (max-height: 820px) {
   .ts-board.ts-pick { gap: 6px; }
+  :root[data-input="touch"] .ts-entry.q2 .ts-flow-steps { display: none; }
   .ts-pick-card { padding: 6px 10px; }
   .ts-entry { gap: 8px; padding: 8px 12px; }
   .ts-flow { gap: 6px; }
@@ -2390,6 +2398,14 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-fixit { font-size: 15px; }
   .ts-do { gap: 3px; }
   .ts-near { gap: 4px 18px; }
+  /* Decision 704: the last page's close-by links sit inside a numbered step. Six of them, in four rows, put
+     the last step 3 px out of the card. */
+  .ts-do .ts-near { gap: 0 18px; }
+  /* Decision 704: the line of what this problem was before keeps to one row, so the first page's card keeps
+     its height: at three rows (its longest wording) the card scrolled inside, by finger and with a mouse.
+     A tap or a click opens it. */
+  .ts-head-body, .ts-head-notes { grid-template-columns: minmax(0, 1fr); }
+  .ts-before:not(.open) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   /* The first page: the rail beside the card names every check, so the sentence that sums them up gives way. */
   .ts-intro .ts-approach { display: none; }
   .ts-answer > .btn { min-height: 52px; }

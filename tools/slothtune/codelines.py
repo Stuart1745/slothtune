@@ -71,6 +71,13 @@ ASKS = {
     ("mechanism_shaky", "Goal moves on a profile"):
         {"find": r"(?i:maxmotion)|ProfiledPIDController|TrapezoidProfile|\.cruiseVelocity\s*\(|\.maxAcceleration\s*\(",
          "none": "plans a move with a motion profile", "brief": True},
+    # Decision 703: the two checks of a mechanism that sags which are answered by reading its code.
+    ("mechanism_sags", "Motors set to brake"):
+        {"find": r"\bidleMode\s*\(|\bsetIdleMode\s*\(|\bIdleMode\.k(?:Brake|Coast)\b", "none": "sets a motor to brake or coast",
+         "brief": True},
+    ("mechanism_sags", "Holds after a move ends"):
+        {"find": r"\bsetDefaultCommand\s*\(|\.stopMotor\s*\(|\.set(?:Voltage)?\s*\(\s*0(?:\.0*)?\s*\)",
+         "none": "sets a default command or stops a motor", "brief": True},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",

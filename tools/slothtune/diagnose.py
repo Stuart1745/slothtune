@@ -1183,7 +1183,7 @@ SYMPTOMS = [
         "looks_like": "An arm or elevator stops short of its target, a shooter never gets up to speed, or a "
                       "mechanism ends up past its limits; Robot Health or the Live tab names it.",
         # Decision 699: the problems close to it are the mechanism ones, not every part that can be weak.
-        "near": ["mechanism_shaky", "switch_wrong", "motor_dead", "motor_hot", "button_wrong"],
+        "near": ["mechanism_shaky", "mechanism_sags", "switch_wrong", "motor_dead", "motor_hot"],
         "checks": [
             # Each flag sits on the question it answers: Troubleshoot marks that one "no" while it shows.
             _powered("mechanism", "Did its motor controller keep its power since it was homed?",
@@ -1266,7 +1266,7 @@ SYMPTOMS = [
                       "the end of a move or slams past it. Or a shooter's speed surges up and down.",
         "note": "Change one thing at a time, and run the Systems tab's test after each change: its graph shows "
                 "whether the shake got smaller.",
-        "near": ["mechanism_off", "motor_hot", "pod_oscillates"],
+        "near": ["mechanism_off", "mechanism_sags", "motor_hot", "pod_oscillates"],
         "checks": [
             check("If two motors drive it, does one follow the other? (One motor: yes.)",
                   "Its code: the second SPARK's settings call follow(...) with the first one's CAN ID. Two SPARKs "
@@ -1345,6 +1345,89 @@ SYMPTOMS = [
                   "Let kV carry the speed and keep kP small: Auto-tune finds both. For a quicker reading, lower "
                   "the encoder's average depth and measurement period in its SPARK settings.",
                   SYSTEMS_TAB, tier=3, short="Shooter speed holds steady"),
+        ],
+    },
+    {
+        # Decision 703: a mechanism that gets there and can't stay: it sinks, hangs low or falls. "Doesn't get where
+        # it's told" stops short on the way, and "shakes or overshoots" won't sit still. The code's two quick reads
+        # first (brake mode, what the end of a move does), then what slips or broke, then the tests that hold it up.
+        "id": "mechanism_sags",
+        "title": "An arm or elevator sags or drops when it should hold",
+        "looks_like": "It sinks when a move ends or its button is let go, hangs a little under its goal, creeps "
+                      "lower through a match, or falls when the robot is disabled.",
+        "note": "A disabled robot holds nothing up: brake mode only slows a fall. Lower it or prop it before you "
+                "disable, and keep hands out from under it.",
+        "near": ["mechanism_off", "mechanism_shaky"],      # two, so its first page fits a touch screen
+        "checks": [
+            check("Is every motor that drives it set to brake, not coast?",
+                  "Its code: each SPARK's settings call idleMode(IdleMode.kBrake). A second motor has a setting "
+                  "of its own.", LAPTOP,
+                  "In coast a motor with no output spins freely: the mechanism falls the moment the code stops "
+                  "driving it, and at every disable. Brake slows that fall; it does not hold the weight.",
+                  "Set brake on every motor of the mechanism in its SPARK settings. Deploy.",
+                  None, tier=1, short="Motors set to brake"),
+            check("When a move ends or its button is let go, does the code keep holding its position?",
+                  "Its code: read how its move command ends, and the subsystem's default command. A line there "
+                  "that stops the motor or sets it to 0 lets go of it.", LAPTOP,
+                  "A loop holds only while something tells it to. Stop the motor at the end of a move and brake "
+                  "mode is all that is left.",
+                  "Give the subsystem a default command that holds its last goal, so something always holds it. "
+                  "Take any stop out of the end of the move command. Deploy.",
+                  None, tier=1, short="Holds after a move ends"),
+            check("Robot disabled: pushed down by hand, does it stay put, with nothing slipping on a shaft?",
+                  "Mark the motor's pinion or first pulley across onto its shaft with a paint pen, and each hub "
+                  "after it. Lean on the arm or carriage about as hard as its load pulls. The marks still line up.",
+                  DISABLED,
+                  "A set screw, key or clamping hub slips under the weight. The motor holds its place and the "
+                  "mechanism creeps away from it, and an encoder on the motor never sees it.",
+                  "Tighten the hub whose marks split: a set screw onto a flat, or a clamping hub. Then home it "
+                  "again (Systems tab), since it lost its place.",
+                  None, tier=2, short="Nothing slips under its weight",
+                  figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
+            check("Is its counterbalance whole: springs, gas springs or tubing attached and pulling as before? "
+                  "(None fitted: yes.)",
+                  "Look at both ends of each one and along its length. Robot disabled, lift it slowly by hand: it "
+                  "feels as light as it used to, and the same on both sides.", DISABLED,
+                  "A broken or tired spring leaves the motor carrying weight its gains were tuned without: it "
+                  "hangs low and its motor runs hot.",
+                  "Replace the spring or tubing, both sides alike. Then run Auto-tune in the Systems tab and save "
+                  "what it finds: the old gravity term was tuned with the spring's help.",
+                  None, tier=2, short="Counterbalance springs whole"),
+            check("Enabled at a goal in the middle of its travel, does it stay there for ten seconds?",
+                  "Systems tab, Test it: run a step to the middle of its travel and watch its position against "
+                  "its goal after it arrives. A steady gap under the goal, or a slow sink, is a No.", BLOCKS,
+                  "With kP alone it has to sag before the loop pushes back, so it hangs under its goal. Nothing "
+                  "in the loop carries the weight itself.",
+                  "Give gravity its own term: kG for an elevator, kCos for an arm. Auto-tune in the Systems tab "
+                  "finds it; save what it finds. Leave kP alone: raising it to hide the sag brings a shake.",
+                  SYSTEMS_TAB, tier=3, short="Holds mid travel for 10 s"),
+            check("Does an arm hold as well sticking out level as pointing up? (An elevator: yes.)",
+                  "Systems tab, Test it: hold it level, then near upright, and compare the gap under its goal.",
+                  BLOCKS,
+                  "An arm's weight pulls hardest when it is level and not at all straight up. One steady push "
+                  "fits one angle only: too little when level, too much when upright.",
+                  "Use kCos, not kG, for an arm: the SPARK scales it with the arm's angle. Run Auto-tune in the "
+                  "Systems tab: it says what zero and kCosRatio the angle needs before it sets kCos. Save what "
+                  "it finds.",
+                  SYSTEMS_TAB, tier=3, short="Arm holds level and upright"),
+            check("Holding there, is its motor's current well under its current limit?",
+                  "Motors tab while it holds: read its Current. Its limit is in its SPARK settings "
+                  "(smartCurrentLimit).", BLOCKS,
+                  "At its limit the SPARK cuts its output back, so the mechanism sinks until less is asked of "
+                  "it. Holding near the limit also cooks the motor through a match.",
+                  "Carry the weight another way: a counterbalance spring, or more gear reduction, so holding "
+                  "takes only a few amps. Raise the limit only inside the team's policy for that motor.",
+                  {"type": "tab", "tab": "motors", "why": "its Current column, while the mechanism holds"},
+                  tier=3, short="Hold current under its limit"),
+            check("After ten moves up and down, back on its hard stop, does it read what it read there before?",
+                  "Systems tab: read its position resting on the hard stop. Run it up and down ten times, bring "
+                  "it back to the stop and read it again.", BLOCKS,
+                  "It lost its place on the way: a belt skipped a tooth, a hub slipped, or its encoder did. The "
+                  "loop holds the number faithfully, but the number is wrong, so it sits lower each time.",
+                  "Find what slipped with paint-pen marks on each pulley, each hub and the encoder, and fix "
+                  "that. Then home it again. If it keeps happening, fit an absolute encoder on the joint itself: "
+                  "that can't lose its place.",
+                  SYSTEMS_TAB, tier=3, short="Reads its stop after ten moves"),
         ],
     },
     {
@@ -1757,6 +1840,9 @@ SYMPTOMS = [
         # press from the controller to the command, the way the Driver Station and WPILib pass it along.
         "id": "button_wrong",
         "title": "A button or stick does nothing, or does the wrong thing",
+        # Decision 703: its own close-by list. A stick that does the wrong thing is closest to a robot that goes
+        # the wrong way, which sits in another branch; the LEDs and a hot motor are not close to it at all.
+        "near": ["motor_dead", "mechanism_off", "nothing_moves", "robot_wrong_direction"],
         "looks_like": "You press a button and its mechanism doesn't run, or something else does. Or one stick or "
                       "trigger does nothing, while the rest of the robot works.",
         "note": "Follow the press along its path: the controller, the laptop, the port the code reads, the "
@@ -2798,6 +2884,7 @@ GROUPS = {
     "pod_not_moving": (["weak"], ["steer", "power", "can"]),
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
     "mechanism_shaky": (["shaky"], ["mechanisms", "settings"]),   # decision 699
+    "mechanism_sags": (["weak", "accuracy"], ["mechanisms", "settings"]),   # decision 703
     "button_wrong": (["weak"], ["joysticks", "mechanisms", "settings"]),
     "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
     "leds_dark": (["weak"], ["leds", "power"]),
@@ -2843,8 +2930,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("start", "Connects, but won't run", "The code won't deploy, Robot Code stays red, Enable does nothing, or "
      "it enables and nothing moves.", ["wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
     ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, or gets hot; a button or stick does nothing; or the LEDs stay dark.",
-     ["motor_dead", "pod_not_moving", "mechanism_off", "button_wrong", "motor_hot", "leds_dark"]),
+     "or rough, sags or gets hot; a button or stick does nothing; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "mechanism_off", "mechanism_sags", "button_wrong", "motor_hot", "leds_dark"]),
     ("wrong", "Goes, points or turns the wrong way", "The stick says one way and the robot goes another, "
      "a wheel points wrong, or forward isn't away from the driver station.",
      ["robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "drives_sideways",

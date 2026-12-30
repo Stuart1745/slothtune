@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 702)
+## Through the night (2026-12-26 to 30, decisions 475 to 704)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1986,6 +1986,37 @@ they are seeing and walking them through testing and fixing the problem with del
   network check on the page and after a fix, a joystick check after a fix, the mechanism test's
   link, the code lines, and the walk by finger. The Checklist tab's First day back reads them from
   the page, as it does the rest.
+  Recommendation: keep.
+- **703. A walk for an arm or elevator that sags or drops.** The two mechanism problems were the one
+  that stops short and the one that shakes. A mechanism that gets there and then sinks, hangs low,
+  creeps lower through a match or falls at disable had no walk. The new problem (the 44th, under
+  "One part doesn't work, or is weak") has eight checks: the code, read at the laptop, with its own
+  lines shown (every motor in brake, and what the end of a move does); robot disabled (a hub that
+  slips under the weight, a broken counterbalance spring); then enabled (holding mid travel for ten
+  seconds, which is the gravity term; an arm level against upright, which is kCos; the hold
+  current against its limit; and whether it still reads its hard stop after ten moves). Its first
+  page says a disabled robot holds nothing up, and to keep hands out from under it. The three
+  mechanism problems name each other. The REV setting names were checked against REVLib 2026.0.5.
+  Its branch now holds seven problems, which did not fit a 1536x740 window in three columns: the
+  second question shows up to seven in two columns, and by finger on a short window it drops the
+  five-step strip above them. "A button or stick does nothing" got its own list of close problems.
+  Not tried on a real mechanism.
+  Recommendation: keep.
+- **704. By finger, the problems close to this one are one button.** A problem's first page and its
+  last list the problems close to it. By finger each link is a 44 px row. With three to seven of
+  them, the first page ran out of its card on a 1536x740 window for 17 of the 44 problems once each
+  had been walked before, and eight last pages did too. On a touch screen, two or more are now one
+  button, "See the N closest problems". It opens them as cards, each with what it looks like, and a
+  card opens that problem. With a mouse the links show, as before. On a short window the line of
+  what the problem was before keeps to one row, and a tap or a click opens it: at its longest
+  wording it ran to three rows and the first page scrolled inside. Walked at 1536x740 with every
+  problem walked before: by finger 1,251 pages, no first or last page scrolls inside its card, and
+  11 Fix pages do (the ones with a table of settings, by up to 77 px); with a mouse 1,251 pages,
+  none. My earlier touch measurements were wrong in two ways. The probes clicked where a finger
+  taps, and the full walk pressed Back to the list with the mouse after each problem. Either one
+  puts the page in mouse mode, so every touch walk since 696 measured the problems after the first
+  in a mix of the two modes that no laptop shows. The probes tap everything now, and report the
+  mode on every page.
   Recommendation: keep.
 
 ## When the robots are back, in order
