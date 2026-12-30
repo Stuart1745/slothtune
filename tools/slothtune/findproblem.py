@@ -25,7 +25,11 @@ STOP = frozenset(
     "that the then there they thing this to too up very was we what when where which while will with wont wouldnt "
     "work working works you your always never "
     # the laptop program every connection problem names, and what it "says" or "shows"
-    "driver station ds says say said shows show".split())
+    "driver station ds says say said shows show showing shown".split())
+
+# Decision 717: two words that mean one thing are joined before the words are split. "Won't turn on" is
+# about power, not about turning: read word by word it found the motor that won't turn.
+PHRASES = ((re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|start|power)(?:s|ed|ing)? up)\b"), "poweron"),)
 
 # A student's word -> the words the problems use. Both sides are stemmed before they are compared.
 ALSO = {
@@ -63,7 +67,8 @@ ALSO = {
 
 # Words a student uses for a problem that its own title and description don't have.
 WORDS = {
-    "no_comms": "connect connection red ping radio wifi offline",
+    "no_comms": "connect connection red ping radio wifi offline poweron",
+    "nothing_moves": "poweron",
     "motor_dead": "dead spin spins spinning turn turning run running",
     "robot_wrong_direction": "backwards backward reversed inverted opposite direction",
     "drives_sideways": "drift drifts strafe strafes crab",
@@ -73,7 +78,7 @@ WORDS = {
     "comms_drops": "disconnect disconnects disconnecting connection drops lag radio wifi",
     "no_robot_code": "crash crashes crashed exception code red",
     "wont_enable": "enable disabled estop",
-    "cuts_out": "brownout battery voltage power dies resets",
+    "cuts_out": "brownout battery voltage power dies resets breaker breakers tripped trips fuse",
     "button_wrong": "joystick controller gamepad xbox trigger bumper",
     "leds_dark": "lights led strip blinkin",
     "camera": "vision apriltag tag tags photonvision see sees seeing detect detects",
@@ -85,6 +90,10 @@ WORDS = {
     "shots_vary": "shot shots inconsistent consistent vary varies miss misses missed land lands scatter spread between",
     "intake_jams": "intake intakes roller rollers conveyor indexer feeder pickup pick picks jam jams jammed stuck piece ball",
     "motor_hot": "overheats smoke burning warm",
+    "new_noise": "noise noises noisy sound sounds loud louder grind grinds grinding click clicks clicking pop pops popping "
+                 "squeal squeals squealing squeak squeaks squeaking squeaky rattle rattles rattling whine whines whining "
+                 "scrape scrapes scraping knock knocks knocking clunk clunks crunch crunching ratchet ratcheting chain "
+                 "gearbox skipping",
     "wont_deploy": "upload build compile gradle",
     "can_errors": "canbus",
 }
@@ -136,7 +145,10 @@ def _hit(q, field):
 
 def terms(query):
     """The words of a search that count, stemmed, each once, in the order typed."""
-    return list(dict.fromkeys(stem(w) for w in _raw(str(query or "")[:LONGEST]) if w not in STOP and len(w) >= 2))
+    text = " ".join(_raw(str(query or "")[:LONGEST]))
+    for find, put in PHRASES:
+        text = find.sub(put, text)
+    return list(dict.fromkeys(stem(w) for w in text.split() if w not in STOP and len(w) >= 2))
 
 
 def rank(query):

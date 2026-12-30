@@ -40,7 +40,8 @@ class EvaluateTest(unittest.TestCase):
 
     def test_a_check_that_failed_to_run_has_not_run(self):
         ev = D.evaluate("no_comms", net={"error": "The check could not start."})
-        self.assertEqual({k.get("net") for k in ev["checks"]}, {"unrun"})
+        # Decision 718: its first check is a look at the robot, which the network check has no word on.
+        self.assertEqual([k.get("net") for k in ev["checks"]], [None] + ["unrun"] * 8)
 
     def test_after_it_ran_a_check_has_its_word_or_is_quiet(self):
         net = {"checks": [{"id": "ds-version", "level": "ok", "title": "The Driver Station is this season's"},
@@ -51,8 +52,9 @@ class EvaluateTest(unittest.TestCase):
         self.assertEqual((year["net"], year.get("suggest"), year.get("suggest_by")), ("said", "yes", "net"))
         self.assertEqual((team["net"], team.get("suggest"), team.get("suggest_by")), ("said", "no", "net"))
         self.assertEqual((ping["net"], ping.get("auto_answer")), ("said", "no"))
-        rest = [k for short, k in got.items() if k not in (year, team, ping)]
-        self.assertTrue(rest)
+        rest = [k for short, k in got.items() if k not in (year, team, ping) and (k.get("auto") or {}).get("net")]
+        self.assertEqual(len(rest), 5)
+        self.assertIsNone(got["Robot on, radio powered"].get("net"), "a look at the robot: the network check has no word on it")
         for k in rest:
             self.assertEqual(k["net"], "quiet", k["short"])
             self.assertFalse(k.get("auto_answer") or k.get("suggest"), "nothing to read is not the same as fine")

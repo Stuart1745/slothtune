@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 715)
+## Through the night (2026-12-26 to 30, decisions 475 to 718)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2136,6 +2136,33 @@ they are seeing and walking them through testing and fixing the problem with del
   problem. The tool refuses it when another problem's case is the open one, and the page opens
   its own case again and sends it again. Tried with two windows: the "No" pressed in the first
   landed in the first's record, and the second's record did not change.
+  Recommendation: keep.
+- **716. A problem for a new noise.** A noise is often the first thing a student notices, and
+  no problem asked about one: typed into Start here, "chain skipping" found the auto that skips a
+  step, "gearbox grinding" found the gear ratio, and "squeaking" found nothing. The 48th problem,
+  "A new noise: grinding, clicking, squealing or rattling", sits under "One part doesn't work, is
+  weak, or is noisy". Its first page says to find a noise with eyes and ears, not fingers. Six
+  checks are made with the robot off: what is loose, a turn by hand, the gears, chains and belts,
+  what slips on its shaft, what rubs. Then it listens on blocks for the one that sounds unlike its
+  twins and for a buzz while holding still (that one is the gains, and it sends the student to
+  the shaking problem), and last for a click only under load, which is teeth skipping. What each
+  sound means and what to do about it are general shop practice, not measured on our robots.
+  Recommendation: keep, and have a mentor who builds read its nine checks.
+- **717. The search knows "turn on", a tripped breaker and "showing".** Forty phrases a student
+  might type were tried against the search. "Robot won't turn on" was read word by word and found
+  the motor that won't turn; it now finds no communications, then nothing moves. "Breaker
+  tripped" found the limit switch; it now finds the problem for power that cuts out. "Camera not
+  showing on dashboard" found the LEDs, whose problem "shows" the wrong thing; it now finds the
+  camera. Starting "on red" and speeding "up" are still read as before.
+  Recommendation: keep.
+- **718. No communications starts with: is the robot on?** The walk for "The Driver Station
+  shows no communications" asked about the laptop four times (the Driver Station's year, its team
+  number, the network, the address) before it looked at the robot. With the robot off or its main
+  breaker tripped every one of those fails, and each sends a student to change a laptop setting
+  that was right. Its first check now looks at the robot: the power distribution hub's display
+  lit and the radio's PWR light on. Its fix is the battery, the main breaker, then the radio's
+  power wires, and it says not to press in a breaker that trips again. A person answers it; the
+  network check has no word on it.
   Recommendation: keep.
 
 ## When the robots are back, in order

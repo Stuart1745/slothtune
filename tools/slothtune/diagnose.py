@@ -1249,6 +1249,93 @@ SYMPTOMS = [
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}, tier=3, short="Feedforward kV matches"),
         ],
     },
+    # Decision 716: a noise is often the first thing a student notices, and no problem asked about one. Typed
+    # into Start here, "chain skipping" found the auto that skips a step, and "squeaking" found nothing.
+    {
+        "id": "new_noise",
+        "title": "A new noise: grinding, clicking, squealing or rattling",
+        "looks_like": "A module, a gearbox, a chain or a belt makes a sound it did not make before: a grind, a "
+                      "click or pop when it pushes hard, a squeal, a scrape or a rattle. A buzz while it holds "
+                      "still is the shaking problem, not this one.",
+        "note": "Find a noise with your eyes and ears, not your fingers. Nobody touches a gear, chain, belt or "
+                "wheel while the robot is enabled. Turn things by hand only with the robot off.",
+        "near": ["pod_oscillates", "mechanism_shaky", "motor_dead", "motor_hot", "wheel_slip"],
+        "checks": [
+            check("Robot off: is everything near the noise tight, with nothing loose to rattle or tap?",
+                  "Push and pull by hand on what is near the noise: wheels, gearbox plates, guards, the battery, "
+                  "wires and zip tie ends. Nothing shifts or taps.", DISABLED,
+                  "A loose part rattles when the robot drives. A bolt that has backed out lets a gearbox or a "
+                  "wheel shift until its gears grind.",
+                  "Tighten what is loose, with thread locker on a bolt that backs out again. Tie wires and trim "
+                  "zip tie ends clear of everything that turns.",
+                  None, tier=2, short="Nothing loose near it"),
+            check("Robot off: does the noisy part turn smoothly by hand, with no tight spot, click or gritty feel?",
+                  "Turn the wheel, or move the mechanism, slowly by hand through its whole travel. Feel and "
+                  "listen: it is the same all the way, and nothing catches.", DISABLED,
+                  "Something is in the way or worn: a chip or carpet fiber in the gears, a bent shaft, a bearing "
+                  "that has failed, or a damaged tooth that catches once each turn.",
+                  "Open it where it catches and look. Clear out what is in the gears. Replace a rough bearing, a "
+                  "bent shaft or a gear with a damaged tooth.",
+                  None, tier=2, short="Turns smoothly by hand"),
+            check("Are the gears greased, with every tooth whole and none worn to a point?",
+                  "Look at the open gears, and at a swerve module's bevel gears: a film of grease, no metal dust, "
+                  "no chipped or pointed teeth.", DISABLED,
+                  "Dry gears whine and wear fast. Metal dust or pointed teeth mean the gears are wearing each "
+                  "other away, and a chipped tooth clicks once each turn.",
+                  "Wipe out the old grease and grit. Replace a gear with chipped or pointed teeth, and look at "
+                  "the gear it runs against. Grease them with the grease the gearbox's maker names.",
+                  None, tier=2, short="Gears greased, teeth whole"),
+            check("Is each chain and belt tight, in line, and seated on its teeth?",
+                  "Press the middle of each run with a finger: it gives a little and does not hang slack. Sight "
+                  "along it: its sprockets or pulleys sit in one line.", DISABLED,
+                  "A slack chain or belt jumps teeth when the motor pushes hard: a loud click, a pop or a "
+                  "ratcheting burst. One out of line rubs its guard or climbs the side of its sprocket.",
+                  "Tension it with its tensioner, or by moving the gearbox or bearing block. Line the sprockets "
+                  "or pulleys up with spacers. Replace a chain with a stiff link, or a belt with missing teeth.",
+                  None, tier=2, short="Chains and belts tight, in line"),
+            check("Is every pinion, gear, sprocket, pulley and wheel fast on its shaft?",
+                  "Robot off: draw a paint-pen line across each hub and its shaft. Run it, then look. A line "
+                  "that has split means that part slips on its shaft.", DISABLED,
+                  "A pinion or hub that slips whirs or squeals while the part behind it lags. A loose key, or a "
+                  "hex bore worn round, knocks each time the load reverses.",
+                  "Tighten its set screw or clamp, with thread locker. Replace a missing key, a part whose bore "
+                  "is worn round, or a shaft whose corners are rounded off.",
+                  None, tier=2, short="Nothing slips on its shaft",
+                  figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
+            check("Does everything that turns clear the frame, the guards, the wires and the bolt heads?",
+                  "Robot off, on blocks: spin each wheel and steer each module a full turn by hand, and move "
+                  "the mechanism through its travel. Look for shiny rub marks.", DISABLED,
+                  "Something scrapes once each turn, or all the time: a tick in step with the wheel, or a steady "
+                  "scrape, and a shiny mark where the two touch.",
+                  "Move, trim or tie back what it touches. Space the wheel or pulley over with spacers. Swap a "
+                  "bolt whose head sticks into its path for a lower one.",
+                  None, tier=2, short="Nothing rubs as it turns"),
+            check("On blocks, run slowly, does each module and each side of a mechanism sound like its twin?",
+                  "Drive slowly on blocks, forward and then turning, and run each mechanism slowly. Stand clear "
+                  "and listen: the four modules against each other, the two sides of a mechanism against each other.",
+                  BLOCKS,
+                  "One sounds different from its twins: the noise is in that one's gears, bearings, wheel or motor.",
+                  "Go through the hand checks above on the odd one out alone. Swap its wheel, or one gear at a "
+                  "time, with a quiet twin's: the noise follows the bad part.",
+                  None, tier=2, short="Sounds like its twins"),
+            check("Enabled on blocks, is it quiet while it holds still, with the sticks let go?",
+                  "Enable on blocks and let the sticks go. Let a mechanism hold its place. Listen for a buzz, a "
+                  "whine or a chatter with nothing driving.", BLOCKS,
+                  "A buzz or chatter while it holds still is the control loop hunting back and forth across the "
+                  "slack in the gears: its gains, not a broken part.",
+                  "For a swerve module, walk the problem whose button is below. For an arm, elevator or shooter, "
+                  "open \"An arm, elevator or shooter shakes or overshoots\" from the list of problems.",
+                  {"type": "troubleshoot", "symptom": "pod_oscillates"}, tier=3, short="Quiet while it holds still"),
+            check("Driven hard on the floor, is it free of a click, pop or burst when it speeds up or stops?",
+                  "On the floor, with room: speed up hard and stop hard, forward and back. Run a mechanism "
+                  "against its real load. Listen for a sound that only comes when it pushes.", FIELD,
+                  "Teeth skip under load: a chain or belt too slack to hold, gears pushed apart by a plate or "
+                  "bearing block that flexes, or teeth already worn.",
+                  "Tension the chain or belt again. Watch for a plate or bearing block that moves when it "
+                  "pushes, and brace or tighten it. Replace worn teeth, or it skips again.",
+                  None, tier=3, short="Quiet when it pushes hard"),
+        ],
+    },
     # The robot's mechanism checks (ModuleWatch) point here: each compares a SPARK's setpoint
     # with its own encoder, and Robot Health and the Live tab name the mechanism.
     {
@@ -1767,6 +1854,18 @@ SYMPTOMS = [
         "looks_like": "The Driver Station's Communications light stays red (on the 2027 FIRST Driver Station, Robot "
                       "Ping): it can't reach the robot at all.",
         "checks": [
+            # Decision 718: the first thing to rule out is a robot that is off. The walk asked about the laptop
+            # four times before it looked at the robot, and with the robot off every one of them fails.
+            check("Is the robot on: the PDH's display lit and the radio's PWR light on?",
+                  "Look at the robot. The main breaker's lever is pressed in, the PDH shows a voltage, and the "
+                  "radio's PWR light is lit.", DISABLED,
+                  "The robot is off, or the radio has no power: the battery is unplugged, the 120 A main breaker "
+                  "is off or tripped, or a power lead is loose.",
+                  "Plug the battery in and press the main breaker's lever in until it latches. If the PDH lights "
+                  "and the radio stays dark, reseat the radio's power wires at both ends. Give the radio a minute "
+                  "to start. If the breaker trips again, turn the robot off and look for a short before trying again.",
+                  None, None, SEE_POWER, tier=1, short="Robot on, radio powered",
+                  figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
             check("Is the Driver Station the same year as the robot code?",
                   "Its Diagnostics tab shows its version: 26.x for 2026. 2027 code (SystemCore) uses the FIRST "
                   "Driver Station instead.", LAPTOP,
@@ -3144,6 +3243,7 @@ GROUPS = {
     "wont_enable": (["connect"], ["controller", "power"]),
     "nothing_moves": (["weak"], ["power", "can", "drive", "joysticks"]),
     "motor_dead": (["weak", "power"], ["drive", "steer", "mechanisms", "can", "power"]),
+    "new_noise": (["shaky", "weak"], ["drive", "steer", "mechanisms"]),   # decision 716
     "pod_not_moving": (["weak"], ["steer", "power", "can"]),
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
     "mechanism_shaky": (["shaky"], ["mechanisms", "settings"]),   # decision 699
@@ -3196,9 +3296,9 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("connect", "Won't connect, or won't start", "The Communications light (2027: Robot Ping) is red, "
      "the code won't deploy, Robot Code stays red, Enable does nothing, or nothing moves.",
      ["no_comms", "after_event", "wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
-    ("one", "One part doesn't work, or is weak", "One motor or module does nothing, runs weak or rough, or "
-     "gets hot; a button or stick does nothing; or the LEDs stay dark.",
-     ["motor_dead", "pod_not_moving", "button_wrong", "motor_hot", "leds_dark"]),
+    ("one", "One part doesn't work, is weak, or is noisy", "One motor or module does nothing, runs weak, rough "
+     "or hot, or makes a new noise; a button or stick does nothing; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "button_wrong", "motor_hot", "new_noise", "leds_dark"]),
     ("mech", "An arm, elevator, shooter or intake acts up", "It stops short of where it's told, sags or drops, "
      "shakes or overshoots, an intake jams, or shots land in a different place each time.",
      ["mechanism_off", "mechanism_sags", "mechanism_shaky", "intake_jams", "shots_vary"]),

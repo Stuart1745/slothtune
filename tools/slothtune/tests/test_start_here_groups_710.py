@@ -50,7 +50,8 @@ class TheMechanismChoice(unittest.TestCase):
     def test_the_choices_it_came_out_of_no_longer_speak_of_it(self):
         self.assertNotIn("mechanism", ENTRY["one"][1])
         self.assertNotIn("mechanism", ENTRY["feel"][1])
-        self.assertEqual(ENTRY["one"][2], ["motor_dead", "pod_not_moving", "button_wrong", "motor_hot", "leds_dark"])
+        # Decision 716 added the problem for a new noise to this choice.
+        self.assertEqual(ENTRY["one"][2], ["motor_dead", "pod_not_moving", "button_wrong", "motor_hot", "new_noise", "leds_dark"])
         self.assertEqual(ENTRY["feel"][2][0], "pod_oscillates")
 
     def test_it_has_an_icon_and_the_old_choice_has_none(self):
