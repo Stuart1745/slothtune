@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 706)
+## Through the night (2026-12-26 to 30, decisions 475 to 707)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2035,6 +2035,20 @@ they are seeing and walking them through testing and fixing the problem with del
   measured the pages after it. By finger on a short window the five steps over the question now
   keep their names and drop the line under each ("How to think it through, step by step" still
   has their words). With a mouse, and on a tall window, nothing changes.
+  Recommendation: keep.
+- **707. A walk for an intake or roller that won't pick up, or jams.** Found with 705's box: "intake
+  won't pick up" led to an autonomous problem and "conveyor jammed" to nothing, because no walk
+  was about the part that takes the game piece in. The new problem (the 45th) sits with "One part
+  doesn't work, or is weak" and has nine checks. Two read the code: every intake motor's current
+  limit against the team policy, and what ends the intake command (a timer, or a sensor that
+  sees the piece's front edge, stops it half in). Four are done disabled: nothing wound on the
+  rollers, they turn freely, the belts and bands, and the squeeze on a piece pushed in by hand
+  (the CAD gap is a starting point). Three run it on blocks: every roller pulls inward, the
+  rollers keep turning with a piece in (Motors tab), and the sensor sees the piece every time.
+  Its first page says rollers pull in sleeves, hair and fingers. That branch and "Goes, points
+  or turns the wrong way" now hold eight problems each, so up to eight sit in two columns. The
+  search no longer lists "tip" as a word for wheel slip. The checks are from practice with
+  roller intakes: none has been tried on a robot.
   Recommendation: keep.
 
 ## When the robots are back, in order

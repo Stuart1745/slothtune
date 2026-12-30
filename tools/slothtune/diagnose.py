@@ -1431,6 +1431,100 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 707: the mechanism problems were an arm, elevator or shooter that stops short, shakes or sags.
+        # The part that takes the game piece in had no walk, and it is the one that fails most in a match.
+        "id": "intake_jams",
+        "title": "An intake or roller won't pick up, or jams",
+        "looks_like": "The rollers spin but the game piece doesn't come in, it comes in part way and stops, it "
+                      "sticks between two stages, or the rollers stall as soon as a piece touches them.",
+        "note": "Rollers pull in whatever touches them: sleeves, hair, lanyards and fingers. Keep clear of them "
+                "whenever the robot is enabled, and feed a piece in from arm's length.",
+        "near": ["motor_dead", "motor_hot", "switch_wrong", "mechanism_off"],
+        "checks": [
+            check("Does every intake motor have a current limit within the team policy: NEO 550 20 A, NEO V1.1 "
+                  "60 A, NEO 2.0 80 A, NEO Vortex 80 A?",
+                  "Its code: each SPARK's settings call smartCurrentLimit(...). Read the number set for each "
+                  "intake motor.", LAPTOP,
+                  "With no limit, a jammed roller stalls its motor at full current, and a stall can brown the "
+                  "robot out. In REV's tests a NEO 550 at 40 A burnt out in about 27 s.",
+                  "Set smartCurrentLimit on every intake motor to the policy for that motor. Deploy.",
+                  None, tier=1, short="Current limit fits its motor"),
+            check("Does the code keep the intake running until the piece is all the way in, and stop it there?",
+                  "Its code: read the intake command and see what ends it: the driver letting go of the button, "
+                  "a sensor that sees the piece, or a timer.", LAPTOP,
+                  "A command on a timer, or one that ends when a sensor first sees the piece's front edge, stops "
+                  "the rollers with the piece half in. One that never ends pushes the piece into the next stage "
+                  "and jams it there.",
+                  "End the intake command on the sensor that sees the piece fully in, or run it only while the "
+                  "button is held. Stop the next stage on that sensor too, if it must not take the piece yet. "
+                  "Deploy.",
+                  None, tier=1, short="Runs until the piece is in"),
+            check("Robot disabled: are the rollers and their shafts clear, with nothing wound round them or "
+                  "wedged between them?",
+                  "Look along each roller and at both ends of each shaft: string, tape, a zip-tie tail, carpet "
+                  "fuzz or hair wound round it, or a broken bit of a game piece wedged in.", DISABLED,
+                  "Anything wound on a shaft works like a brake, and pulls tighter as the roller turns. It "
+                  "works its way into the gap beside the bearing, where it is hard to see.",
+                  "Cut it away and pull it out of the gap beside each bearing. Turn the roller by hand "
+                  "afterward: it spins freely.",
+                  None, tier=1, short="Nothing wound on the rollers"),
+            check("Robot disabled: does each roller turn smoothly by hand, the same all the way round?",
+                  "Turn each roller a full turn. Feel for a tight spot, a gritty bearing, a shaft that wobbles, "
+                  "or a side plate that pinches the roller's end. Motors in brake mode drag evenly: that is fine.",
+                  DISABLED,
+                  "A bent shaft, a failed bearing or side plates squeezed together use up the motor's push "
+                  "before any piece arrives, so the first bit of load stalls it.",
+                  "Loosen the side plates' bolts and see whether the roller frees up. Replace a bent shaft or a "
+                  "rough bearing. Space the plates so the roller has a little end play.",
+                  None, tier=2, short="Rollers turn freely by hand"),
+            check("Are the belts, bands or chain that drive the rollers whole, on their pulleys, and tight enough "
+                  "not to slip?",
+                  "Follow the drive from the motor to every roller. Hold one roller still and turn the one "
+                  "before it by hand: nothing slips. Round belt and bands stretch with use.", DISABLED,
+                  "The motor spins and a roller down the line doesn't, or it slows as soon as a piece loads it. "
+                  "A stretched band slips only under load, so it looks fine spinning free.",
+                  "Replace a stretched or cracked belt or band, and put any that came off back on its pulley. "
+                  "Line the pulleys up, so it stays on.",
+                  None, tier=2, short="Belts and bands whole"),
+            check("Robot disabled: pushed in by hand, is a game piece gripped the whole way, without falling out "
+                  "or needing a hard shove?",
+                  "Push a piece in the way it arrives on the field: centered, then off to each side. It is "
+                  "squeezed a little the whole way. Try a worn piece and a new one.", DISABLED,
+                  "With too little squeeze the rollers slide on the piece; with too much they stall on it. A gap "
+                  "that is right in the middle and wrong at the edges takes only a centered piece.",
+                  "Move a roller or the surface it squeezes against a small step at a time, trying by hand "
+                  "after each, until the piece is squeezed a little everywhere. The CAD gap is a starting point: "
+                  "set it on the robot. A roller that still slides needs a grippier cover.",
+                  None, tier=2, short="Grips a piece pushed in by hand"),
+            check("On blocks with the intake running, does every roller turn the way that pulls a piece in?",
+                  "Run the intake from its button and stand clear. Look at each roller from the side: all of "
+                  "them carry a piece the same way, inward.", BLOCKS,
+                  "One roller turning outward fights the others: the piece spins in place, or comes in and is "
+                  "thrown back out.",
+                  "Flip that motor's inverted setting in its SPARK settings. If it follows another motor, flip "
+                  "the invert in its follow call instead. Deploy and run it again.",
+                  None, tier=3, short="Every roller pulls inward"),
+            check("Do the rollers keep turning while a piece goes through?",
+                  "Motors tab: read the intake motor's Current and its speed. Roll a piece in from arm's length "
+                  "and let go of it; never follow it with a hand.", BLOCKS,
+                  "The speed drops to zero while the current sits at its limit: the motor is stalled. The squeeze "
+                  "is too much, or the roller is geared too fast to pull that hard.",
+                  "Ease the squeeze first, as in the check of the grip by hand. If the gap is right, gear the "
+                  "roller slower, so it pulls harder for the same current. Raise the current limit only within "
+                  "the team policy for that motor.",
+                  {"type": "tab", "tab": "motors", "why": "its Current and its speed, while a piece goes through"},
+                  tier=3, short="Keeps turning with a piece in"),
+            check("Does the sensor that tells the code a piece is in change every time one is? (No sensor: yes.)",
+                  "Watch the sensor's value on the dashboard. Put a piece in and take it out five times: slowly "
+                  "and fast, centered and off to each side.", BLOCKS,
+                  "The code stops the intake, or starts the next stage, on that sensor. One that misses a piece "
+                  "lets it run on into a jam; one that is stuck on stops the intake before anything comes in.",
+                  "Aim or move the sensor so the piece always crosses it, and tighten its mount. If it reads "
+                  "wrong with nothing in front of it, walk the limit switch problem: its button is below.",
+                  {"type": "troubleshoot", "symptom": "switch_wrong"}, tier=3, short="Sensor sees the piece"),
+        ],
+    },
+    {
         "id": "pod_drifts",
         "title": "Lines up at boot, gets worse during a match",
         "looks_like": "Wheels are straight after a restart but slowly stop lining up as the "
@@ -2885,6 +2979,7 @@ GROUPS = {
     "mechanism_off": (["weak", "accuracy"], ["mechanisms", "settings"]),
     "mechanism_shaky": (["shaky"], ["mechanisms", "settings"]),   # decision 699
     "mechanism_sags": (["weak", "accuracy"], ["mechanisms", "settings"]),   # decision 703
+    "intake_jams": (["weak"], ["mechanisms"]),   # decision 707
     "button_wrong": (["weak"], ["joysticks", "mechanisms", "settings"]),
     "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
     "leds_dark": (["weak"], ["leds", "power"]),
@@ -2930,8 +3025,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("start", "Connects, but won't run", "The code won't deploy, Robot Code stays red, Enable does nothing, or "
      "it enables and nothing moves.", ["wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
     ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, sags or gets hot; a button or stick does nothing; or the LEDs stay dark.",
-     ["motor_dead", "pod_not_moving", "mechanism_off", "mechanism_sags", "button_wrong", "motor_hot", "leds_dark"]),
+     "or rough, sags, jams or gets hot; a button or stick does nothing; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "mechanism_off", "mechanism_sags", "intake_jams", "button_wrong", "motor_hot", "leds_dark"]),
     ("wrong", "Goes, points or turns the wrong way", "The stick says one way and the robot goes another, "
      "a wheel points wrong, or forward isn't away from the driver station.",
      ["robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "drives_sideways",

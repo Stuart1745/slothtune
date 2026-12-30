@@ -49,9 +49,10 @@ FIRST = [
     ("gyro wrong", "gyro"), ("navx drifting", "gyro"), ("camera not seeing tags", "camera"),
     ("apriltags not detected", "camera"), ("limit switch", "switch_wrong"), ("beam break stuck", "switch_wrong"),
     ("encoder reads zero", "drive_encoder"),
+    ("intake jams", "intake_jams"), ("intake won't pick up", "intake_jams"), ("conveyor jammed", "intake_jams"),
 ]
 # What is typed -> a problem that must be among the first three: the words fit more than one.
-AMONG = [("drives in a curve", "wont_drive_straight"), ("intake jams", "mechanism_off"),
+AMONG = [("drives in a curve", "wont_drive_straight"), ("note stuck in shooter", "intake_jams"),
          ("loses connection after a hit", "hit_wall"), ("loses connection after a hit", "comms_drops")]
 NOTHING = ["", "   ", "the it is", "asdf qwerty", "robot", "?!", "driver station says"]
 

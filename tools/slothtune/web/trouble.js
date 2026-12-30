@@ -591,7 +591,7 @@ const Trouble = (() => {
     return `<section class="ts-board ts-pick" aria-labelledby="ts-pick-h">
       <p class="ts-kicker"><button class="linkbtn" data-pick="" data-tip="trouble.pick-back" data-quiet>\u2039 Question 1</button> \u00b7 Question 2 of 2 \u00b7 ${esc(g.label)}</p>
       <h3 id="ts-pick-h" tabindex="-1">Which of these is closest to what you see?</h3>
-      <div class="ts-pick-grid${g.symptoms.length > 7 ? "" : " two"}">${g.symptoms.map(id => `<button class="ts-pick-card" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
+      <div class="ts-pick-grid${g.symptoms.length > 8 ? "" : " two"}">${g.symptoms.map(id => `<button class="ts-pick-card" data-open="${esc(id)}" data-tip="trouble.sym.${esc(id)}" data-quiet>
         <span class="ts-pick-t">${esc(sym(id).title)}</span><span class="ts-pick-s">${esc(sym(id).looks_like)}</span></button>`).join("")}</div>
       <p class="small ts-board-foot">None of these? Go back to question 1, or ${whole}.</p>
     </section>`;

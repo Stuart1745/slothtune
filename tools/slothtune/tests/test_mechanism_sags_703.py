@@ -134,17 +134,18 @@ class ProblemTest(unittest.TestCase):
 
 class ItsBranchStillFits(unittest.TestCase):
     """Seven problems in three columns left the branch's last row out of a 1536x740 window: long titles on
-    narrow cards. Up to seven go in two columns, and by finger question 2 drops the five steps question 1 showed."""
+    narrow cards. They go in two columns (up to eight do, since decision 707 added an eighth), and by finger
+    question 2 drops the five steps question 1 showed."""
 
     def setUp(self):
         self.js = (WEB / "trouble.js").read_text(encoding="utf-8")
         self.css = (WEB / "style.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 
-    def test_the_branch_has_seven_problems(self):
-        self.assertEqual(len(next(e for e in diagnose.ENTRY if e[0] == "one")[3]), 7)
+    def test_the_branch_has_eight_problems(self):
+        self.assertEqual(len(next(e for e in diagnose.ENTRY if e[0] == "one")[3]), 8)
 
-    def test_up_to_seven_problems_sit_in_two_columns(self):
-        self.assertIn('<div class="ts-pick-grid${g.symptoms.length > 7 ? "" : " two"}">', self.js)
+    def test_up_to_eight_problems_sit_in_two_columns(self):
+        self.assertIn('<div class="ts-pick-grid${g.symptoms.length > 8 ? "" : " two"}">', self.js)
         self.assertLessEqual(max(len(e[3]) for e in diagnose.ENTRY), 9)
 
     def test_by_finger_on_a_short_window_question_2_drops_the_five_steps(self):

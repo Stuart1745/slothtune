@@ -78,6 +78,12 @@ ASKS = {
     ("mechanism_sags", "Holds after a move ends"):
         {"find": r"\bsetDefaultCommand\s*\(|\.stopMotor\s*\(|\.set(?:Voltage)?\s*\(\s*0(?:\.0*)?\s*\)",
          "none": "sets a default command or stops a motor", "brief": True},
+    # Decision 707: the two checks of an intake that jams which are answered by reading its code.
+    ("intake_jams", "Current limit fits its motor"):
+        {"find": r"\bsmartCurrentLimit\s*\(|\bsetSmartCurrentLimit\s*\(", "none": "sets a motor's current limit", "brief": True},
+    ("intake_jams", "Runs until the piece is in"):
+        {"find": r"\.until\s*\(|\.withTimeout\s*\(|\.onlyWhile\s*\(|\bisFinished\s*\(",
+         "none": "ends a command on a sensor or a timer", "brief": True},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",
