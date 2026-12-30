@@ -1180,7 +1180,17 @@ const Trouble = (() => {
     // Decision 601: the files had nothing for this check to read, which is not the same as fine.
     if (k.not_judged) return `<div class="ts-note" data-tip="trouble.found" data-quiet><span>Sloth Tune can't answer this one from the files: ${esc(k.not_judged)}</span></div>`;
     const auto = k.auto || {};
-    if ((auto.monitor || auto.net || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
+    // Decision 677: a check the network check looks at, while that check has not run. It runs with no robot
+    // connected: "connect to the robot" was the wrong thing to say to someone whose robot won't connect.
+    // One line, as the hint it replaces was. A check with its own button for it is told to press that; one
+    // without gets the button in the line. A check the robot answers too still asks for the robot first.
+    const netGo = (k.action || {}).type === "netcheck";
+    if ((auto.monitor || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
+    if (k.net === "unrun") return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span class="ts-first">The network check has not run yet${
+      netGo ? ": press Check the networks." : `. <button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks</button>`}</span></div>`;
+    // It ran, and had nothing to read for this check (no Driver Station log, say): said, so a person who
+    // pressed the button is not left wondering whether it looked.
+    if (k.net === "quiet" && !auto.monitor && !auto.live) return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span>The network check ran and had nothing to say on this one: answer it by looking.</span></div>`;
     return "";
   }
   // Decision 394: what the test this check asks for said the last time it ran. Never an answer by itself.
@@ -1297,13 +1307,19 @@ const Trouble = (() => {
       .filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(", ");
     // What the tool answered by itself, so starting on check 3 of 5 is no surprise.
     const no = c.checks.filter(k => k.auto_answer === "no").length, yes = c.checks.filter(k => k.auto_answer === "yes").length;
+    // Decision 677: one press before the checks start has the network check look at the ones it can. One
+    // line, the button first: the page must still fit a laptop window. Once it has run, what came of it.
+    const net = c.checks.filter(k => k.net === "unrun" && !k.auto_answer).length, said = c.checks.filter(k => k.net === "said").length;
+    const first = net ? `<span class="ts-first"><button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks first</button> It checks ${net === n ? `all ${n}` : net} of them itself.</span>`
+      : said ? `<span>The network check ran: it has an answer for ${said === n ? `all ${n}` : said} of these.</span>`
+      : c.checks.some(k => k.net === "quiet") ? "<span>The network check ran: nothing to say on these. Answer by looking.</span>" : "";
     const tool = no + yes ? `<span>The tool has already answered ${no + yes} of them itself: ${[no && `${no} not fine, so ${no === 1 ? "it comes" : "they come"} first`, yes && `${yes} fine`].filter(Boolean).join(", ")}.</span>` : "";
     return `<div class="ts-node-body ts-intro"><div class="ts-kicker">Before the checks</div>
       <h2 class="ts-q" id="ts-q" tabindex="-1">Is this what you see?</h2>
       <p class="ts-looks">${esc(c.looks_like)}</p>
       ${c.note ? `<div class="callout info">${Learn.link(c.note, 2)}</div>` : ""}
       ${nearHtml(c, "Not quite it? Close to it:")}
-      <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}
+      <div class="ts-note"><b>What comes next:</b><span>${n} check${n === 1 ? "" : "s"}, the quickest and most likely first: ${esc(where)}.</span>${tool}${first}
         ${tip[0] ? `<span class="ts-approach">${esc(tip[0])}</span>` : ""}
         <span>For each: test it. If it is not fine, fix it, test it again, then try the robot.</span></div></div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 676)
+## Through the night (2026-12-26 to 29, decisions 475 to 677)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1787,6 +1787,16 @@ they are seeing and walking them through testing and fixing the problem with del
   first page; the earlier answers stay in the record. Either is written in the case. A case worked in the
   same meeting, one opened from the match logs, and the walk of a failed deploy open as before.
   Recommendation: keep.
+- **677. The network check is offered before the checks it looks at are asked.** 62 of the 276 checks take
+  their answer from the network check, which runs with no robot connected. Until it had run, each of them
+  said "Connect to the robot to check this automatically", the wrong thing to say to someone whose problem
+  is that the robot won't connect, and 21 of them had no button to run it. Now the problem's first page
+  offers it in one press; a check it looks at says it has not run yet, with the button when the check has
+  none of its own; and once it has run, the first page says what came of it, and a check it had nothing to
+  read for says so, because nothing to read is not the same as fine. Tried against a real network check on
+  this laptop: the first wording, "it can answer all 5", was followed by no answer at all (no Driver Station
+  log here), so it now says "it checks". Every first page still fits a laptop window, before and after a
+  run. Recommendation: keep.
 
 ## When the robots are back, in order
 

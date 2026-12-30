@@ -2082,6 +2082,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-code > div { display: grid; gap: 1px; }
 /* Decision 674: beside the question the lines have the pane's width, and the card says where they are. */
 .ts-code-at { margin: 0; font-size: 14px; }
+/* Decision 677: the network check offered on the first page: a button in a line of text, the line no taller for it. */
+.ts-note .ts-first .btn { margin: -4px 4px -4px 0; }
 .ts-code-pane .ts-code { gap: 8px; }
 .ts-code-pane .ts-code code { font-size: 14px; }
 .ts-code > div.ts-code-1 { grid-template-columns: 4.6em 1fr; gap: 8px; align-items: baseline; }

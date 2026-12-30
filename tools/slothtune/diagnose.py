@@ -437,9 +437,8 @@ SYMPTOMS = [
         "title": "Right in the simulator, wrong on the robot",
         "looks_like": "Every test passes in the simulator, but the real robot points, drives or "
                       "turns wrong.",
-        "note": "The simulator runs ideal modules: it never reads a CAN ID, an inversion, an "
-                "absolute encoder offset or how the gyro is mounted, so it can't catch any of them. "
-                "These checks are the ones only the real robot answers.",
+        "note": "The simulator never reads a CAN ID, an inversion, an encoder offset or how the gyro is "
+                "mounted. Only the real robot answers these checks.",
         "checks": [
             check("Does every SPARK the code creates answer, with no faults?",
                   "Live view, or the session's controllers step. A SPARK on the wrong ID, or two "
@@ -3203,6 +3202,13 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
                 # The network check found this part fine. A suggestion: the person still answers.
                 c["suggest"] = "yes"
                 c["suggest_by"] = "net"
+        # Decision 677: where a check the network check looks at stands. "unrun": no network check has run
+        # (it needs no robot connected, so the page offers it instead of asking a person to connect first);
+        # "said": its last run has a line on this check; "quiet": it ran with nothing to read for it, which
+        # is not the same as fine.
+        if auto.get("net"):
+            c["net"] = ("unrun" if not net_checks
+                        else "said" if any(x in net_bad or x in net_warn or x in net_ok for x in asks) else "quiet")
         checks.append(c)
     out["checks"] = checks
     out["first_failing"] = first
