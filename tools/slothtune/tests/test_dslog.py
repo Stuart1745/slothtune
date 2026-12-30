@@ -93,16 +93,17 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(c["dslog-trip"]["level"], "ok")
         self.assertIn("robot radio (.1)", c["dslog-ping"]["title"])
 
-    def gaps(self, gap):
-        """2 s of driving, the gap's records, 2 s more: what link() and summary() make of it."""
+    def gaps(self, gap, after=100):
+        """2 s of driving, the gap's records, 2 s more (or ``after`` records): what link() and summary() make of it."""
         recs = [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(100)] + list(gap)
-        recs += [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(100)]
+        recs += [record("teleop", volts=12.4 + 0.01 * (i % 3)) for i in range(after)]
         log = D.read_dslog(dslog_bytes(recs))
         return D.link(log), D.summary(log)
 
     def test_a_gap_where_the_numbers_kept_arriving_is_the_code_not_the_link(self):
         # Seen in 850 of 988 gaps in real sessions: no mode reported, the battery and CPU still changing.
-        lk, s = self.gaps(record(None, volts=12.3 + 0.02 * i, cpu=0.6 + 0.01 * i) for i in range(4))
+        # A minute of driving after it: a session long enough to say the link held (decision 685).
+        lk, s = self.gaps((record(None, volts=12.3 + 0.02 * i, cpu=0.6 + 0.01 * i) for i in range(4)), after=3000)
         self.assertEqual(lk["drops"], [])
         self.assertEqual(lk["stalls"], [{"t": 2.0, "s": 0.08, "enabled": True}])
         self.assertEqual(s["stalls"], [{"at_s": 2.0, "length_s": 0.08, "while_enabled": True}])
@@ -124,9 +125,16 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual((s["drops"], s["stalls"]), ([], []))
 
     def test_a_clean_session(self):
-        recs = [record("teleop", trip=3.0) for _ in range(100)]
+        recs = [record("teleop", trip=3.0) for _ in range(3100)]          # 62 s of driving
         c = {x["id"]: x["level"] for x in D.checks(D.summary(D.read_dslog(dslog_bytes(recs))))}
         self.assertEqual((c["dslog-drops"], c["dslog-brownout"], c["dslog-loss"]), ("ok", "ok", "ok"))
+
+    def test_two_clean_seconds_clear_nothing(self):
+        # Decision 685: too short to show a loose connection or a sagging battery, so neither is passed.
+        recs = [record("teleop", trip=3.0) for _ in range(100)]
+        c = {x["id"]: x for x in D.checks(D.summary(D.read_dslog(dslog_bytes(recs))))}
+        self.assertEqual((c["dslog-drops"]["level"], c["dslog-brownout"]["level"]), ("info", "info"))
+        self.assertTrue(c["dslog-drops"].get("thin") and c["dslog-brownout"].get("thin"))
 
     def test_a_busy_link(self):
         recs = [record("teleop", trip=30.0, loss=0.12) for _ in range(100)]

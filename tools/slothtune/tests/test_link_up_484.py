@@ -73,12 +73,15 @@ class TheSession(unittest.TestCase):
     UP = ((1, "disabled", {}), GAP, (2, "disabled", {}), GAP, (30, "disabled", {}))
 
     def test_only_coming_up_is_no_dropped_link(self):
-        s = a_session(*self.UP)
+        s = a_session(*self.UP, (60, "disabled", {}))      # a minute or more with the robot clears the link (685)
         self.assertEqual((s["drops"], s["coming_up"]), ([], 2))
         c = link_check(s)
         self.assertEqual((c["level"], c["title"]), ("ok", "No dropped link in the Driver Station's log"))
         self.assertIn("Not counted: 2 short gaps in the first 5 s after the robot was first heard", c["why"])
         self.assertIn("That is the link coming up.", c["why"])
+        short = link_check(a_session(*self.UP))
+        self.assertEqual((short["level"], short["title"]), ("info", "No dropped link in 33 s with the robot: too short to say it holds"))
+        self.assertIn("Not counted: 2 short gaps", short["why"])
 
     def test_a_real_one_is_counted_and_the_others_are_said_to_be_left_out(self):
         s = a_session(*self.UP, (5, "teleop", {}), GAP, (5, "teleop", {}))

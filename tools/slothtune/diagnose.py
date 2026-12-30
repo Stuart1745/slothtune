@@ -3164,6 +3164,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
     # Decisions 682 and 683: the lines read from a log of an earlier day (the Driver Station's last session, the
     # robot's last match log), with their age in words.
     net_old = {x.get("id"): x["old"] for x in net_checks if x.get("old")}
+    # Decision 685: the lines of a session that could not have shown the fault: neither fine nor not fine.
+    net_thin = {x.get("id"): x.get("title") for x in net_checks if x.get("thin")}
     # Decision 619: which kinds of controller a line is about, when it names them.
     net_who = {x["id"]: dslog.reboot_kinds(x["devices"]) for x in net_checks if x.get("devices")}
     now = {x["id"]: x for x in live or []}
@@ -3219,6 +3221,9 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         if auto.get("net"):
             c["net"] = ("unrun" if not net_checks
                         else "said" if any(x in net_bad or x in net_warn or x in net_ok for x in asks) else "quiet")
+            # Decision 685: it looked, and the session was too short or too quiet to say. The page says why.
+            if c["net"] == "quiet" and any(x in net_thin for x in asks):
+                c["net_thin"] = [net_thin[x] for x in asks if x in net_thin]
         checks.append(c)
     out["checks"] = checks
     out["first_failing"] = first

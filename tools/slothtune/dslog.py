@@ -62,6 +62,13 @@ LOSS_NEAR = 5                   # records (0.1 s) each side of a gap where a los
 # another laptop drove it). One that ended longer ago than this is from an earlier day: it says what was
 # wrong then, not what is wrong now.
 OLD_SESSION_S = 12 * 3600.0
+# Decision 685: a session that could not have shown a fault does not clear it. A battery sags when the motors
+# pull on it: enabled for less than this, a session has not loaded it. A loose connection drops now and then,
+# not at once: with the robot for less than this, a session is too short to say the link holds. After a fix
+# the robot is switched on again and the Driver Station starts a new log: ten quiet seconds of it must not
+# read as "fine now".
+SHOWS_LOAD_S = 10.0
+SHOWS_LINK_S = 60.0
 RADIO_BACK_S = 20.0             # a lost link this long is a radio restarting (about a minute) sooner than a loose cable
 LINK_BEFORE = 50                # records (1 s): what the log said just before a drop (decision 436)
 # Decision 474: a stall this long before to this long after a Sloth Tune test started, or ended, is the
@@ -2554,6 +2561,11 @@ def _checks(s):
     elif not s.get("heard_s"):
         out.append(_check("dslog-drops", "info", "The Driver Station's log never heard the robot",
                           f"{where} there is no time with the robot connected, so it can't say how the link held."))
+    elif s["heard_s"] < SHOWS_LINK_S:      # decision 685
+        out.append(dict(_check("dslog-drops", "info", f"No dropped link in {s['heard_s']:g} s with the robot: too short to say it holds",
+                               f"{where}: {s['heard_s']:g} s with the robot, none of it lost. A loose connection drops now and "
+                               f"then, not at once, so under {SHOWS_LINK_S:g} s clears nothing. Drive for a minute or more, "
+                               "then check again." + _coming_up(s)), thin=True))
     else:
         out.append(_check("dslog-drops", "ok", "No dropped link in the Driver Station's log",
                           f"{where}: {s['heard_s']:g} s with the robot, none of it lost." + _coming_up(s)))
@@ -2563,6 +2575,16 @@ def _checks(s):
                           + (f" (lowest {s['min_volts']:g} V)" if s.get("min_volts") else ""),
                           "The battery sagged far enough that the roboRIO cut the motors: a tired battery, a loose "
                           "battery lead, or too much current at once."))
+    elif s.get("min_volts") is not None and (s.get("enabled_s") or 0) < SHOWS_LOAD_S:      # decision 685
+        on = s.get("enabled_s") or 0
+        out.append(dict(_check("dslog-brownout", "info",
+                               "No brownout, but the robot was " + (f"enabled for only {on:g} s" if on else "never enabled")
+                               + f" (lowest {s['min_volts']:g} V)",
+                               "A battery sags when the motors pull on it. In this session they hardly did, so it does not "
+                               "say the battery holds. Drive the robot, then check again."
+                               + (" The roboRIO raised its brownout flag as the robot was switched off: that is its "
+                                  "power going, not the battery sagging, and it is not counted."
+                                  if s.get("switched_off") else "")), thin=True))
     elif s.get("min_volts") is not None:
         out.append(_check("dslog-brownout", "ok", f"No brownout (lowest {s['min_volts']:g} V)", "The battery held up."
                           + (" The roboRIO raised its brownout flag as the robot was switched off: that is its "

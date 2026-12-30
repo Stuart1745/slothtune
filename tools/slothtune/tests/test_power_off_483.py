@@ -31,6 +31,11 @@ def switched_off():
     return log_of((5, "disabled", dict(volts=12.0)), (0.24, "disabled", OFF), (2, None, dict(volts=9.4)))
 
 
+def driven_off():
+    """Driven for 12 s at 12.0 V, then switched off as above (decision 685: only a driven robot clears its battery)."""
+    return log_of((12, "teleop", dict(volts=12.0)), (5, "disabled", dict(volts=12.0)), (0.24, "disabled", OFF), (2, None, dict(volts=9.4)))
+
+
 def sagged():
     """Driving, the flag for 0.2 s at 6.4 V, driving on."""
     return log_of((5, "teleop", dict(volts=11.8)), (0.2, "teleop", dict(volts=6.4, brownout=True)),
@@ -98,6 +103,13 @@ class TheSession(unittest.TestCase):
         s = D.summary(switched_off(), (), "s", tests=[])
         self.assertEqual((s["brownouts"], s["switched_off"], s["min_volts"]), (0, 1, 12.0))
         c = link_check(s)
+        # Decision 685: it was never enabled, so it clears nothing either; the reason for the flag stays.
+        self.assertEqual((c["level"], c["title"]), ("info", "No brownout, but the robot was never enabled (lowest 12 V)"))
+        self.assertIn("as the robot was switched off", c["why"])
+        self.assertIn("not counted", c["why"])
+        s = D.summary(driven_off(), (), "s", tests=[])
+        self.assertEqual((s["brownouts"], s["switched_off"], s["min_volts"]), (0, 1, 12.0))
+        c = link_check(s)
         self.assertEqual((c["level"], c["title"]), ("ok", "No brownout (lowest 12 V)"))
         self.assertIn("The battery held up.", c["why"])
         self.assertIn("as the robot was switched off", c["why"])
@@ -121,7 +133,7 @@ class TheSession(unittest.TestCase):
         self.assertEqual((c["level"], c["title"]), ("fail", "Browned out 1 time (lowest 6.4 V)"))
 
     def test_with_neither_nothing_is_said_of_it(self):
-        c = link_check(D.summary(log_of((5, "teleop", dict(volts=11.8))), (), "s", tests=[]))
+        c = link_check(D.summary(log_of((12, "teleop", dict(volts=11.8))), (), "s", tests=[]))
         self.assertEqual((c["level"], c["why"]), ("ok", "The battery held up."))
 
     def test_a_session_that_never_heard_the_robot_says_nothing_of_the_battery(self):
@@ -163,7 +175,8 @@ class Elsewhere(unittest.TestCase):
         asks = [(s["id"], c["short"]) for s in diagnose.SYMPTOMS for c in s["checks"]
                 if "dslog-brownout" in (c.get("auto") or {}).get("net", [])]
         self.assertEqual(len(asks), 3)
-        for log, want in ((switched_off(), (None, "yes")), (sagged(), ("no", None))):
+        # Decision 685: switched off without ever being enabled says nothing of the battery under load.
+        for log, want in ((switched_off(), (None, None)), (driven_off(), (None, "yes")), (sagged(), ("no", None))):
             net = {"checks": D.checks(D.summary(log, (), "s", tests=[]))}
             for sid, short in asks:
                 c = next(x for x in diagnose.evaluate(sid, net=net)["checks"] if x["short"] == short)

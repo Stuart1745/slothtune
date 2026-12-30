@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 684)
+## Through the night (2026-12-26 to 29, decisions 475 to 685)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1849,6 +1849,14 @@ they are seeing and walking them through testing and fixing the problem with del
   short message says it ran, with "See all it checked" on it, and the same button stays on its line in
   What we tried. Everywhere else (Get connected, the Troubleshoot list) the window opens as before, and
   a check that could not run still says so in it. Recommendation: keep.
+- **685. A session that could not have shown the fault does not pass the check.** Twelve seconds with the
+  robot, never enabled, read as "No brownout" and "No dropped link", and the walk said "The network check
+  found this fine" on "Does the battery stay above the brownout voltage while driving?". It matters most
+  after a fix: the robot is switched on again, the Driver Station starts a new log, and "I did the fix"
+  reads ten quiet seconds as fine now. Found thinking through 678. Now "No brownout" passes only when the
+  robot was enabled for 10 s or more in the session, and "No dropped link" only after 60 s with the
+  robot. Short of that the line says so, and the walk shows it: "The network check can't say yet. No
+  brownout, but the robot was never enabled". Both numbers are my picks, not measured. Recommendation: keep.
 
 ## When the robots are back, in order
 

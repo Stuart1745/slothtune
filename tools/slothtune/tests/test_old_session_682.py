@@ -68,7 +68,7 @@ class Checks(unittest.TestCase):
         self.assertTrue(c["why"].startswith("In the session 2026_12_07 17_30_56 Mon, "), "what it found is still said in full")
 
     def test_what_was_fine_then_says_nothing_now(self):
-        good = log_of(*rio(15), (60, "disabled", {}))
+        good = log_of(*rio(15), (60, "disabled", {}), (12, "teleop", {}))      # driven: 685
         fresh, old = by(at(HOUR, good)), by(at(3 * DAY, good))
         fine = [i for i, c in fresh.items() if c["level"] == "ok"]
         self.assertIn("dslog-drops", fine)
@@ -146,7 +146,7 @@ class Troubleshoot(unittest.TestCase):
         self.assertEqual(len(c["evidence"]), 2)
 
     def test_no_brownout_three_days_ago_does_not_pass_the_battery_now(self):
-        good = log_of(*rio(15), (60, "disabled", {}))
+        good = log_of(*rio(15), (60, "disabled", {}), (12, "teleop", {}))      # driven: 685
         self.assertIn("dslog-brownout", diagnose._named("comms_drops", "Battery holds under load")["auto"]["net"])
         fresh = self.check(at(HOUR, good), "comms_drops", "Battery holds under load")
         old = self.check(at(3 * DAY, good), "comms_drops", "Battery holds under load")

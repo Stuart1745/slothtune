@@ -1209,6 +1209,8 @@ const Trouble = (() => {
       netGo ? ": press Check the networks." : `. <button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks</button>`}</span></div>`;
     // It ran, and had nothing to read for this check (no Driver Station log, say): said, so a person who
     // pressed the button is not left wondering whether it looked.
+    // Decision 685: it looked, and the session was too short or too quiet to say: why, in its own words.
+    if (k.net === "quiet" && k.net_thin) return `<div class="ts-note" data-tip="trouble.net-thin" data-quiet><span><b>The network check can't say yet.</b> ${esc(k.net_thin.join("; "))}.</span></div>`;
     if (k.net === "quiet" && !auto.monitor && !auto.live) return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span>The network check ran and had nothing to say on this one: answer it by looking.</span></div>`;
     return "";
   }
