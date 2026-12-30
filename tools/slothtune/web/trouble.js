@@ -1423,8 +1423,16 @@ const Trouble = (() => {
     if (rest) out.push(rest);
     return out.reduce((m, p) => { if (m.length && m[m.length - 1].endsWith("?")) m[m.length - 1] += " " + p; else m.push(p); return m; }, []);
   }
-  // How to check: what to do first, on a line of its own; what it tells you after it.
-  const howHtmlOf = k => { const p = sentences(k.how); return `<div class="ts-look"><b>How to check:</b>${p.map((x, n) => `<span${n ? ' class="ts-look-more"' : ""}>${Learn.link(x, 2)}</span>`).join("")}</div>`; };
+  // How to check: what to do first, on a line of its own; what it tells you after it. A check with several
+  // things to do (how_do, set in diagnose.py) numbers them like a fix: what a step shows stays under it.
+  const howHtmlOf = k => {
+    const p = sentences(k.how), d = k.how_do;
+    const line = (x, more) => `<span${more ? ' class="ts-look-more"' : ""}>${Learn.link(x, 2)}</span>`;
+    if (!d || d.length !== p.length) return `<div class="ts-look"><b>How to check:</b>${p.map(line).join("")}</div>`;
+    const steps = [];
+    p.forEach((x, n) => { if (d[n] || !steps.length) steps.push([x]); else steps[steps.length - 1].push(x); });
+    return `<div class="ts-look"><b>How to check, one step at a time:</b><ol class="ts-do ts-how">${steps.map(s => `<li>${s.map(line).join("")}</li>`).join("")}</ol></div>`;
+  };
   // The fix, a step a line when it has more than one.
   const fixHtmlOf = k => { const p = sentences(k.fix); return p.length > 1 ? `<ol class="ts-do">${p.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<span>${esc(k.fix)}</span>`; };
   function nodeHtml(c, i) {

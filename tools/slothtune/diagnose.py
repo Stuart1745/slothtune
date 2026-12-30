@@ -63,6 +63,38 @@ DS_LIGHTS = {"src": "img/ts/ds-lights.svg",
 
 ROBOT_OFF = re.compile(r"\b[Rr]obot off\b")
 
+# Decision 727: a check that takes several actions prints them numbered, like a fix. A sentence of ``how`` is a
+# step when it begins with one of these words, alone or after "Then". Any other sentence says what the step
+# before it shows, and the page prints it under that step. The first sentence is always a step.
+HOW_VERBS = frozenset(
+    "ask bind build check clear compare connect count disable disconnect do drive enable feel find follow grab hold "
+    "keep lean let lift listen load look mark measure open plug press pull push put read recall roll run search set "
+    "shoot show sight sort squeeze stand start stop try tug turn unplug wait walk watch wiggle work zero".split())
+_SENTENCE_END = re.compile(r"[.!?][\"')]*(?=\s+[A-Z0-9'\"(])")
+_NO_END = re.compile(r"\b(e\.g|i\.e|vs)\.$")
+
+
+def sentences(text):
+    """A check's words, a sentence at a time, split where the page splits them (``sentences`` in web/trouble.js)."""
+    out, start = [], 0
+    for m in _SENTENCE_END.finditer(text):
+        if _NO_END.search(text[start:m.end()]):
+            continue
+        out.append(text[start:m.end()].strip())
+        start = m.end()
+    if text[start:].strip():
+        out.append(text[start:].strip())
+    return out
+
+
+def how_do(how):
+    """For each sentence of a how-to, whether it is a step: something to do."""
+    out = []
+    for n, line in enumerate(sentences(how)):
+        w = [x.strip(":,.;").lower() for x in line.split()[:2]]
+        out.append(n == 0 or w[0] in HOW_VERBS or (w[0] == "then" and len(w) > 1 and w[1] in HOW_VERBS))
+    return out
+
 
 def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handtest=None,
           tier=None, short=None, figure=None):
@@ -73,6 +105,9 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
     # "Robot disabled" over a question that began "Robot off": disabled, the robot still has power.
     if where == DISABLED and ROBOT_OFF.search(f"{q} {how}"):
         c["off"] = True
+    steps = how_do(how)
+    if sum(steps) > 1:
+        c["how_do"] = steps      # which of its sentences the page numbers
     if figure:
         c["figure"] = figure
     if handtest:
@@ -520,8 +555,8 @@ SYMPTOMS = [
                   {"type": "tune", "loop": "steer"},
                   {"lint": ["steer_ramp", "steer_ramp_low"]}, tier=1, short="Steering ramp near 0.25 s"),
             check("Is the drive kP gentle (under about 0.3) with kD at 0?",
-                  "Open the Config tab and read the drive kP and kD. Drive buzz is almost always too much drive kP "
-                  "or any drive kD.",
+                  "Open the Config tab and read the drive kP and kD. Too much drive kP, or any drive kD, is almost "
+                  "always what makes a drive buzz.",
                   DISABLED,
                   "The measured speed is a little late and a little noisy; big gains turn every "
                   "flicker into a voltage kick.",
@@ -1042,8 +1077,8 @@ SYMPTOMS = [
                   short="Stays flat changing direction"),
             check("With the arm or elevator up, at the speed the code allows there, does it stop and change "
                   "direction with all four wheels down? (Nothing that raises: yes.)",
-                  "Start at a crawl and work up to the speed the code allows with it raised. Stop, then change "
-                  "direction, each way. Keep everyone clear of the side it would fall toward.", FIELD,
+                  "Keep everyone clear of the side it would fall toward. Start at a crawl and work up to the speed "
+                  "the code allows with it raised. Stop, then change direction, each way.", FIELD,
                   "Raised, the center of mass is higher, so the robot tips at a gentler stop than it does stowed: "
                   "the limit that is fine stowed is too much here.",
                   "Lower the speed the code allows with it raised, and use a lower limiter rate there. In autos, "
@@ -1614,7 +1649,7 @@ SYMPTOMS = [
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Is its counterbalance whole: springs, gas springs or tubing attached and pulling as before? "
                   "(None fitted: yes.)",
-                  "Look at both ends of each one and along its length. Robot disabled, lift it slowly by hand: it "
+                  "Look at both ends of each one and along its length. Lift it slowly by hand, robot disabled: it "
                   "feels as light as it used to, and the same on both sides.", DISABLED,
                   "A broken or tired spring leaves the motor carrying weight its gains were tuned without: it "
                   "hangs low and its motor runs hot.",
@@ -1836,7 +1871,7 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "systems", "why": "the speed the wheel holds, on each battery"},
                   tier=3, short="Holds speed on a used battery"),
             check("Does the robot shoot from the distance and the angle it was tuned at?",
-                  "Mark the spot it was tuned from. From there, square and still, five good pieces land "
+                  "Mark the spot it was tuned from. Shoot five good pieces from there, square and still: they land "
                   "together. Then watch where it shoots from when it is driven.", FIELD,
                   "The shooter is the same each time; the shot differs because the robot is nearer, farther "
                   "or turned, or is still moving when it shoots.",
@@ -2503,7 +2538,7 @@ SYMPTOMS = [
                   figure={"src": "img/ts/wago-pdh.svg", "alt": "A REV PDH lever terminal: lever up, insert the wire stripped 0.5 in, lever down, tug; the lever left up, insulation under the clamp and splayed strands are wrong."}),
             check("Robot off, are the roboRIO's CAN wires, the radio's 12 V wires and the Canandgyro's "
                   "wires held in their push-button terminals, one wire per hole?",
-                  "Tug each: they mustn't move. Strip about 5/16 in, no whiskers outside the hole.", DISABLED,
+                  "Tug each: they mustn't move. Look at each: stripped about 5/16 in, no whiskers outside the hole.", DISABLED,
                   "A wire loose at the roboRIO's CAN terminal drops the whole bus; one at the radio's "
                   "input reboots the radio and the link drops; one at the Canandgyro loses the heading.",
                   "Robot off: hold the button down, insert the wire fully, release, tug. Put one wire in each hole "
@@ -2596,7 +2631,7 @@ SYMPTOMS = [
                   figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
             check("Robot off, are the roboRIO's and the radio's power and Ethernet held tight, with strain "
                   "relief?",
-                  "Tug each; tie the cables down a few inches from each plug. Check the networks reads the "
+                  "Tug each; tie the cables down a few inches from each plug. The network check reads the "
                   "robot's last match log: the radio quiet for a minute while the log runs on is the radio; "
                   "a log that stops while enabled is the roboRIO.", DISABLED,
                   "A hit that moves one reboots it: the roboRIO comes back in about 30 s, the radio in "

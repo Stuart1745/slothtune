@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 726)
+## Through the night (2026-12-26 to 30, decisions 475 to 727)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2245,6 +2245,22 @@ they are seeing and walking them through testing and fixing the problem with del
   now says "Turn the robot off." A test holds it: a first line that begins with where the robot
   must be also says what to do. The checks marked as done with the robot off are the same 22.
   The nine pages were looked at by finger at the small size: nothing scrolls, no errors.
+  Recommendation: keep.
+- **727. A check that takes several actions numbers them, like a fix.** The Fix page prints a fix
+  as numbered steps. The Test page printed How to check as lines, the first larger and the rest
+  smaller, whether a line was the next thing to do or what the last thing shows. In 48 of the
+  329 checks a second or third thing to do read like a note under the first ("Enable on blocks
+  and let the sticks go. Let a mechanism hold its place. Listen for a buzz, a whine or a
+  chatter."). Those checks now print "How to check, one step at a time", each thing to do
+  numbered, and what a step shows on the smaller line under it. A check with one thing to do
+  prints as before. A sentence is a step when it begins with a doing word, alone or after
+  "Then"; a test lists all 48 checks, so a reworded check is read again before its numbering
+  changes, and holds the split of sentences to the page's own. Six how-tos were reworded so
+  that every numbered line is something to do: a fact that began with a doing word ("Drive buzz
+  is almost always...") no longer does, a step that began with a place begins with the action,
+  and on the tipping problem's raised check, keeping people clear is step 1. All 48 problems
+  walked by finger and by mouse at the small size, 1,399 pages each: no errors, every Test page
+  fits, and by mouse nothing scrolls anywhere.
   Recommendation: keep.
 
 ## When the robots are back, in order

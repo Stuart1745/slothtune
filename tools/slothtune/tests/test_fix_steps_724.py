@@ -23,16 +23,9 @@ LEAD = set("if then for on in after to until when or robot don't nothing".split(
 
 
 def steps(text):
-    """The page's own split (sentences in trouble.js): a full stop, then a space and a capital, a digit, a quote or a bracket."""
-    out, start = [], 0
-    for m in re.finditer(r"[.!?][\"')]*(?=\s+[A-Z0-9'\"(])", text):
-        if re.search(r"\b(e\.g|i\.e|vs)\.$", text[start:m.end()]):
-            continue
-        out.append(text[start:m.end()].strip())
-        start = m.end()
-    if text[start:].strip():
-        out.append(text[start:].strip())
-    return out
+    """The page's own split (sentences in trouble.js): a full stop, then a space and a capital, a digit, a quote or a bracket.
+    diagnose.py keeps the copy (decision 727), and test_how_steps_727 holds it to the page's."""
+    return D.sentences(text)
 
 
 def first(step):
