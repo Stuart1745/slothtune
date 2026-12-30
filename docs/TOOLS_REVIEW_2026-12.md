@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 707)
+## Through the night (2026-12-26 to 30, decisions 475 to 708)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2049,6 +2049,23 @@ they are seeing and walking them through testing and fixing the problem with del
   or turns the wrong way" now hold eight problems each, so up to eight sit in two columns. The
   search no longer lists "tip" as a word for wheel slip. The checks are from practice with
   roller intakes: none has been tried on a robot.
+  Recommendation: keep.
+- **708. A walk for a robot that rocks, lifts its wheels or tips over.** Also found with 705's box:
+  "robot tips over" led to a motor that gets hot. The lessons explain why robots tip; no walk
+  used it. The new problem (the 46th) sits with "Shaky, sluggish or slipping" and has seven
+  checks. Two read the code: the drive is slowed while an arm or elevator is up, and a
+  SlewRateLimiter limits how fast the drive sticks change (the page shows the lines). Two are
+  done disabled: the battery low and strapped, and all four wheels on a flat floor. Three drive
+  on clear floor, in this order: a stop with everything stowed, from half speed and then full;
+  a quick change of direction; and last, at a crawl first, with the mechanism raised. Live's
+  Pitch and Roll are the reading. Its first page says a robot that tips can land on a person
+  and never to catch it. The fix lowers the limiter's rate a step at a time, on both sticks
+  (field-relative, either one can push the robot its narrow way). It never asks for a longer
+  drive ramp, which the config check wants short because it slows every correction the drive
+  makes; in autos it points at the path's max acceleration; it leaves the steering ramp alone.
+  Both of our robots have no stick limiter today, only a 0.25 s drive ramp, so on them the code
+  check answers no. Its numbers (half speed at full height, a rate of 2) are starting points.
+  Not tried on a robot.
   Recommendation: keep.
 
 ## When the robots are back, in order

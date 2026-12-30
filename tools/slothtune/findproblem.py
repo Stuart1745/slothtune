@@ -81,6 +81,7 @@ WORDS = {
     "mechanism_sags": "falls fall sinks slides droops gravity hold holding stay stays down",
     "mechanism_shaky": "vibrates wobbles bounces oscillates jitters",
     "mechanism_off": "stops short target setpoint position",
+    "robot_tips": "tip tips tipping tipped tippy topple rock rocks rocking wheelie wheelies fell over lean leans heavy",
     "intake_jams": "intake intakes roller rollers conveyor indexer feeder pickup pick picks jam jams jammed stuck piece ball",
     "motor_hot": "overheats smoke burning warm",
     "wont_deploy": "upload build compile gradle",

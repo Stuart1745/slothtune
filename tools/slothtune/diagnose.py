@@ -928,6 +928,80 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 708: the driving problems were shaking, lurching, slipping and going slow. A robot that rocks on a
+        # hard stop, lifts its wheels or falls over had no walk, though a lesson explains why it happens.
+        "id": "robot_tips",
+        "title": "The robot rocks, lifts its wheels or tips over",
+        "looks_like": "It rocks forward on a hard stop, lifts two wheels on a fast start or a quick change of "
+                      "direction, leans when the arm or elevator is up, or has fallen over.",
+        "note": "A robot that tips can land on a person. Test on clear floor with nobody beside it, start slow, "
+                "and never try to catch it.",
+        "near": ["jerky", "wheel_slip", "twitchy", "mechanism_sags"],
+        "checks": [
+            check("Does the code slow the drive while the arm or elevator is raised or reaching out? (Nothing "
+                  "that raises or reaches: yes.)",
+                  "Its code: the drive command multiplies the sticks, or the top speed, by a smaller number while "
+                  "the mechanism is up or out.", LAPTOP,
+                  "Raising a mechanism raises the robot's center of mass, and reaching out moves it toward that "
+                  "side. A stop that only slides the wheels with it stowed tips the robot with it up.",
+                  "Scale the drive's speed down as the mechanism goes up: half speed at full height is a starting "
+                  "point. Stow the mechanism before a long drive. Deploy.",
+                  None, tier=1, short="Slows down when raised"),
+            check("Does the code limit how fast the drive sticks' values can change, with a SlewRateLimiter?",
+                  "Its code: SlewRateLimiter where the drive command reads the forward and the sideways stick. "
+                  "The drive ramp in physicalproperties.json is not this, and stays short.", LAPTOP,
+                  "With no limit, letting go of the stick at full speed asks for a stop at once. The wheels stop "
+                  "and the robot's weight carries on over them.",
+                  "Add a SlewRateLimiter to the forward and the sideways stick values in the drive command. "
+                  "Start at a rate of 2: stopped to full speed in half a second. Deploy.",
+                  None, tier=1, short="Speed changes are limited"),
+            check("Robot disabled: is the battery mounted low, near the middle of the frame, and strapped so it "
+                  "cannot slide or lift?",
+                  "Look at where it sits, then pull on it by hand in every direction: it does not move.", DISABLED,
+                  "The battery is the heaviest single part. High up or out at one end it moves the center of mass "
+                  "there, and a loose one shifts just as the robot stops.",
+                  "Mount it as low and as near the middle as the frame allows. Strap it so it cannot slide or lift.",
+                  None, tier=2, short="Battery low and strapped"),
+            check("On a flat floor, do all four wheels touch, with no rocking when each corner is pushed down?",
+                  "Push down on each corner in turn and feel for the robot rocking across a diagonal. Try to slide "
+                  "a sheet of paper under each wheel: it does not go.", DISABLED,
+                  "A twisted frame or a module seated crooked leaves the robot on three wheels. It rocks across "
+                  "the diagonal at every start and stop, and the light wheel slips.",
+                  "Loosen that module's mounting bolts, seat it flat on the frame and tighten them evenly. "
+                  "Straighten or replace a bent frame rail.",
+                  None, tier=2, short="All four wheels touch"),
+            check("On the floor with everything stowed: from half speed, then from full speed, does it stop with "
+                  "all four wheels down?",
+                  "Clear floor, nobody beside the robot. Drive straight, then let go of the stick. Do it forward, "
+                  "backward and to each side. Live view: Pitch and Roll stay within a few degrees.", FIELD,
+                  "The stop is harder than the robot's shape allows. It tips when it slows faster than g times "
+                  "half the wheelbase over the height of its center of mass: low and wide is stable.",
+                  "Lower the SlewRateLimiter's rate a step at a time until the wheels stay down. Leave the drive "
+                  "ramp short: a long one slows every correction the drive makes. In autos, lower the path's max "
+                  "acceleration instead.",
+                  {"type": "tab", "tab": "live", "why": "Pitch and Roll, while the robot stops"}, tier=3,
+                  short="Stops flat when stowed"),
+            check("From full speed one way straight to full speed sideways, do all four wheels stay down?",
+                  "Stowed, on clear floor: drive fast forward and push the stick straight to one side, then the "
+                  "other. Live view: Roll stays within a few degrees.", FIELD,
+                  "A quick change of direction moves the load to the outside wheels, the way a stop moves it "
+                  "forward. A robot that is narrower one way than the other tips sooner that way.",
+                  "Lower the SlewRateLimiter's rate on both sticks a step at a time until the wheels stay down. "
+                  "Use the rate its narrower way needs: driving field-relative, either stick can push it that way.",
+                  {"type": "tab", "tab": "live", "why": "Roll, while the robot changes direction"}, tier=3,
+                  short="Stays flat changing direction"),
+            check("With the arm or elevator up, at the speed the code allows there, does it stop and change "
+                  "direction with all four wheels down? (Nothing that raises: yes.)",
+                  "Start at a crawl and work up to the speed the code allows with it raised. Stop, then change "
+                  "direction, each way. Keep everyone clear of the side it would fall toward.", FIELD,
+                  "Raised, the center of mass is higher, so the robot tips at a gentler stop than it does stowed: "
+                  "the limit that is fine stowed is too much here.",
+                  "Lower the speed the code allows with it raised, and use a lower limiter rate there. In autos, "
+                  "raise it only near the end of a path.",
+                  None, tier=3, short="Stops flat when raised"),
+        ],
+    },
+    {
         "id": "twitchy",
         "title": "Driving is twitchy, hard to control slowly",
         "looks_like": "Small stick movements give big speed changes; hard to line up precisely.",
@@ -3002,6 +3076,7 @@ GROUPS = {
     "pod_slow": (["weak"], ["steer", "settings"]),
     "robot_slow": (["weak"], ["drive", "settings", "power"]),
     "wheel_slip": (["accuracy"], ["drive", "settings", "autos"]),
+    "robot_tips": (["shaky"], ["joysticks", "settings", "mechanisms"]),   # decision 708
     "auto_inaccurate": (["accuracy"], ["autos", "drive", "settings"]),
     "auto_first_run": (["accuracy"], ["autos", "controller"]),
     "auto_skips_step": (["weak"], ["autos", "mechanisms"]),
@@ -3035,8 +3110,8 @@ ENTRY = [            # (key, label, what it looks like, problems)
      "go, or a wheel slowly stops lining up.",
      ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
     ("feel", "Shaky, sluggish or slipping", "A module or a mechanism shakes or twitches, it lurches, driving is "
-     "twitchy, steering lags, it's slow, or the wheels spin.",
-     ["pod_oscillates", "mechanism_shaky", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip"]),
+     "twitchy, steering lags, it's slow, the wheels spin, or the robot rocks or tips.",
+     ["pod_oscillates", "mechanism_shaky", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip", "robot_tips"]),
     ("autos", "Autos go wrong", "Paths run but end off target, a step is skipped, or the first auto after a "
      "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro, the camera, a limit switch or a beam break "

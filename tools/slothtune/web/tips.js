@@ -920,6 +920,8 @@ const TIPS = {
   "trouble.sym.wont_drive_straight": ["Checks the turning stick and its deadband, the offsets and the gyro, then heading control and matching wheel speeds.", "A drifting stick, an inverted gyro under heading control, or one degree of offset (about 2 in per 10 ft).", "offset"],
   "trouble.sym.skew_when_rotating": ["Checks steering speed, then the skew-correction setting.", "Wheels re-aim constantly while spinning; any lag curves the path.", "dead_time"],
   "trouble.sym.robot_slow": ["Checks max speed in the code, kV, binding modules and the battery.", "A wrong gear ratio or wheel size makes the code aim for the wrong speed.", "gear_ratio"],
+  "trouble.sym.robot_tips": ["Checks that the code slows the drive with a mechanism up and limits speed changes, then the battery's place, the wheels on the floor, and stops on clear floor.",
+    "A robot tips when it stops or starts harder than its shape allows: low and wide is stable. Test slowly, with nobody beside it.", "phys_tipping"],
   "trouble.sym.wheel_slip": ["Checks the drive current limit against the measured slip current, then the tread.", "Past the slip current, extra current only spins the wheel.", "slip_current"],
   "trouble.sym.no_comms": ["Checks the Driver Station's year and team number, this laptop's address, the radios and the firewall.", "Check the networks answers most of them for you.", null],
   "trouble.sym.wont_deploy": ["Follows a deploy step by step: the code compiles, its libraries are here, the laptop reaches the robot, the image fits, the program starts.", "Most often the code has a compile error, or the laptop is on the internet and not on the robot's network.", "deploy_steps"],

@@ -130,18 +130,17 @@ class ProblemTest(unittest.TestCase):
 
 
 class ItsBranchStillFits(unittest.TestCase):
-    """Two branches now hold eight problems. Eight in three columns is three rows of long titles on narrow
+    """Branches now hold up to eight problems. Eight in three columns is three rows of long titles on narrow
     cards; in two columns it is four rows of wide ones, the same height as the seven were."""
 
     def setUp(self):
         self.js = (WEB / "trouble.js").read_text(encoding="utf-8")
 
-    def test_two_branches_have_eight_problems_and_none_has_more(self):
+    def test_its_branch_has_eight_problems_and_none_has_more(self):
         sizes = {e[0]: len(e[3]) for e in diagnose.ENTRY}
         self.assertEqual(sizes["one"], 8)
         self.assertEqual(max(sizes.values()), 8)
         self.assertEqual(sum(sizes.values()), len(diagnose.SYMPTOMS))
-        self.assertEqual(len(diagnose.SYMPTOMS), 45)
 
     def test_up_to_eight_problems_sit_in_two_columns(self):
         self.assertIn('<div class="ts-pick-grid${g.symptoms.length > 8 ? "" : " two"}">', self.js)
