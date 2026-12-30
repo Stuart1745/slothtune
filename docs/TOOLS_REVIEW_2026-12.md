@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 685)
+## Through the night (2026-12-26 to 29, decisions 475 to 686)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1857,6 +1857,12 @@ they are seeing and walking them through testing and fixing the problem with del
   robot was enabled for 10 s or more in the session, and "No dropped link" only after 60 s with the
   robot. Short of that the line says so, and the walk shows it: "The network check can't say yet. No
   brownout, but the robot was never enabled". Both numbers are my picks, not measured. Recommendation: keep.
+- **686. The end of the walk names the checks answered "fine" against the tool.** A Yes pressed on a
+  check where the network check had a warning, or "Not the cause here" on one the tool found, and at the
+  end the page said "Every usual cause checked out" and sent the student to Chief Delphi. Found walking
+  "no communications" with Yes on every check. Now that page says "Not found yet: look again at what the
+  tool had" and lists those checks first, each one press from being asked again. With none of them it
+  reads as before. Recommendation: keep.
 
 ## When the robots are back, in order
 

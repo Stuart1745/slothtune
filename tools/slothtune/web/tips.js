@@ -1551,6 +1551,7 @@ const TIPS = {
   "trouble.entry": ["Find what your robot is doing in these groups; each problem opens its checks, most likely first.", "Not here? All problems lists every one, grouped by part or by cause.", null],
   "trouble.cd-q": ["What to search Chief Delphi for: what you see, plus the part's name.", "\"swerve module jitters\" finds more than \"robot broken\"; press Enter to search.", null],
   "trouble.all": ["Every problem the tool knows, grouped by kind, by device or system, or by cause.", "For when nothing under Start here fits, or to browse by device.", null],
+  "trouble.against": ["On these checks the tool had found something or had a warning, and the answer given was that the part is fine.", "Every other check is answered and the problem is still there, so these are the best place to look again. Press one to open it: it and the checks after it are asked again.", null],
   "trouble.reopen": ["Opens this check again: it and every check after it are asked again.", "For when an answer was wrong, or something changed since.", null],
   "trouble.walk": ["The steps one check can take: test it, fix it, test it again, then try the robot.", "A check that is fine stops at the first step, and the next check starts. Only one step is on the page at a time.", "troubleshoot_steps"],
   "trouble.retest": ["After a fix, the same check is done again the same way.", "A fix that wasn't tested isn't known to work. What you find now is the answer, not what you expect to find.", "troubleshoot_steps"],

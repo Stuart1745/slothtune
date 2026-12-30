@@ -1396,7 +1396,13 @@ const Trouble = (() => {
     // The fixes are named while they are few: ten of them, a line each, pushed what to do next (and the
     // problems close to this one) out of a laptop's window, and the steps on the left already mark each.
     const near = nearHtml(c, "Close to this one:");
-    return `<div class="ts-node-body"><h2 class="ts-q" id="ts-q" tabindex="-1">${lost.length ? "Not found yet: some checks are still open." : "Every usual cause checked out."}</h2>
+    // Decision 686: the checks answered "fine" against what the tool had: a cause it found and a person passed
+    // over, a warning a person answered Yes to. With every check answered and the problem still there, they are
+    // the first to look at again, and "every usual cause checked out" is not true of them.
+    const against = c.checks.map((k, i) => [k, i]).filter(([k, i]) => answers[i] === "yes" && (k.auto_answer === "no" || k.suggest === "no"));
+    return `<div class="ts-node-body"><h2 class="ts-q" id="ts-q" tabindex="-1">${lost.length ? "Not found yet: some checks are still open." : against.length ? "Not found yet: look again at what the tool had." : "Every usual cause checked out."}</h2>
+      ${against.length ? `<div class="ts-note warn" data-tip="trouble.against" data-quiet><b>The tool had something on ${against.length === 1 ? "this check" : "these checks"}, and the answer was "fine". Look again first:</b>
+          <ul class="ts-lost">${against.map(([k, i]) => `<li><button class="linkbtn" data-reopen="${i}" data-tip="trouble.reopen" data-quiet>${esc(k.short || k.q)}</button></li>`).join("")}</ul></div>` : ""}
       ${fixed.length ? `<div class="ts-note"><b>Fixed on the way, and the problem still happens:</b><span>${fixed.length > 3
         ? `${fixed.length} checks: each is marked "fixed" in the steps on the left.`
         : esc(fixed.map(k => k.short || k.q).join("; "))}</span></div>` : ""}
