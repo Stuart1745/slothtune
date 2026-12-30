@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 691)
+## Through the night (2026-12-26 to 29, decisions 475 to 693)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1895,6 +1895,18 @@ they are seeing and walking them through testing and fixing the problem with del
   problem showed it. The checks to look at again now sit in one row beside a short lead ("Flagged by
   the tool, answered "fine":"), under the heading that already says to look again; more than three
   fixes on the way are counted in one line, and fewer run on from their lead. Recommendation: keep.
+- **692. After a fix, the match logs are said to be from before it.** A problem opened from the After
+  the match list asks first the check its evidence points at, under an orange "The logs point here".
+  After "I did the fix" the Test again step still showed that note, as if the logs had looked again:
+  no match has been played since. On a check whose fix was marked after the logs pointed at it, the
+  note is now plain and reads "Before the fix, the logs pointed here". A problem opened from the logs
+  again after the fix keeps the old words: that log may be a newer match. Recommendation: keep.
+- **693. A joystick check from before the fix does not answer for it.** The same fault as 689, from
+  the Joysticks tab: "The last joystick checks: ... rested up to 0.14 from center ... Press No if you
+  agree" was still shown after the controller was swapped, from the check saved before the swap.
+  Checks saved before the fix now suggest nothing: the page says "The last joystick check was made
+  before the fix", what it measured, and to run it again. One saved since the fix answers by itself.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

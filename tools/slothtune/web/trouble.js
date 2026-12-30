@@ -1127,7 +1127,10 @@ const Trouble = (() => {
   }
   // What the tool already knows about this check, in words; color carries only the result.
   // Decision 505: what sent the person here, over anything else known about the check.
-  const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>` : "") + knownHtml(k, i);
+  // Decision 692: once this check's fix is marked done, those logs are from before it, and are said to be.
+  const evidenceHtml = (k, i) => (k.from_log && k.auto_answer !== "no" ? (k.from_log_before
+    ? `<div class="ts-note" data-tip="trouble.from-log-before" data-quiet><b>Before the fix, the logs pointed here:</b><span>${esc(k.from_log)}</span></div>`
+    : `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>`) : "") + knownHtml(k, i);
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
     deploy: "The last deploy from this page:" };
@@ -1196,6 +1199,8 @@ const Trouble = (() => {
     // Decision 680: on the Fix step the answer is given. Only what was found is shown there: no hint to
     // connect, no offer of the network check, no "looks fine".
     if (fixing) return "";
+    // Decision 693: the joystick checks saved before this check's fix measured the sticks as they were then.
+    if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before the fix.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;

@@ -1934,8 +1934,9 @@ def api_trouble_case(body):
         S.case_since = (sid, c["opened"])
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
         S.case = {"id": c["id"], "robot": robot, "symptom": sid, "touched": time.time(), "gains": mine.get("gains"),
-                  "boot": mine.get("boot"), "log": log or mine.get("log"), "since": mine.get("since") or time.time()}
-        diagnose.from_log(ev, S.case["log"])
+                  "boot": mine.get("boot"), "log": log or mine.get("log"), "log_at": time.time() if log else mine.get("log_at"),
+                  "since": mine.get("since") or time.time()}
+        diagnose.from_log(ev, S.case["log"], _log_before(c, S.case["log_at"]))     # decision 692
         _case_gains()
         # Decision 468: a run made for this case suggests the answer of the check that asked for it.
         diagnose.runs_before_fix(ev, _fixed_at(c))      # decision 689: a run from before a fix is no answer for it
@@ -5686,6 +5687,26 @@ def _fixed_at(c):
     return out
 
 
+def _open_fixes(sid):
+    """``_fixed_at`` for this problem's open case on this robot, or nothing: no cases kept, or none open."""
+    robot = S.project.name if S.project else None
+    if not (robot and _keeps_cases()):
+        return {}
+    from . import caselog
+    try:
+        return _fixed_at(caselog.open_case(robot, sid, None, create=False)[0])
+    except Exception:  # noqa: BLE001 - evidence only: without it a suggestion stands as it did
+        _trace()
+        return {}
+
+
+def _log_before(c, given_at):
+    """Decision 692: the checks of a case whose fix was marked done after the match logs pointed at the
+    problem (``given_at``, unix seconds): for them the logs are from before the fix. A problem opened from
+    the logs again after a fix is left alone: that log may be a newer match. Not known when: none."""
+    return {i for i, t in _fixed_at(c).items() if given_at and t >= given_at}
+
+
 def _net_before_fix(sid, net):
     """Decision 687: ``{check: {"ids": [...], "ran": bool}}`` for diagnose.evaluate: for each check of this
     problem's open case that a fix was marked done on, the network check's failures and warnings that say
@@ -5755,7 +5776,12 @@ def api_diagnose(sid):
     _last_runs_seen(ev)
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.STICK_CHECKS for c in ev.get("checks") or []):
         try:      # decision 512
-            diagnose.add_sticks(ev, controllers.deadband_answer(S.project), controllers.rest_answer(runs.controller_log(), S.project))
+            # Decision 693: joystick checks saved before the fix of the check they answer suggest nothing.
+            fixed = _open_fixes(sid)
+            since = next((fixed[i] for i, c in enumerate(ev.get("checks") or [])
+                          if i in fixed and diagnose.STICK_CHECKS.get((ev.get("id"), c.get("short"))) == "rest"), None)
+            diagnose.add_sticks(ev, controllers.deadband_answer(S.project),
+                                controllers.rest_answer(runs.controller_log(), S.project, since=since))
         except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
             _trace()
     if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:

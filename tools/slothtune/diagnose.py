@@ -3079,11 +3079,17 @@ STICK_CHECKS = {("wont_drive_straight", "Turning stick reads 0"): "rest", ("cree
 def add_sticks(ev, code=None, rest=None):
     """Decision 512: the stick questions' suggestions. ``code``: ``controllers.deadband_answer``, what the
     robot's code does; ``rest``: ``controllers.rest_answer``, what the last saved joystick checks measured.
-    Each ``{"level": "ok" or "warn", "said"}`` or None. A suggestion: the person still answers."""
+    Each ``{"level": "ok" or "warn", "said"}`` or None. A suggestion: the person still answers.
+
+    Decision 693: ``rest`` with the level "before" is from joystick checks saved before this check's fix. It
+    suggests nothing: the check carries its words as ``sticks_before`` and the page says to run it again."""
     for c in ev.get("checks") or []:
         by = STICK_CHECKS.get((ev.get("id"), c.get("short")))
         x = {"code": code, "rest": rest}.get(by)
         if x and not c.get("auto_answer") and not c.get("suggest"):
+            if x["level"] == "before":
+                c["sticks_before"] = x["said"]
+                continue
             c.update(suggest="yes" if x["level"] == "ok" else "no", suggest_by="code" if by == "code" else "sticks",
                      evidence=[x["said"]])
     return ev
@@ -3119,14 +3125,20 @@ def add_deploy(ev, job):
     return ev
 
 
-def from_log(ev, log):
+def from_log(ev, log, before=()):
     """Decision 505: the problem was opened from one the match logs show. ``log``: ``{"check", "said"}``,
     the check its evidence points at and what the logs saw. That check carries the words as ``from_log``
-    and the page asks it first. It answers nothing: a log can't see whether a plug is latched."""
+    and the page asks it first. It answers nothing: a log can't see whether a plug is latched.
+
+    Decision 692: ``before``: the checks, by number, whose fix was marked done after the logs pointed here.
+    No match has been played since, so for them the logs are from before the fix: the check carries
+    ``from_log_before`` and the page says so, where it used to read as if the logs had looked again."""
     short, said = str((log or {}).get("check") or ""), str((log or {}).get("said") or "").strip()[:240]
-    for c in ev.get("checks") or []:
+    for i, c in enumerate(ev.get("checks") or []):
         if said and c.get("short") == short:
             c["from_log"] = said
+            if i in (before or ()):
+                c["from_log_before"] = True
     return ev
 
 

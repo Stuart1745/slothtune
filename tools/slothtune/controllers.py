@@ -214,9 +214,13 @@ def deadband_answer(project):
                                    f"in {' and '.join(files)}."}
 
 
-def rest_answer(log, project=None, now=None):
+def rest_answer(log, project=None, now=None, since=None):
     """Decision 512: what the last saved check of each joystick measured with hands off, against the code's
-    smallest deadband (MIN_DEADBAND without one): ``{"level", "said"}``, or None with none in REST_DAYS."""
+    smallest deadband (MIN_DEADBAND without one): ``{"level", "said"}``, or None with none in REST_DAYS.
+
+    Decision 693: ``since``: when a fix was marked done on the check this answers (unix seconds). A joystick
+    check saved before it measured the sticks as they were, so the ones saved since answer alone; with none
+    saved since, ``level`` is "before" and ``said`` is what the earlier ones measured."""
     now = time.time() if now is None else now
     last = {}
     for e in log or []:
@@ -228,15 +232,17 @@ def rest_answer(log, project=None, now=None):
             last[e.get("label") or "A joystick"] = (t, float(e["worst_offset"]))
     if not last:
         return None
+    fresh = {k: v for k, v in last.items() if since is None or v[0] > since}
+    before, last = not fresh, fresh or last
     bands = [d["value"] for d in code_deadbands(project)] if project else []
     limit, what = (min(bands), "the code's {:g} deadband") if bands else (MIN_DEADBAND, "{:g}, and no deadband was found in the code")
     what = what.format(limit)
     day = lambda t: time.strftime("%b ", time.localtime(t)) + str(time.localtime(t).tm_mday)
     over = {k: v for k, v in last.items() if v[1] >= limit}
     if over:
-        return {"level": "warn", "said": "; ".join(f"{k} ({day(t)}) rested up to {w:.2f} from center, past {what}"
+        return {"level": "before" if before else "warn", "said": "; ".join(f"{k} ({day(t)}) rested up to {w:.2f} from center, past {what}"
                                                    for k, (t, w) in sorted(over.items()))}
-    return {"level": "ok", "said": "; ".join(f"{k} ({day(t)}) rested within {w:.2f} of center" for k, (t, w) in sorted(last.items()))
+    return {"level": "before" if before else "ok", "said": "; ".join(f"{k} ({day(t)}) rested within {w:.2f} of center" for k, (t, w) in sorted(last.items()))
                                    + f": inside {what}, so it can't move the robot" * bool(bands)}
 
 
