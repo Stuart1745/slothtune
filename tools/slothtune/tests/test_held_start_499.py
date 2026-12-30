@@ -83,7 +83,7 @@ class TheProblem(unittest.TestCase):
         self.assertEqual(sym["checks"][1]["short"], "Robot code running")
         self.assertEqual(first["auto"]["net"], ["dslog-spark-config", "robotlog-spark-config"])
         self.assertEqual(first["action"], diagnose.NETCHECK)
-        self.assertIn("Deploying again won't help", first["fix"])
+        self.assertIn("not by deploying again: the code is already there", first["fix"])
         self.assertIn("can", diagnose.groups("no_robot_code")["devices"])
 
     def test_the_real_session_opens_on_the_controllers(self):

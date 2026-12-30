@@ -44,10 +44,11 @@ class OneQuestion(unittest.TestCase):
 
     def test_what_the_first_question_said_is_kept_as_the_sign_to_look_for(self):
         by = {(sid, c["short"]): c for sid, c in CHECKS}
+        # The sign follows what to do, since every how-to line begins with that (decision 723).
         self.assertTrue(by[("auto_inaccurate", "Paths mirrored for red only")]["how"]
-                        .startswith("The sign of it: right on blue, wrong on red. "))
+                        .endswith(" The sign of it being wrong: right on blue, wrong on red."))
         self.assertTrue(by[("auto_inaccurate", "PathPlanner uses robot speeds")]["how"]
-                        .startswith("The sign of it: good while it faces forward, off once it turns. "))
+                        .endswith(" The sign of it being wrong: good while it faces forward, off once it turns."))
 
 
 class StepsToDo(unittest.TestCase):

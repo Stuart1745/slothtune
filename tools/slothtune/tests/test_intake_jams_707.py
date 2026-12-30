@@ -95,7 +95,7 @@ class ProblemTest(unittest.TestCase):
 
     def test_the_gap_from_cad_is_a_starting_point(self):
         fix = self.by["Grips a piece pushed in by hand"]["fix"]
-        self.assertIn("The CAD gap is a starting point: set it on the robot.", fix)
+        self.assertIn("Set the gap on the robot: the CAD gap is a starting point.", fix)
         self.assertIn("a small step at a time", fix)
 
     def test_a_fix_is_steps_to_do_not_questions(self):

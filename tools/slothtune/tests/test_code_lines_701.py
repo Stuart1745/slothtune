@@ -70,10 +70,11 @@ class CodeTest(unittest.TestCase):
     def test_only_the_checks_that_read_the_code_get_lines(self):
         ev = codelines.add(diagnose.evaluate(SID), Project)
         self.assertEqual([c["short"] for c in ev["checks"] if c.get("code")], [FOLLOW, UNITS, KI, PROFILE])
-        # Each of those says "Its code" (or where its gains show) in how to check it.
+        # Each of those says "its code" in how to check it. Where it says so moved when every
+        # how-to line began with something to do (decision 723).
         by = {c["short"]: c for c in ev["checks"]}
         for short in (FOLLOW, UNITS, PROFILE):
-            self.assertTrue(by[short]["how"].startswith("Its code: "), short)
+            self.assertIn("its code", by[short]["how"], short)
             self.assertEqual(by[short]["where"], diagnose.LAPTOP)
 
     def test_it_never_answers(self):

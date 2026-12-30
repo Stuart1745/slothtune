@@ -99,7 +99,7 @@ STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug 
 def _powered(who, q, if_no, fix, tier):
     """Decision 619: a controller of this kind ("steer", "drive" or "mechanism") that lost power for a moment, as
     the last logs say. ``who`` keeps another kind's restart from answering it (:func:`evaluate`)."""
-    return check(q, "Network check: it reads the last log for a controller that rebooted. After the match lists them too.",
+    return check(q, "Run the network check. It reads the last log for a controller that rebooted. After the match lists them too.",
                  DISABLED, if_no, fix, NETCHECK, {"net": ["dslog-rebooted", "robotlog-rebooted"], "who": who}, SEE_FEED,
                  tier=tier, short="Controller kept its power")
 
@@ -107,7 +107,7 @@ def _powered(who, q, if_no, fix, tier):
 def _gyro_powered():
     """Decision 621: a gyro that lost power for a moment, as the robot library said in the last logs."""
     return check("Did the gyro keep its power the whole time?",
-                 "Network check: it reads the last log for a gyro that restarted. After the match lists it too.", DISABLED,
+                 "Run the network check. It reads the last log for a gyro that restarted. After the match lists it too.", DISABLED,
                  "It started and calibrated again in the middle of the run, so its heading can start over.",
                  "Zero the gyro with the robot facing straight away from the driver station. Then, robot off: tug its power and "
                  "CAN wires at both ends.", NETCHECK, None, SEE_FEED, tier=1, short="Gyro kept its power")
@@ -116,7 +116,7 @@ def _gyro_powered():
 def _code_kept_running():
     """Decision 623: the robot code starting again mid-run, which starts the heading over."""
     return check("Did the robot code run the whole time, with no restart after the heading was zeroed?",
-                 "Network check: it reads the Driver Station's last log for a crash or a restart. After the match lists it too.", DISABLED,
+                 "Run the network check. It reads the Driver Station's last log for a crash or a restart. After the match lists it too.", DISABLED,
                  "The code started again in the middle of the run. Its heading starts at whichever way the robot faced then.",
                  "Face the robot straight away from the driver station and press the zero-gyro button. Then find why it restarted: "
                  "see 'Stutters, browns out or reboots'.", NETCHECK,
@@ -161,13 +161,12 @@ SYMPTOMS = [
                       "others, sideways, or backwards.",
         "checks": [
             check("Were the absolute encoder offsets captured on this robot?",
-                  "Guide, Set the wheel offsets. Copied, duplicated or round-number offsets are the "
-                  "most common cause of a misaimed wheel.",
+                  "Open the Guide's Set the wheel offsets step and read each module's offset. Copied, duplicated "
+                  "or round-number offsets are the most common cause of a misaimed wheel.",
                   DISABLED,
                   "The offsets do not describe these modules.",
-                  "Capture offsets: robot disabled, every wheel set straight ahead with a "
-                  "straight-edge, every bevel gear facing the robot's LEFT. The tool writes the "
-                  "numbers.",
+                  "Robot disabled: set every wheel straight ahead with a straight-edge, every bevel gear facing "
+                  "the robot's LEFT. Capture offsets: the tool writes the numbers.",
                   {"type": "guide", "step": "offsets"},
                   {"lint": ["offsets_duplicate", "offsets_round"]}, tier=2, short="Offsets captured on this robot"),
             check("With every wheel set straight by hand, does each module read close to 0° in the "
@@ -175,41 +174,43 @@ SYMPTOMS = [
                   "Disable the robot, square each wheel to the frame, look at the four pods.",
                   DISABLED,
                   "A module reading far from 0° (often 90° or 180°) has a wrong offset.",
-                  "Recapture offsets for that module. A module near 180° with its drive motor "
-                  "inverted is the same mistake in disguise - see 'One wheel drives backwards'.",
+                  "Recapture offsets for that module. If it reads near 180° with its drive motor inverted, that is "
+                  "the same mistake in disguise: see 'One wheel drives backwards'.",
                   {"type": "guide", "step": "offsets"}, handtest="straight", tier=2, short="Wheels straight read 0°"),
             check("Turning a module counter-clockwise by hand (seen from above), does its angle "
                   "go UP?",
-                  "Guide, Hand check: the tool records it with the motors in coast.",
+                  "Open the Guide's Hand check and turn the module by hand. The tool records it with the motors in "
+                  "coast.",
                   DISABLED,
                   "The absolute encoder counts backwards for that module.",
-                  "Flip absoluteEncoderInverted in that module's JSON. On MAXSwerve every module "
-                  "should have the same value.",
+                  "Flip absoluteEncoderInverted in that module's JSON. On MAXSwerve, give every module the same "
+                  "value.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["abs_inversion_mixed"]}, tier=2, short="Angle counts up turned by hand"),
             check("In the hand check, did the steering motor's encoder move about the same number "
                   "of degrees as the absolute encoder?",
-                  "The hand check reports 'motor degrees per module degree'; it should be 1.00.",
+                  "Read 'motor degrees per module degree' in the hand check's result. It should be 1.00.",
                   DISABLED,
                   "If it is near -1, the steering motor inversion is wrong. If it is a different "
                   "positive number, the steering gear ratio in the config is wrong.",
-                  "MAXSwerve steering is 46.42:1 (angle gearRatio in physicalproperties.json). "
-                  "Fix the ratio or the angle inversion, redeploy, repeat the hand check.",
+                  "Fix the ratio or the angle inversion: MAXSwerve steering is 46.42:1 (angle gearRatio in "
+                  "physicalproperties.json). Redeploy, then repeat the hand check.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["angle_inversion_mixed"]}, tier=2, short="Steering motor turns x1.00"),
             _powered("steer", "Did that wheel's steering controller keep its power the whole time?", STEER_LOST, STEER_BACK, 2),
             check("Does the Steering test on blocks move the RIGHT module, and does it reach each target?",
-                  "Tune drive train, Steering, pick FL only, run on blocks. Watch which physical module "
+                  "Open Tune drive train, Steering, pick FL only and run it on blocks. Watch which physical module "
                   "turns.",
                   BLOCKS,
                   "Another module turned (CAN IDs swapped between module files), or it ran away "
                   "(motor and encoder disagree on direction), or it barely moved.",
-                  "Swapped: swap the drive/angle IDs between the two module JSON files. Ran away: "
-                  "revisit the inversion checks above. Barely moved: see 'A module won't steer'.",
+                  "If another module moved, swap the drive/angle IDs between the two module JSON files. If it ran "
+                  "away, go back to the inversion checks above. If it barely moved, see 'A module won't steer'.",
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steering test moves that module"),
             check("After a few minutes of driving, does the motor encoder still agree with the "
                   "absolute encoder within 2°?",
-                  "Live view: each module shows both. Or run the Guide's Sensor health step after driving.",
+                  "Open the Live view after driving: each module shows both encoders. Or run the Guide's Sensor "
+                  "health step after driving.",
                   FIELD,
                   "The steering motor encoder has drifted from the truth since boot (a gear skip, "
                   "a bad boot read).",
@@ -226,7 +227,8 @@ SYMPTOMS = [
                       "shudders, or it pulls to one side.",
         "checks": [
             check("Do all four modules have the same drive inversion in their JSON files?",
-                  "Config tab. Identical modules should be identical here.",
+                  "Open the Config tab and compare the four modules' drive inversion. Identical modules should be "
+                  "identical here.",
                   DISABLED,
                   "One module's drive was inverted to hide an offset that is 180° out.",
                   "Recapture that module's offset with its bevel gear facing LEFT like the others, "
@@ -235,8 +237,8 @@ SYMPTOMS = [
                   {"lint": ["drive_inversion_mixed"]}, tier=1, short="Same drive inversion, all four"),
             check("On blocks, with all wheels pointed forward and driving slowly forward, does the "
                   "TOP of every tire roll toward the front of the robot?",
-                  "Tune drive train, Drive speed, run it on blocks and watch the tops of the tires. That "
-                  "is the direction the robot would go.",
+                  "Open Tune drive train, Drive speed, run it on blocks and watch the tops of the tires. That is "
+                  "the direction the robot would go.",
                   BLOCKS,
                   "That wheel would push the robot backwards.",
                   "Look at its module in the Live view: if it shows about 180° while the others show "
@@ -245,8 +247,8 @@ SYMPTOMS = [
                   {"type": "run", "test": "drive_step", "env": BLOCKS}, tier=2, short="Every tire rolls forward"),
             check("Driving slowly on the floor, does the Live view show every wheel's measured speed with the same sign as its "
                   "setpoint?",
-                  "Live view while driving slowly on the floor: speed arrows should point the same "
-                  "way as the setpoint arrows.",
+                  "Open the Live view and drive slowly on the floor. The speed arrows should point the same way as "
+                  "the setpoint arrows.",
                   FIELD,
                   "That wheel is being dragged backward by the other three: it points 180° from where the code thinks, or its "
                   "drive motor is inverted. On blocks this always reads fine: a brushless motor's encoder counts with its motor.",
@@ -262,49 +264,56 @@ SYMPTOMS = [
                       "opposite way to the stick.",
         "checks": [
             check("Is the forward stick negated where it enters the drive command?",
-                  "An Xbox stick pushed forward reads -1: the drive command needs -getLeftY().", LAPTOP,
+                  "Find the drive command in the code and read how it takes the forward stick. An Xbox "
+                  "stick pushed forward reads -1, so the command needs -getLeftY().", LAPTOP,
                   "The missing minus sign drives the robot backwards.",
                   "Negate getLeftY() where it enters the drive command.", None,
                   tier=1, short="Forward stick negated"),
             check("Are the sideways and turning sticks negated where they enter the drive command?",
-                  "An Xbox stick pushed left reads -1, and robot left is +y: -getLeftX() and "
-                  "-getRightX().", LAPTOP,
+                  "Read how the drive command takes the sideways and turning sticks. An Xbox stick pushed left "
+                  "reads -1, and robot left is +y: it needs -getLeftX() and -getRightX().", LAPTOP,
                   "Left and right, or the turning direction, are reversed by a missing minus sign.",
                   "Negate getLeftX() and getRightX() where they enter the drive command.", None,
                   tier=1, short="Side and turn sticks negated"),
             check("Do all four modules have the same drive inversion in their files?",
-                  "Config tab. Identical modules should be identical here.", DISABLED,
+                  "Open the Config tab and compare the four modules' drive inversion. Identical modules "
+                  "should be identical here.", DISABLED,
                   "One module's drive was inverted to hide an offset 180° out.",
                   "Capture that module's offset again, bevel gear LEFT, and match its drive inversion "
                   "to the rest.", {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
                   tier=1, short="Same drive inversion, all four"),
             check("Does every module file's location match its name?",
-                  "Config tab: +front toward the robot's front, +left toward its left.", DISABLED,
+                  "Open the Config tab and read each module's location. It is +front toward the robot's "
+                  "front and +left toward its left.", DISABLED,
                   "A corner's location has a sign swapped: turns go the wrong way.",
                   "Fix the signs in that module file's location.", None, {"lint": ["location_sign"]},
                   tier=1, short="Locations match their names"),
             check("Rolling each wheel forward by hand (its top toward the front), does its drive "
                   "distance count up?",
-                  "Robot disabled, motors coasting, every wheel straight, bevel gears LEFT.", DISABLED,
+                  "Set every wheel straight, bevel gears LEFT, robot disabled and motors coasting. Roll "
+                  "each wheel forward by hand and watch its drive distance.", DISABLED,
                   "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
                   "Flip inverted.drive in each module file that counts down.",
                   {"type": "guide", "step": "hand"}, handtest="wheel",
                   tier=2, short="Wheels count up rolled forward",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
             check("With every wheel set straight, bevel gears to the LEFT, does each module read 0°?",
-                  "A straight-edge along the wheels, robot disabled.", DISABLED,
+                  "Set the wheels straight with a straight-edge along each side, robot disabled. Then "
+                  "read each module's angle.", DISABLED,
                   "Every module near 180°: the offsets were captured with the bevel gears to the right, "
                   "so the robot drives backwards.",
                   "Capture all four offsets again, bevel gears LEFT.", {"type": "guide", "step": "offsets"},
                   handtest="straight", tier=2, short="Wheels straight read 0°"),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
-                  "Robot disabled, on the floor: push it round by hand.", DISABLED,
+                  "Robot disabled, on the floor: push it round by hand and watch the heading in the Live "
+                  "view.", DISABLED,
                   "The gyro is inverted: field-relative directions swing round the wrong way.",
                   "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Have the wheel and offset checks passed ('A wheel points the wrong way', 'One "
                   "wheel drives backwards')?",
-                  "Each module has to be right on its own before the chassis can be.",
+                  "Walk those two problems first, if they have not been walked. Each module has to be right on its "
+                  "own before the chassis can be.",
                   BLOCKS,
                   "A module-level problem is showing up as a chassis-level one.",
                   "Work through those two first.",
@@ -318,10 +327,9 @@ SYMPTOMS = [
                   "not negated (an Xbox stick pushed forward reads -1). Robot goes forward but x "
                   "goes DOWN: every module is 180° out (or every drive motor inverted), so "
                   "odometry runs backwards even though teleop looks fine.",
-                  "Stick: negate getLeftY() (and getLeftX(), getRightX()) where they enter the "
-                  "drive command. All modules flipped: recapture all offsets with bevels LEFT and "
-                  "make every drive inversion the same. Autos and heading control depend on this "
-                  "being right.",
+                  "If the stick is backwards, negate getLeftY() (and getLeftX(), getRightX()) where they enter the "
+                  "drive command. If all modules are flipped, recapture all offsets with bevels LEFT and make every "
+                  "drive inversion the same. Get this right before autos and heading control: both depend on it.",
                   None, tier=3, short="Stick forward drives away"),
             check("Pushing the right stick LEFT, does the robot turn counter-clockwise (seen from "
                   "above) AND does the heading go UP?",
@@ -333,7 +341,8 @@ SYMPTOMS = [
                   "swervedrive.json. Run the spin test to confirm.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Stick left turns CCW"),
             check("Does the spin test show gyro, wheels and command agreeing?",
-                  "Tune drive train, Spin, on the floor.", FIELD,
+                  "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the "
+                  "gyro, the wheels and the command.", FIELD,
                   "Something above is still wrong, or the gyro's scale is off.",
                   "Work back up this list.", {"type": "run", "test": "spin", "env": FIELD},
                   tier=3, short="Spin test agrees"),
@@ -348,16 +357,17 @@ SYMPTOMS = [
         "checks": [
             check("Does every module file's location match its name (+front toward the robot's "
                   "front, +left toward its left)?",
-                  "Config tab. Front-left is +front +left, front-right +front -left, back-left "
-                  "-front +left, back-right -front -left.",
+                  "Open the Config tab and read each module's location. Front-left is +front +left, front-right "
+                  "+front -left, back-left -front +left, back-right -front -left.",
                   DISABLED,
                   "A corner's location has a sign swapped, so the robot's turning sends it the "
                   "wrong speed and direction.",
                   "Fix the signs in that module file's location.",
                   None, {"lint": ["location_sign"]}, tier=1, short="Locations match their names"),
             check("Are the locations in inches, each about half the axle-to-axle distance?",
-                  "YAGSL's module files take inches. Meters typed in (0.3 for 12 in) make a robot "
-                  "an inch across, and every turn becomes a lurch.",
+                  "Read each module's location in the Config tab against a tape measure. YAGSL's module files take "
+                  "inches: meters typed in (0.3 for 12 in) make a robot an inch across, and every turn becomes a "
+                  "lurch.",
                   DISABLED,
                   "The locations are in the wrong units, or measured from the frame rail rather "
                   "than the wheel's axle.",
@@ -366,7 +376,7 @@ SYMPTOMS = [
                   None, {"lint": ["location_units"]}, tier=1, short="Locations in inches"),
             check("Rolling one wheel at a time by hand, does only that corner's Speed move in the Live "
                   "view?",
-                  "Robot disabled, motors coasting. One wheel at a time, the others still: rolling "
+                  "Roll one wheel at a time by hand, the others still, robot disabled and motors coasting. Rolling "
                   "all four together, as the hand check does, can't show a swap.",
                   DISABLED,
                   "Another corner's number moved: that corner's drive SPARK has the CAN ID the "
@@ -376,9 +386,9 @@ SYMPTOMS = [
                   {"type": "guide", "step": "hand"},
                   {"lint": ["can_duplicate"]}, handtest="wheel", tier=2, short="One wheel rolled, one moves"),
             check("Turning one module at a time by hand, does only that corner's angle change?",
-                  "Robot disabled. The absolute encoder plugs into the steering SPARK's data port, "
-                  "so it reports under that SPARK's CAN ID: a swapped steering ID moves another "
-                  "corner's angle.",
+                  "Turn one module at a time by hand, robot disabled, and watch the angles. The absolute encoder "
+                  "plugs into the steering SPARK's data port, so it reports under that SPARK's CAN ID: a swapped "
+                  "steering ID moves another corner's angle.",
                   DISABLED,
                   "That corner's steering SPARK (and the encoder on it) has the ID another "
                   "module's file names.",
@@ -387,7 +397,7 @@ SYMPTOMS = [
                   "encoders, and those just moved files.",
                   {"type": "guide", "step": "hand"}, handtest="steer", tier=2, short="One module turned, one moves"),
             check("Does the spin test turn the robot in place, without sliding off?",
-                  "Tune drive train, Spin, on the floor.",
+                  "Open Tune drive train, Spin, and run it on the floor. Watch whether the robot stays on its spot.",
                   FIELD,
                   "Something above is still wrong, or a corner is weaker than the rest.",
                   "Work back up this list; then 'Turns or curves when it shouldn't'.",
@@ -402,8 +412,8 @@ SYMPTOMS = [
         "checks": [
             check("Was the robot facing straight away from the driver station when the heading "
                   "was zeroed?",
-                  "Field-relative uses the heading at boot (or at the zero-gyro button, where the code "
-                  "has one) as forward.",
+                  "Recall which way the robot faced when it booted, or when the zero-gyro button was last pressed, "
+                  "where the code has one. Field-relative uses the heading at that moment as forward.",
                   DISABLED,
                   "Forward is wherever the robot faced when the heading was zeroed.",
                   "Face the robot away from the driver station and press the zero-gyro button "
@@ -416,12 +426,13 @@ SYMPTOMS = [
                   "Goes DOWN: the gyro is inverted, so field-relative rotates the wrong way as the "
                   "robot turns. Doesn't change at all: the gyro isn't reporting, so 'forward' "
                   "turns with the robot and anything that holds a heading turns without stopping.",
-                  "Down: flip invertedIMU in swervedrive.json (gyroInvert on 2027 code). Not changing: check the gyro's "
-                  "connection (Black team's navX: its SPI on the roboRIO's MXP port, and its lights) "
-                  "and that swervedrive.json names the gyro it really is.",
+                  "If down, flip invertedIMU in swervedrive.json (2027: gyroInvert). If unchanged, check the "
+                  "gyro's connection (Black team's navX: its SPI on the roboRIO's MXP port, and its lights) and "
+                  "that swervedrive.json names the right gyro.",
                   {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"}, tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Guide's Sensor health step, or watch the heading in the Live view.",
+                  "Run the Guide's Sensor health step with the robot sitting still, or watch the heading in the "
+                  "Live view for a minute.",
                   DISABLED,
                   "The gyro is drifting.",
                   "Keep the robot completely still for the first few seconds after power-on while "
@@ -429,16 +440,18 @@ SYMPTOMS = [
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}}, tier=2, short="Heading steady for a minute"),
             check("After an auto has set the robot's position on the red alliance, does stick forward "
                   "still drive away from the driver?",
-                  "Peashooter flips its PathPlanner paths for red and resets odometry from them, but its "
-                  "teleop drive doesn't flip: after an auto on red, field-relative forward points at the "
-                  "red driver station. Black team has no auto yet, so forward is the way it booted.", FIELD,
+                  "After an auto on red, push the stick forward and watch which way the robot drives. Peashooter "
+                  "flips its PathPlanner paths for red and resets odometry from them, but its teleop drive doesn't "
+                  "flip: forward then points at the red driver station. Black team has no auto yet, so forward is "
+                  "the way it booted.", FIELD,
                   "Teleop field-relative driving uses the blue alliance's field while the pose came from "
                   "a red auto.",
                   "When DriverStation.getAlliance() is red, negate the driver's x and y in the drive "
                   "command (a 180° turn of the stick).", None,
                   tier=3, short="Red alliance forward is away"),
             check("Does the spin test show gyro, wheels and command agreeing?",
-                  "Tune drive train, Spin, on the floor.",
+                  "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the gyro, "
+                  "the wheels and the command.",
                   FIELD,
                   "Module locations in the config do not match the robot, or the gyro scale is "
                   "off.",
@@ -455,8 +468,8 @@ SYMPTOMS = [
                 "mounted. Only the real robot answers these checks.",
         "checks": [
             check("Does every SPARK the code creates answer, with no faults?",
-                  "Live view, or the session's controllers step. A SPARK on the wrong ID, or two "
-                  "on the same one, shows up here first.",
+                  "Open the Live view, or the session's controllers step, and look for a SPARK that is missing or "
+                  "shows a fault. A SPARK on the wrong ID, or two on the same one, shows up here first.",
                   DISABLED,
                   "A SPARK is missing, duplicated or faulted on the CAN bus.",
                   "See 'A motor does nothing': its CAN ID in the REV Hardware Client, the CAN "
@@ -470,22 +483,22 @@ SYMPTOMS = [
                   "See 'Drives sideways when pushed forward'.",
                   {"type": "troubleshoot", "symptom": "drives_sideways"}, handtest="both", tier=2, short="Each corner moves alone"),
             check("Do the hand checks pass: wheels, steering and gyro all count the right way?",
-                  "The Guide's hand checks, motors coasting.",
+                  "Run the Guide's hand checks, with the motors coasting.",
                   DISABLED,
                   "An inversion the simulator can't see.",
                   "Flip the setting the hand check names, for that module only.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["drive_inversion_mixed", "abs_inversion_mixed", "angle_inversion_mixed"]}, tier=2, short="Hand checks count right"),
             check("Were the offsets captured on this robot?",
-                  "Copied, duplicated or round-number offsets come from a template, not these "
-                  "modules.",
+                  "Open the Guide's Set the wheel offsets step and read each module's offset. Copied, duplicated "
+                  "or round-number offsets come from a template, not these modules.",
                   DISABLED,
                   "The offsets describe some other set of modules.",
                   "Capture them: wheels straight against a straight-edge, bevel gears to the LEFT.",
                   {"type": "guide", "step": "offsets"},
                   {"lint": ["offsets_duplicate", "offsets_round"]}, tier=2, short="Offsets captured on this robot"),
             check("On blocks, does the top of every tire roll toward the front when driving forward?",
-                  "Tune drive train, Drive speed, on blocks.",
+                  "Open Tune drive train, Drive speed, run it on blocks and watch the tops of the tires.",
                   BLOCKS,
                   "A drive inversion is wrong on that module.",
                   "See 'One wheel drives backwards'.",
@@ -499,34 +512,36 @@ SYMPTOMS = [
                       "drive motor buzzes or whines while holding speed.",
         "checks": [
             check("Is the steering ramp near the 0.25 s our robots run?",
-                  "Under 0.25 s our robots' steering jittered; over it the ramp adds lag, and lag "
-                  "plus kP is how oscillation starts.",
+                  "Open the Config tab and read the steering ramp rate. Under 0.25 s our robots' steering "
+                  "jittered; over it the ramp adds lag, and lag plus kP is how oscillation starts.",
                   DISABLED,
                   "The steering ramp is off the 0.25 s that steadied our robots.",
                   "Set the steering Ramp to 0.25 s live, run the Steering test, compare.",
                   {"type": "tune", "loop": "steer"},
                   {"lint": ["steer_ramp", "steer_ramp_low"]}, tier=1, short="Steering ramp near 0.25 s"),
             check("Is the drive kP gentle (under about 0.3) with kD at 0?",
-                  "Config tab. Drive buzz is almost always too much drive kP or any drive kD.",
+                  "Open the Config tab and read the drive kP and kD. Drive buzz is almost always too much drive kP "
+                  "or any drive kD.",
                   DISABLED,
                   "The measured speed is a little late and a little noisy; big gains turn every "
                   "flicker into a voltage kick.",
                   "Measure the feedforward, then tune drive kP down from there.",
                   {"type": "tune", "loop": "drive"},
                   {"lint": ["drive_p_hot"]}, tier=1, short="Drive kP gentle, kD 0"),
-            check("Is steering kD modest (not more than about kP x 10)?", "Config tab.", DISABLED,
+            check("Is steering kD modest (not more than about kP x 10)?", "Open the Config tab and read "
+                                                                          "the steering kP and kD.", DISABLED,
                   "Too much kD amplifies encoder noise into motion.",
                   "Halve steering kD and rerun the Steering test.", {"type": "tune", "loop": "steer"}, tier=1, short="Steering kD modest"),
             check("Turning the module counter-clockwise by hand, do its absolute encoder AND its "
                   "steering motor both count up?",
-                  "The Guide's hand check, motors coasting. Worst on slow turns: the modules fight "
-                  "or grind instead of settling.",
+                  "Run the Guide's hand check, with the motors coasting. When the two disagree it is worst on slow "
+                  "turns: the modules fight or grind instead of settling.",
                   DISABLED,
                   "The steering motor and the absolute encoder disagree on direction, so the loop "
                   "pushes the wrong way: the module slams back and forth or runs away.",
-                  "Flip inverted.angle or absoluteEncoderInverted, whichever the hand check names, "
-                  "for that module. On MAXSwerve both are the same on every module (Black team: "
-                  "absoluteEncoderInverted true, inverted.angle false).",
+                  "Flip inverted.angle or absoluteEncoderInverted, whichever the hand check names, for that "
+                  "module. On MAXSwerve, set each the same on every module (Black team: absoluteEncoderInverted "
+                  "true, inverted.angle false).",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["abs_inversion_mixed", "angle_inversion_mixed"]}, tier=2, short="Encoder and motor agree"),
             check("With the robot disabled, does the module wiggle freely by less than a degree?",
@@ -537,18 +552,19 @@ SYMPTOMS = [
                   "Fix the mechanism; then retune, since the gains were fighting the slop.",
                   None, tier=2, short="Module play under 1°"),
             check("Is the absolute encoder quiet at rest (no read issues, under 0.3° noise)?",
-                  "The Guide's Sensor health step.",
+                  "Run the Guide's Sensor health step with the robot sitting still.",
                   DISABLED,
                   "A noisy or flickering sensor feeds noise straight into the loop.",
                   "Reseat the encoder cable and check the magnet.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
                   {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoder quiet"),
             check("With sticks centered, do the setpoints in the Live view stay still?",
-                  "Stick drift below the deadband should command nothing.", BLOCKS,
+                  "Open the Live view, enabled on blocks, and let go of the sticks. Stick drift below the "
+                  "deadband should command nothing.", BLOCKS,
                   "The sticks are drifting through the deadband.",
                   "Raise the deadband (0.08-0.1) or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
             check("Does the Steering test show under 10% overshoot and no ringing?",
-                  "Tune drive train, Steering, on blocks then on the floor.",
+                  "Open Tune drive train, Steering, and run it on blocks, then on the floor.",
                   BLOCKS,
                   "Steering gains are too aggressive for this module.",
                   "Follow the tuner's advice: add kD (about kP x 5 on a SPARK), or lower kP.",
@@ -562,22 +578,27 @@ SYMPTOMS = [
         "looks_like": "Wheels take a visible moment to point where the stick says, the robot "
                       "skids on direction changes, or one module lags the others.",
         "checks": [
-            check("Is the steering ramp rate no more than the 0.25 s our robots run?", "Config tab.", DISABLED,
+            check("Is the steering ramp rate no more than the 0.25 s our robots run?", "Open the Config "
+                                                                                       "tab and read the steering "
+                                                                                       "ramp rate.", DISABLED,
                   "Every steering correction is slew-limited more than it needs.",
                   "Set it to 0.25 s. Lower lines up faster if the wheels stay steady: try it live.",
                   {"type": "tune", "loop": "steer"}, {"lint": ["steer_ramp"]}, tier=1, short="Steering ramp at most 0.25 s"),
-            check("Is the steering current limit 15 A or more?", "Config tab: its check names a limit under that.", DISABLED,
+            check("Is the steering current limit 15 A or more?", "Open the Config tab and read its check. "
+                                                                 "It names a steering current limit under that.", DISABLED,
                   "Below about 15 A the steering motor runs out of push on carpet: the wheel turns, slowly.",
                   "Raise the steering current limit, up to the team's limit for the motor.", None,
                   {"lint": ["steer_current"]}, tier=1, short="Steering limit 15 A or more"),
             check("Does the Steering test show both directions equally fast?",
-                  "The tuner reports direction asymmetry.", BLOCKS,
+                  "Run the Steering test on blocks and read its result. The tuner reports direction "
+                  "asymmetry.", BLOCKS,
                   "Gains are symmetric, so asymmetry is mechanical: rubbing, a tight bearing, a "
                   "wire dragging.",
                   "Turn the module by hand in coast, both ways, and compare with the others.",
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steers as fast both ways"),
             check("Does the Steering test ON THE FLOOR meet the rise-time target (under 120 ms)?",
-                  "Tune drive train, Steering, floor (the robot does not drive; wheels turn in place).",
+                  "Open Tune drive train, Steering, and run it on the floor. The robot does not drive: its wheels "
+                  "turn in place.",
                   FIELD,
                   "Steering kP is soft for carpet, or the current limit is the ceiling.",
                   "Follow the tuner: it says whether kP or the current limit is the lever.",
@@ -596,23 +617,24 @@ SYMPTOMS = [
         "checks": [
             # Decision 270 (12-07: a cut cable to the module on CAN 1 and 2).
             check("Are all of that module's motor controllers on the CAN bus?",
-                  "Wiring tab, or the Robot Health list on the dashboard: both its controllers should be heard.",
+                  "Open the Wiring tab, or the Robot Health list on the dashboard. Both of that module's "
+                  "controllers should be heard.",
                   DISABLED,
                   "The whole module went off the bus together: a cable to it is cut, crushed or unplugged.",
                   "Follow the cable run to that module for a cut or pinched wire, and reseat each controller's "
-                  "power and CAN plugs. Both LEDs dark means no power reaches them.",
+                  "power and CAN plugs. Look at both controllers' LEDs: both dark means no power reaches them.",
                   {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
                   {"monitor": ["module_off_can"]}, tier=1,
                   short="Module's controllers on the bus"),
             check("Does the Driver Station or the Live view show no faults on that module?",
-                  "Live view lists SPARK faults per module.",
+                  "Open the Live view and read that module's line. It lists SPARK faults per module.",
                   DISABLED,
                   "A CAN, sensor or motor-type fault on that controller.",
                   "Check its CAN wiring and ID with the REV Hardware Client; a motor-type fault "
                   "means it is set to brushed or the wrong motor.",
                   None, {"monitor": ["faults"]}, diagram=SEE_FAULT, tier=2, short="No faults on that module"),
             check("Turning it by hand, does its angle change in the Live view?",
-                  "Robot disabled.", DISABLED,
+                  "Turn the module by hand, robot disabled, and watch its angle in the Live view.", DISABLED,
                   "The absolute encoder is not reporting.",
                   "Reseat the encoder cable at the SPARK's data port.",
                   {"type": "guide", "step": "hand"}, {"monitor": ["absolute_read_issue"]}, tier=2, short="Angle changes turned by hand",
@@ -634,16 +656,17 @@ SYMPTOMS = [
             check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
                   "Watch its axis with nobody touching it.", LAPTOP,
                   "The stick drifts, and the code turns the robot by that much.",
-                  "A deadband of 0.08 to 0.1 on that axis, or a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on that axis, or swap in a new controller.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Turning stick reads 0"),
             check("Is the turning stick given a deadband where it enters the drive command?",
-                  "The drive command: MathUtil.applyDeadband on getRightX().", LAPTOP,
+                  "Find the drive command in the code and look for MathUtil.applyDeadband on getRightX().", LAPTOP,
                   "Any drift at all turns the robot.", "Add a deadband (0.08 to 0.1), then square it, "
                   "keeping its sign.", None, tier=1, short="Turning stick has a deadband"),
             check("With every wheel set straight, bevel gears to the LEFT, does each module read 0° "
                   "within a degree?",
-                  "A straight-edge along the wheels, robot disabled.", DISABLED,
+                  "Set the wheels straight with a straight-edge along each side, robot disabled. Then "
+                  "read each module's angle.", DISABLED,
                   "A module's offset is off (180° out is the worst): it pushes the robot round.",
                   "Capture that module's offset again.", {"type": "guide", "step": "offsets"},
                   {"lint": ["offsets_duplicate", "offsets_round"]}, handtest="straight",
@@ -655,7 +678,8 @@ SYMPTOMS = [
                   "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading goes up turned by hand"),
             check("In auto or with heading lock on, does it hold its heading without spinning out?",
-                  "Fine in plain teleop but spinning when something controls heading is positive feedback on heading.",
+                  "Run an auto, or drive with heading lock on, and watch whether it spins. Fine in plain teleop but "
+                  "spinning when something controls heading is positive feedback on heading.",
                   FIELD,
                   "Heading control is pushing the wrong way: an inverted gyro, or every module "
                   "180° out (teleop looks fine, but commanded rotation goes the other way while "
@@ -664,12 +688,14 @@ SYMPTOMS = [
                   "confirm.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Holds heading under control"),
             check("Does the Steering test on the floor show small-step error under 0.75°?",
-                  "Carpet holds a soft steering loop a few degrees short.", FIELD,
+                  "Run the Steering test on the floor and read its small-step error. Carpet holds a soft "
+                  "steering loop a few degrees short.", FIELD,
                   "Wheels settle a little off their target angle.",
                   "Raise steering kP following the tuner.",
                   {"type": "run", "test": "steer_step", "env": FIELD}, tier=3, short="Small steering steps settle"),
             check("Do all four modules hold the same speed in the Drive speed test (spread under 5%)?",
-                  "One weak corner pulls the robot round.", FIELD,
+                  "Run the Drive speed test on the floor and read the spread between modules. One weak "
+                  "corner pulls the robot round.", FIELD,
                   "A corner is weaker or slower.",
                   "Measure the per-module feedforward (the Feedforward test); a big difference is mechanical.",
                   {"type": "run", "test": "drive_step", "env": FIELD}, tier=3, short="All four drive the same speed"),
@@ -680,7 +706,8 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "skew_when_rotating"},
                   tier=3, short="Holds its course while spinning"),
             check("Does the straight-line test hold heading within 1° with no correction?",
-                  "Tune drive train, Straight; tape-measure where it stops if there are no AprilTags.",
+                  "Open Tune drive train, Straight, and run it on the floor. Tape-measure where it stops if there "
+                  "are no AprilTags.",
                   FIELD,
                   "The drivetrain itself is not straight.",
                   "Work back up this list. Turn on heading correction only once the cause is "
@@ -695,12 +722,13 @@ SYMPTOMS = [
                       "straight.",
         "checks": [
             check("Is steering fast (Steering test rise under 120 ms)?",
-                  "Slow steering lags the rotating wheel directions.", FIELD,
+                  "Run the Steering test on the floor and read its rise time. Slow steering lags the "
+                  "rotating wheel directions.", FIELD,
                   "Steering lag skews the path.", "Tune steering first.",
                   {"type": "run", "test": "steer_step", "env": FIELD}, tier=3, short="Steering rise under 120 ms"),
             check("Have you tried YAGSL's angular velocity compensation?",
-                  "Live gains, Chassis/AngVelCoeff: drive straight while spinning, adjust in 0.02 "
-                  "steps until the path straightens; expected range -0.15 to 0.15.",
+                  "Open Live gains, Chassis/AngVelCoeff. Drive straight while spinning and adjust it in 0.02 steps "
+                  "until the path straightens. The expected range is -0.15 to 0.15.",
                   FIELD,
                   "Some skew remains from the loop's delay even when everything is tuned.",
                   "Find the coefficient live, then Save.",
@@ -712,23 +740,25 @@ SYMPTOMS = [
         "title": "The robot is slow",
         "looks_like": "Full stick does not reach the speed it should, or it feels sluggish.",
         "checks": [
-            check("Is the battery at 12.5 V or more at rest?", "Live view.", DISABLED,
+            check("Is the battery at 12.5 V or more at rest?", "Open the Live view and read the battery's "
+                                                               "voltage with the robot disabled.", DISABLED,
                   "A tired battery.", "Swap it.", None, diagram=SEE_POWER, tier=1, short="Battery 12.5 V at rest"),
             check("Is the max speed handed to YAGSL close to the module's real top speed: no more than 30% over "
                   "it, and not under 60% of it?",
-                  "Config tab: its check compares the two.", DISABLED,
+                  "Open the Config tab and read its check. It compares the two.", DISABLED,
                   "The code's speed scaling does not match the hardware.",
                   "Fix the createSwerveDrive max speed.", None,
                   {"lint": ["max_speed_unreal", "max_speed_low"]}, tier=1, short="Max speed is the real top speed"),
             check("Do the drive current limit and the drive ramp let it accelerate: no 'leaves acceleration on the "
                   "table' line and no drive ramp line in the Config tab's check?",
-                  "Config tab: its check compares the limit with where the wheels would slip, and names a long ramp.", DISABLED,
+                  "Open the Config tab and read its check. It compares the limit with where the wheels "
+                  "would slip, and names a long ramp.", DISABLED,
                   "A low current limit or a long ramp holds back every start, which feels like a slow robot.",
                   "Raise the drive limit toward where the wheels slip (the slip test measures it) and shorten the ramp: "
                   "the check's line gives each number.", None,
                   {"lint": ["drive_current_low", "drive_ramp"]}, tier=1, short="Limit and ramp let it launch"),
             check("On blocks, does every module need about the same voltage to start turning?",
-                  "The Feedforward test on blocks compares kS per module.", BLOCKS,
+                  "Run the Feedforward test on blocks. It compares kS per module.", BLOCKS,
                   "One module is binding.",
                   "Spin it by hand against the others; fix the drag.",
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}, tier=2, short="Same voltage to start, all four"),
@@ -741,8 +771,8 @@ SYMPTOMS = [
                   "measure the wheel.",
                   {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="kV matches the motor"),
             check("At full stick on the floor, does every wheel reach the speed it is told?",
-                  "Live view at full stick: each wheel's speed arrow against its faint setpoint arrow. A wheel that "
-                  "stays well short for a second is flagged.", FIELD,
+                  "Open the Live view and drive at full stick. Compare each wheel's speed arrow with its faint "
+                  "setpoint arrow. A wheel that stays well short for a second is flagged.", FIELD,
                   "The feedforward is too small for this robot and the drive kP too weak to make up the rest, so the "
                   "wheels are given fewer volts than the speed needs. A low battery does the same.",
                   "Measure the feedforward on the floor, then tune drive speed.",
@@ -759,7 +789,7 @@ SYMPTOMS = [
                   "Look at it, and measure its diameter with calipers against the Config tab's wheel diameter.", DISABLED,
                   "Worn tread grips less and changes the wheel diameter.", "Replace it.", None, tier=2, short="Tread in good shape"),
             check("Is the drive current limit at or below where the wheels really slip?",
-                  "Guide: 'Find where the wheels slip' measures it with a bumper against a wall. "
+                  "Run the Guide's 'Find where the wheels slip': it measures it with a bumper against a wall. "
                   "Until then the Config tab gives an estimate from the robot's weight.", FIELD,
                   "The motors can push harder than the carpet holds, so they spin the wheels.",
                   "Run the slip test and use the limit it recommends: 90% of the weakest corner.",
@@ -773,15 +803,16 @@ SYMPTOMS = [
         "looks_like": "Paths run but finish off target, or drift through the path.",
         "checks": [
             check("Was the robot set down where the auto starts, facing the way PathPlanner shows?",
-                  "PathPlanner, the auto's first path: its start, and the robot's heading there. Measure from the wall "
-                  "or a tape mark to the robot.", DISABLED,
+                  "Open the auto's first path in PathPlanner and read its start, and the robot's heading there. "
+                  "Measure from the wall or a tape mark to the robot.", DISABLED,
                   "Reset Odom tells the robot it is at the start of the auto, wherever it stands. An inch or a "
                   "degree off there stays for the whole auto, and a degree is 2 inches after 10 feet.",
                   "Mark the start, or push the bumpers against something on the field, and set the robot down there "
                   "each time.", None, tier=1, short="Set down where the auto starts"),
             # Decision 567: the two faults behind this problem, told apart by the robot's own pose.
             check("In the newest log, did the robot think it ended each path where it should?",
-                  "Each path of the last auto is listed here, with how far off its end the robot's own position was.",
+                  "Read the list on this page. Each path of the last auto is there, with how far off its end the "
+                  "robot's own position was.",
                   LAPTOP,
                   "The robot knew it was off, so it didn't follow the path: PathPlanner ends a path when its time is up, "
                   "wherever the robot is. (All near, and still in the wrong place on the floor: it was lost. Answer yes "
@@ -790,43 +821,48 @@ SYMPTOMS = [
                   "limits to what the robot can do.", None,
                   {"log": "ends"}, tier=1, short="It followed the path"),
             check("Does the code mirror its paths for red, and only for red?",
-                  "The sign of it: right on blue, wrong on red. Config tab, or the seventh argument of "
-                  "AutoBuilder.configure in the drive code.", LAPTOP,
+                  "Open the Config tab, or read the seventh argument of AutoBuilder.configure in the drive code. "
+                  "The sign of it being wrong: right on blue, wrong on red.", LAPTOP,
                   "Paths are drawn from the blue side. Not mirrored, a red robot drives the blue path from the "
                   "wrong end of the field.",
                   "Have it return true when DriverStation.getAlliance() is red, asked each time. Redeploy.", None,
                   {"lint": ["auto_never_mirrored", "auto_always_mirrored"]}, tier=1, short="Paths mirrored for red only"),
             check("Are the speeds PathPlanner reads and sends the robot's own?",
-                  "The sign of it: good while it faces forward, off once it turns. Config tab, or the third and "
-                  "fourth arguments of AutoBuilder.configure: getRobotVelocity and setChassisSpeeds on YAGSL.", LAPTOP,
+                  "Open the Config tab, or read the third and fourth arguments of AutoBuilder.configure: "
+                  "getRobotVelocity and setChassisSpeeds on YAGSL. The sign of it being wrong: good while it faces "
+                  "forward, off once it turns.", LAPTOP,
                   "Speeds in the field's directions match the robot's own only while it faces away from the blue "
                   "wall. Turned, it leaves the path.",
                   "Give PathPlanner robot-relative speeds, and drive its speeds as robot-relative. Redeploy.", None,
                   {"lint": ["auto_field_speeds", "auto_field_output"]}, tier=1, short="PathPlanner uses robot speeds"),
-            check("Does PathPlanner's robot config match YAGSL's?", "Config tab.", DISABLED,
+            check("Does PathPlanner's robot config match YAGSL's?", "Open the Config tab and read what it "
+                                                                    "says about PathPlanner's robot config.", DISABLED,
                   "PathPlanner is planning for a different robot.",
                   "Fix the listed values in the PathPlanner app.", None,
                   {"lint": ["pathplanner_mismatch", "pathplanner_defaults"]}, tier=1, short="PathPlanner matches YAGSL"),
-            check("Is the drive current limit below the traction limit?", "Config tab.", DISABLED,
+            check("Is the drive current limit below the traction limit?", "Open the Config tab and read "
+                                                                          "what it says about the drive current "
+                                                                          "limit.", DISABLED,
                   "Slipping wheels lose distance odometry never sees.",
                   "Lower the drive current limit.", None, {"lint": ["drive_current_over_traction"]}, tier=1, short="Current limit under traction"),
             _powered("drive", "Did every drive controller keep its power during the auto?",
                      "The controller started again with its encoder at zero, so the robot thought it had jumped across the field and "
                      "drove the rest of the auto from there.",
-                     "Robot off: tug that controller's power wires at both ends and tighten its PDH port. The next enable starts from "
-                     "the right place once the auto sets its starting pose. Deploy a Sloth Tune library from 2026-12-29 or later: "
-                     "it puts the place back by itself.", 1),
+                     "Robot off: tug that controller's power wires at both ends and tighten its PDH port. Deploy a "
+                     "Sloth Tune library from 2026-12-29 or later: it puts the place back by itself. Until then, let "
+                     "the auto set its starting pose: the next enable then starts from the right place.", 1),
             _gyro_powered(),
             check("Does odometry go the right way (robot forward = pose x up)?",
-                  "'Goes the wrong way for the stick': stick forward, pose x up.", FIELD,
+                  "Push the stick forward and watch the robot's pose: its x should go up. 'Goes the wrong "
+                  "way for the stick' walks this.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",
                   "See 'Goes the wrong way for the stick'.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Odometry runs the right way"),
             check("Does the straight-line test agree with a tape measure within 1%?",
-                  "Straight test, then enter the tape distance.", FIELD,
+                  "Run the Straight test, then enter the tape distance.", FIELD,
                   "The wheel diameter in the config is not the real one.",
                   "Apply the measured wheel scale.", {"type": "run", "test": "straight", "env": FIELD}, tier=3, short="Straight test matches the tape"),
-            check("Is the drive feedforward measured?", "The Feedforward test, on the floor.", FIELD,
+            check("Is the drive feedforward measured?", "Run the Feedforward test on the floor.", FIELD,
                   "PathPlanner's velocity requests are reached late or not at all.",
                   "Measure and save the feedforward.", {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="Feedforward measured"),
         ],
@@ -839,12 +875,12 @@ SYMPTOMS = [
                       "starts to and stops part way.",
         "checks": [
             check("Does the robot code know every name the auto uses, before it builds the auto?",
-                  "Config tab, PathPlanner: it lists each name that isn't registered, and each one registered too "
-                  "late.", LAPTOP,
+                  "Open the Config tab and read its PathPlanner part. It lists each name that isn't registered, "
+                  "and each one registered too late.", LAPTOP,
                   "PathPlanner looks a name up as it builds the auto. One it doesn't know yet becomes a step that "
                   "does nothing, with one warning as the code starts.",
                   "Register it with NamedCommands.registerCommand above the line that builds the auto or its "
-                  "chooser. The name must match PathPlanner's, capitals and spaces too. Redeploy.", None,
+                  "chooser. Match the name to PathPlanner's, capitals and spaces too. Redeploy.", None,
                   {"lint": ["pathplanner_names"]}, tier=1, short="The code knows every step's name"),
             check("In PathPlanner, does the group the step is in last long enough for it? (Not in one: yes.)",
                   "Open the auto and find the step. A race group ends when its first command to finish does; a "
@@ -858,7 +894,8 @@ SYMPTOMS = [
                   "Move the marker earlier, or take the step off the path and put it in the auto, in a parallel "
                   "group with the path.", None, tier=1, short="Marker done before the path ends"),
             check("In the robot's newest log, does the step start, and run as long as it needs?",
-                  "The steps it ran are listed here. Match log, at the right, draws them beside the motors and errors.",
+                  "Read the steps it ran, listed on this page. Match log, at the right, draws them beside the "
+                  "motors and errors.",
                   LAPTOP,
                   "Never there: the auto didn't reach it. There for an instant: its command says it is finished as "
                   "soon as it starts. There, but short: something stopped it.",
@@ -883,8 +920,8 @@ SYMPTOMS = [
                 "pose and the gyro calibrates. Each check below is one of those.",
         "checks": [
             check("After this boot, is the auto the robot will run the one you picked?",
-                  "The Checklist: Dry-test auto, 'The right auto is selected'. It shows the robot's own "
-                  "pick, not what the dashboard shows.", DISABLED,
+                  "Open the Checklist's Dry-test auto and read 'The right auto is selected'. It shows the robot's "
+                  "own pick, not what the dashboard shows.", DISABLED,
                   "When the robot code restarts, its auto chooser starts again on its default pick, often "
                   "one that does nothing. A dashboard left open can still show the pick from before the "
                   "reboot, so the first run does the default; picking again makes every run after work.",
@@ -892,15 +929,16 @@ SYMPTOMS = [
                   "it. Make the chooser's default the auto you run most, not an empty one.", None,
                   tier=1, short="Robot's own auto pick"),
             check("Was the Robot Code light green, and the robot left disabled about 10 s, before Practice?",
-                  "Driver Station, left side: Robot Code. After a boot it turns green only once the code "
-                  "has finished starting; the warmup and the gyro's calibration run just after.", DISABLED,
+                  "Watch Robot Code on the Driver Station's left side. After a boot it turns green only once the "
+                  "code has finished starting; the warmup and the gyro's calibration run just after.", DISABLED,
                   "Practice runs its countdown and auto on a timer, ready or not. A robot still starting "
                   "up when auto begins can miss all of it; by the second run it has long been ready.",
-                  "After a boot, wait for a green Robot Code light, then about 10 s more, before you press "
-                  "Enable in Practice. At an event the robot has minutes on the field before auto.", None,
+                  "After a boot, wait for a green Robot Code light, then about 10 s more, before you press Enable "
+                  "in Practice: at an event the robot has minutes on the field before auto.", None,
                   tier=1, short="Code ready before Practice"),
             check("Does the robot code build the auto at startup, not when auto starts?",
-                  "Config tab, or look at autonomousInit: it should only schedule the auto.", LAPTOP,
+                  "Open the Config tab, or look at autonomousInit in the code. It should only schedule the "
+                  "auto.", LAPTOP,
                   "Building an auto in autonomousInit reads its files and, the first time after a boot, "
                   "loads every PathPlanner class, so the robot loop stalls just as auto begins.",
                   "Build the auto once in the Robot constructor (AutoBuilder.buildAuto or an auto "
@@ -910,9 +948,9 @@ SYMPTOMS = [
                   "Look for FollowPathCommand.warmupCommand() in the Robot constructor.", LAPTOP,
                   "PathPlanner's docs: the first path command after a boot runs much slower than later "
                   "ones, while every class it uses loads.",
-                  "Add CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand()); to the "
-                  "Robot constructor (and PathfindingCommand.warmupCommand() if you pathfind). It never "
-                  "drives the robot. Redeploy.", None,
+                  "Add CommandScheduler.getInstance().schedule(FollowPathCommand.warmupCommand()); to the Robot "
+                  "constructor (and PathfindingCommand.warmupCommand() if you pathfind): it never drives the robot. "
+                  "Redeploy.", None,
                   {"lint": ["pathplanner_no_warmup"]}, tier=1, short="PathPlanner warmup at startup"),
             check("Does every auto reset odometry to its start pose?",
                   "In PathPlanner, open the auto: Reset Odom is on.", LAPTOP,
@@ -922,15 +960,16 @@ SYMPTOMS = [
                   "Turn Reset Odom on for the auto, or set the pose from vision before auto starts.", None,
                   {"lint": ["auto_no_reset_odom"]}, tier=1, short="Every auto resets odometry"),
             check("Was the robot kept still after it was turned on, until its gyro finished calibrating?",
-                  "Both robots' navX calibrates its gyro as it powers up and must be held still while it "
-                  "does: about 15 s on an original navX-MXP, about 1 s on a navX2 (Kauai Labs). Next "
-                  "year's Canandgyro takes about 7 s (docs/GYRO_CANANDGYRO.md).", DISABLED,
+                  "Ask whoever turned it on whether the robot was touched in its first seconds. Both robots' navX "
+                  "calibrates its gyro as it powers up and must be held still while it does: about 15 s on an "
+                  "original navX-MXP, about 1 s on a navX2 (Kauai Labs). Next year's Canandgyro takes about 7 s "
+                  "(docs/GYRO_CANANDGYRO.md).", DISABLED,
                   "A gyro moved while it calibrates drifts more, so the heading wanders through the auto.",
                   "Turn the robot on where it sits and touch nothing for 15 seconds. Then check its drift: "
                   "Calibrate: Gyro.", None, tier=1, short="Still while the gyro calibrates"),
             check("Is the Driver Station log free of loop overruns as the first auto starts?",
-                  "Driver Station log viewer: look for 'Loop time of 0.02s overrun' in the first second "
-                  "of auto. Its timing list names the slow part.", DISABLED,
+                  "Open the Driver Station log viewer and look for 'Loop time of 0.02s overrun' in the first "
+                  "second of auto. Its timing list names the slow part.", DISABLED,
                   "Something else holds up the loop the first time: a log, a camera or a motor being "
                   "set up when auto starts.",
                   "Move that work to startup, so it is done before the match.", None, tier=3, short="No loop overruns at auto start"),
@@ -949,16 +988,16 @@ SYMPTOMS = [
         "checks": [
             check("Does the code slow the drive while the arm or elevator is raised or reaching out? (Nothing "
                   "that raises or reaches: yes.)",
-                  "Its code: the drive command multiplies the sticks, or the top speed, by a smaller number while "
-                  "the mechanism is up or out.", LAPTOP,
+                  "Read the drive command in the code. It should multiply the sticks, or the top speed, by a "
+                  "smaller number while the mechanism is up or out.", LAPTOP,
                   "Raising a mechanism raises the robot's center of mass, and reaching out moves it toward that "
                   "side. A stop that only slides the wheels with it stowed tips the robot with it up.",
                   "Scale the drive's speed down as the mechanism goes up: half speed at full height is a starting "
                   "point. Stow the mechanism before a long drive. Deploy.",
                   None, tier=1, short="Slows down when raised"),
             check("Does the code limit how fast the drive sticks' values can change, with a SlewRateLimiter?",
-                  "Its code: SlewRateLimiter where the drive command reads the forward and the sideways stick. "
-                  "The drive ramp in physicalproperties.json is not this, and stays short.", LAPTOP,
+                  "Look in the code for a SlewRateLimiter where the drive command reads the forward and the "
+                  "sideways stick. The drive ramp in physicalproperties.json is not this, and stays short.", LAPTOP,
                   "With no limit, letting go of the stick at full speed asks for a stop at once. The wheels stop "
                   "and the robot's weight carries on over them.",
                   "Add a SlewRateLimiter to the forward and the sideways stick values in the drive command. "
@@ -991,8 +1030,8 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "live", "why": "Pitch and Roll, while the robot stops"}, tier=3,
                   short="Stops flat when stowed"),
             check("From full speed one way straight to full speed sideways, do all four wheels stay down?",
-                  "Stowed, on clear floor: drive fast forward and push the stick straight to one side, then the "
-                  "other. Live view: Roll stays within a few degrees.", FIELD,
+                  "Drive fast forward, stowed and on clear floor, and push the stick straight to one side, then "
+                  "the other. In the Live view, Roll stays within a few degrees.", FIELD,
                   "A quick change of direction moves the load to the outside wheels, the way a stop moves it "
                   "forward. A robot that is narrower one way than the other tips sooner that way.",
                   "Lower the SlewRateLimiter's rate on both sticks a step at a time until the wheels stay down. "
@@ -1016,10 +1055,12 @@ SYMPTOMS = [
         "looks_like": "Small stick movements give big speed changes; hard to line up precisely.",
         "checks": [
             check("Is the max speed handed to YAGSL no more than 30% above the module's real top speed?",
-                  "Config tab: its check compares the two.", DISABLED,
+                  "Open the Config tab and read its check. It compares the two.", DISABLED,
                   "The stick is scaled to a speed the robot cannot reach, so it saturates early.",
                   "Fix createSwerveDrive's max speed.", None, {"lint": ["max_speed_unreal"]}, tier=1, short="Max speed realistic"),
-            check("Is the drive kP gentle (under about 0.3) with kD at 0?", "Config tab: pidfproperties.json, drive p and d.", DISABLED,
+            check("Is the drive kP gentle (under about 0.3) with kD at 0?", "Open the Config tab and read "
+                                                                            "the drive p and d in "
+                                                                            "pidfproperties.json.", DISABLED,
                   "An aggressive velocity loop makes every stick change a lurch.",
                   "Tune drive following the tuner.", {"type": "tune", "loop": "drive"},
                   {"lint": ["drive_p_hot"]}, tier=1, short="Drive kP gentle"),
@@ -1027,8 +1068,9 @@ SYMPTOMS = [
                   "Look at the drive command: applyDeadband, and squaring keeps the sign.",
                   DISABLED,
                   "A linear stick gives coarse control at low speed.",
-                  "Square or cube the stick magnitude (keeping its sign) after the deadband. YAGSL's "
-                  "SwerveInputStream has deadband() and cubes the sticks with cubeTranslationControllerAxis(true).", None, tier=3,
+                  "Square or cube the stick magnitude (keeping its sign) after the deadband. On YAGSL, use "
+                  "SwerveInputStream: it has deadband() and cubes the sticks with "
+                  "cubeTranslationControllerAxis(true).", None, tier=3,
                   short="Stick inputs shaped"),
         ],
     },
@@ -1039,12 +1081,14 @@ SYMPTOMS = [
                       "instead of driving smoothly. Not one module shaking, and not the stick being too touchy.",
         "checks": [
             check("Is the battery at 12.5 V or more at rest, and above 10 V while driving?",
-                  "The Driver Station's voltage, disabled and then driving.", DISABLED,
+                  "Read the Driver Station's voltage with the robot disabled, and then while driving.", DISABLED,
                   "A tired battery sags with every push of the stick; the motors get less than the code "
                   "asks, then catch up as it recovers.",
                   "Swap in a charged battery; grade the team's batteries (Battery chip).", None,
                   {"monitor": ["low_battery"]}, SEE_POWER, tier=1, short="Battery holds while driving"),
-            check("Is the drive kP gentle (under about 0.3) with kD at 0?", "Config tab: pidfproperties.json, drive p and d.", DISABLED,
+            check("Is the drive kP gentle (under about 0.3) with kD at 0?", "Open the Config tab and read "
+                                                                            "the drive p and d in "
+                                                                            "pidfproperties.json.", DISABLED,
                   "A drive velocity loop that is too strong overshoots each speed change, then corrects: "
                   "a lurch at every stick change.",
                   "Lower the drive kP, or tune the drive with the tuner.", {"type": "tune", "loop": "drive"},
@@ -1065,21 +1109,22 @@ SYMPTOMS = [
                   {"monitor": ["faults", "module_off_can"]}, SEE_CAN, tier=2, short="Wiggle test clean",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Do the modules point where they're told before the wheels push hard?",
-                  "Live view: each module's angle against its target while driving and changing direction.",
+                  "Open the Live view and compare each module's angle with its target while driving and changing "
+                  "direction.",
                   BLOCKS,
                   "Steering that lags makes every change of direction a stop and a go: the wheels wait "
                   "for their angle, then drive.",
                   "See 'Steering is slow to line up'.", {"type": "troubleshoot", "symptom": "pod_slow"},
                   {"monitor": ["steer_not_reaching"]}, tier=3, short="Modules line up in time"),
             check("Does the Driver Station log show the link steady: under 5% of packets lost, and a trip time under 20 ms?",
-                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Run the network check. It reads the newest Driver Station log.", FIELD,
                   "Lost or late packets: the robot keeps the last stick command, then jumps to the new one.",
                   "Use a cable to the access point radio, and see 'The robot keeps losing communication'.",
                   NETCHECK, {"net": ["dslog-loss", "dslog-trip"]}, SEE_RADIO, tier=3,
                   short="Link steady in the log"),
             check("Does the robot code keep its 20 ms loop: no 'Loop time of 0.02s overrun' messages?",
-                  "The network check counts them in the newest Driver Station log; the Driver Station's "
-                  "messages show them live.", FIELD,
+                  "Run the network check: it counts them in the newest log; the Driver Station's messages show "
+                  "them live.", FIELD,
                   "A loop that runs late sends the motors their commands late: the robot hesitates, then "
                   "catches up.",
                   "Find the slow work (the message's list says which part took the time): a print or a log "
@@ -1087,14 +1132,14 @@ SYMPTOMS = [
                   "out of the loop or to startup.", NETCHECK, {"net": ["dslog-overrun", "dslog-cpu"]},
                   tier=3, short="No loop overruns"),
             check("Is the CAN bus under 70% busy?",
-                  "The network check reads it from the newest Driver Station log.", FIELD,
+                  "Run the network check. It reads it from the newest Driver Station log.", FIELD,
                   "A busy bus delivers commands and readings late, so motors act late.",
                   "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
                   "CAN joint that makes devices resend.", NETCHECK, {"net": ["dslog-can"]}, SEE_CAN,
                   tier=3, short="CAN bus under 70%"),
             check("In an auto, does the robot's pose move smoothly, without jumps?",
-                  "AdvantageScope: the robot's pose over the auto; a jump is the pose moving further in one "
-                  "loop than the robot can.", FIELD,
+                  "Open the auto's log in AdvantageScope and follow the robot's pose over the auto. A jump is the "
+                  "pose moving further in one loop than the robot can.", FIELD,
                   "A vision reading trusted too much, or a gyro that jumps, moves the pose all at once; the "
                   "path follower then lurches to correct it.",
                   "Trust vision less (larger standard deviations), reject readings far from the pose, and "
@@ -1110,7 +1155,8 @@ SYMPTOMS = [
         "checks": [
             check("Are the gear ratios in the files real ones: a drive ratio REV sells for the module, and the same "
                   "motors on all four modules?",
-                  "Config tab: its check names a ratio REV doesn't sell and modules whose motors differ.", DISABLED,
+                  "Open the Config tab and read its check. It names a ratio REV doesn't sell and modules "
+                  "whose motors differ.", DISABLED,
                   "A ratio nobody sells is usually a typo, and it scales every distance and speed. Modules with "
                   "different motors can't share one ratio and one set of gains.",
                   "Count the pinion and spur teeth and put that ratio in physicalproperties.json; give all four "
@@ -1119,20 +1165,20 @@ SYMPTOMS = [
                   tier=1, short="Ratios and motors are real"),
             check("In the hand check, did every module's steering motor move 1.00 times as far "
                   "as the module (within 3%)?",
-                  "Guide, Hand check, Record steering. The motor encoder is converted with the "
-                  "configured steering ratio and the absolute encoder sits on the module itself, "
-                  "so their ratio is the real ratio over the configured one.",
+                  "Open the Guide's Hand check and press Record steering. The motor encoder is converted with the "
+                  "configured steering ratio and the absolute encoder sits on the module itself, so their ratio is "
+                  "the real ratio over the configured one.",
                   DISABLED,
                   "The steering ratio in physicalproperties.json is not the module's real ratio, or "
                   "one module has a different gearbox.",
-                  "MAXSwerve steering is 46.42:1. If every module is off by the same factor, fix the "
-                  "config; if one module is, inspect that module.",
+                  "If every module is off by the same factor, fix the config: MAXSwerve steering is 46.42:1. If "
+                  "only one module is off, inspect that module.",
                   {"type": "guide", "step": "hand"}, tier=2, short="Steering motor turns x1.00"),
             check("Driving straight on the floor, do all four modules report the same distance "
                   "(within 3%)?",
-                  "Live view while driving straight for 10 ft or so, or the module comparison in "
-                  "a Feedforward or Spin run on the floor. On blocks this cannot be seen: the motor encoder "
-                  "cannot see the gearbox, only the floor couples the wheels.",
+                  "Open the Live view and drive straight for 10 ft or so, or read the module comparison in a "
+                  "Feedforward or Spin run on the floor. On blocks this cannot be seen: the motor encoder cannot see "
+                  "the gearbox, only the floor couples the wheels.",
                   FIELD,
                   "A module reporting more or less distance than the others has a different "
                   "reduction. On MAXSwerve the ratio is 3 x spur / pinion: with the 22T spur, a 12T pinion is 5.50, 13T "
@@ -1143,12 +1189,11 @@ SYMPTOMS = [
                   {"type": "run", "test": "drive_ff", "env": FIELD},
                   {"monitor": ["drive_ratio_mismatch"]}, tier=3, short="All four report one distance"),
             check("Does the straight-line test agree with a tape measure within 3%?",
-                  "Straight line, then enter the tape distance in Runs.",
+                  "Run the Straight line test, then enter the tape distance in Runs.",
                   FIELD,
                   "Every module is geared differently from the config (more than 4% off matches a "
                   "pinion step), or the wheel size is wrong (1-3% is tread wear).",
-                  "The report names the likely gearing. Count a pinion before changing the wheel "
-                  "diameter.",
+                  "Read the likely gearing the report names. Count a pinion before changing the wheel diameter.",
                   {"type": "run", "test": "straight", "env": FIELD}, tier=3, short="Straight test within 3%"),
         ],
     },
@@ -1161,7 +1206,7 @@ SYMPTOMS = [
         "checks": [
             check("Is every motor's current limit within the team policy: NEO 550 20 A, NEO V1.1 "
                   "60 A, NEO 2.0 80 A, NEO Vortex 80 A?",
-                  "Config tab, and the startup report at the top of the Motors panel: the robot "
+                  "Open the Config tab, and read the startup report at the top of the Motors panel. The robot "
                   "lowers any limit over the policy at boot and says which.",
                   DISABLED,
                   "A limit over the policy lets a motor make heat faster than it can shed it. In "
@@ -1173,19 +1218,18 @@ SYMPTOMS = [
                   {"type": "config", "file": "modules/physicalproperties.json"},
                   {"lint": ["drive_current_over_policy", "steer_current_over_policy"]}, tier=1, short="Current limits within policy"),
             check("Robot disabled and in coast, does the mechanism turn freely by hand?",
-                  "Binding, a rubbing belt, a bent shaft or a tight bearing makes a motor work all "
-                  "the time. On swerve, the tool compares each motor with the same motor on the "
-                  "other modules.",
+                  "Turn the mechanism slowly by hand through its travel and feel for a tight spot. Binding, a "
+                  "rubbing belt, a bent shaft or a tight bearing makes a motor work all the time. On swerve, the "
+                  "tool compares each motor with the same motor on the other modules.",
                   DISABLED,
                   "Drag: the motor is working against friction, not the job.",
-                  "Find and free the binding. A swerve motor much hotter than its three siblings "
-                  "is the giveaway.",
+                  "Find and free the binding: a swerve motor much hotter than its three siblings is the giveaway.",
                   None,
                   {"monitor": ["motor_hotter_than_siblings"]}, tier=2, short="Turns freely by hand",
                   figure={"src": "img/ts/wheel-bind.svg", "alt": "A swerve wheel turned by hand that goes stiff at one rub point."}),
             check("Is the motor free of jams and hard stops (stall time stays at 0 in the Motors "
                   "panel)?",
-                  "Motors panel, Stall column, while the mechanism is used.",
+                  "Watch the Stall column in the Motors panel while the mechanism is used.",
                   BLOCKS,
                   "A motor pushing into a hard stop draws its full limit and does nothing; the "
                   "stall timer derates it and then cuts it.",
@@ -1199,9 +1243,9 @@ SYMPTOMS = [
                   "of seconds, which is why the guard trusts its heat estimate first.",
                   FIELD,
                   "The motor is too small or geared too fast for the job.",
-                  "Gear it down, add a fan (a NEO 550 benefits most), share the load between two "
-                  "motors, or move up a motor size. The thermal override is for the last seconds of "
-                  "a match only: it never lifts a stall cut.", tier=3, short="Cool through a hard match"),
+                  "Gear it down, add a fan (a NEO 550 benefits most), share the load between two motors, or move "
+                  "up a motor size. Keep the thermal override for the last seconds of a match only: it never lifts a "
+                  "stall cut.", tier=3, short="Cool through a hard match"),
         ],
     },
     {
@@ -1212,22 +1256,22 @@ SYMPTOMS = [
         "checks": [
             # Decision 506: a controller off the bus is the commonest reason a motor does nothing.
             check("Does the robot hear its motor controller on the CAN bus?",
-                  "Wiring tab: find it along the chain. If it isn't heard, look at its LED: dark means no power "
-                  "reaches it, lit means its CAN cable.",
+                  "Open the Wiring tab and find it along the chain. If it isn't heard, look at its LED: dark means "
+                  "no power reaches it, lit means its CAN cable.",
                   DISABLED,
                   "The controller has no power, or its CAN cable is loose or broken: nothing the code sends reaches it.",
-                  "LED off: its power plug, then its port on the PDH. LED lit: reseat its two CAN plugs, then "
-                  "the plugs of the controller before it in the chain.",
+                  "If its LED is off, check its power plug, then its port on the PDH. If its LED is lit, reseat "
+                  "its two CAN plugs, then the plugs of the controller before it in the chain.",
                   {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
                   {"monitor": ["module_off_can"]}, tier=1, short="Controller on the CAN bus",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Is its controller free of faults?",
-                  "Motors tab, the Why column; the SPARK's LED blinks orange or red on a fault.",
+                  "Open the Motors tab and read the Why column. The SPARK's LED blinks orange or red on a fault.",
                   DISABLED,
                   "The fault names the problem: 'sensor' is the encoder or hall cable, 'gate "
                   "driver' is a shorted phase or a burnt motor.",
-                  "Reseat the encoder cable and check the power leads. A gate driver fault that "
-                  "comes back after clearing means replacing the motor or the controller.",
+                  "Reseat the encoder cable and check the power leads. If a gate driver fault comes back after "
+                  "clearing, replace the motor or the controller.",
                   None,
                   {"monitor": ["motor_failing"]}, diagram=SEE_FAULT, tier=2, short="Controller free of faults"),
             check("Unplugged, does the motor turn smoothly by hand, with no grinding or cogging?",
@@ -1237,13 +1281,13 @@ SYMPTOMS = [
                   "Damaged bearings or windings.",
                   "Replace the motor.", tier=2, short="Motor smooth by hand, unplugged"),
             check("When it is told to run, does current flow?",
-                  "Motors tab, the Current column. Output with no current and no motion is flagged "
-                  "automatically after half a second.",
+                  "Open the Motors tab and watch the Current column while it is told to run. Output with no "
+                  "current and no motion is flagged automatically after half a second.",
                   BLOCKS,
                   "Output without current: an unplugged power lead, a broken phase wire, or a "
                   "burnt winding.",
-                  "Check all three motor phase leads and the power connector. A burnt motor often "
-                  "turns lumpy by hand and smells of varnish.",
+                  "Check all three motor phase leads and the power connector. Turn the motor by hand and smell it: "
+                  "a burnt motor often turns lumpy and smells of varnish.",
                   None,
                   {"monitor": ["motor_failing"]}, diagram=SEE_FEED, tier=2, short="Current flows when told to run",
                   figure={"src": "img/ts/powerpole-seat.svg", "alt": "A red and black Powerpole pair slid together until flush, and a contact not clicked into its housing."}),
@@ -1359,11 +1403,11 @@ SYMPTOMS = [
             _powered("mechanism", "Did its motor controller keep its power since it was homed?",
                      "The controller started again with its own encoder at zero, wherever the mechanism was: its targets and "
                      "limits sit in the wrong place from then on.",
-                     "Robot off: tug its power wires at both ends and tighten its PDH port. Then home it again (Systems tab). An "
-                     "absolute encoder doesn't lose its place.", 1),
+                     "Robot off: tug its power wires at both ends and tighten its PDH port. Then home it again "
+                     "(Systems tab), unless it has an absolute encoder: that doesn't lose its place.", 1),
             check("Is it homed this boot, or does it read an absolute encoder? (A shooter or roller: yes.)",
-                  "A relative encoder starts at wherever the mechanism was at power-on. The Systems tab offers "
-                  "Home it until its limits line up this boot.",
+                  "Open the Systems tab: it offers Home it until its limits line up this boot. A relative encoder "
+                  "starts at wherever the mechanism was at power-on.",
                   DISABLED,
                   "It started somewhere else (a battery swap with the arm resting up), so its targets and "
                   "limits sit in the wrong place.",
@@ -1397,8 +1441,8 @@ SYMPTOMS = [
                   {"monitor": ["system_past_limit"]}, tier=2, short="Belts tight, pulleys fast",
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Is it clear of the robot's keep-out zones, for where the mechanism it shares space with is?",
-                  "Systems tab, Shape and limits: the map shows which positions of the two go together, and "
-                  "the drawing shows where it is now.",
+                  "Open the Systems tab, Shape and limits. The map shows which positions of the two go together, "
+                  "and the drawing shows where it is now.",
                   DISABLED,
                   "Its code sent it somewhere its saved limits don't allow with the other mechanism there: "
                   "the two can meet, or it can reach into the frame or out past where the robot may reach.",
@@ -1408,7 +1452,8 @@ SYMPTOMS = [
                   None,
                   {"monitor": ["system_keep_out"]}, tier=2, short="Clear of the keep-out zones"),
             check("On a charged battery, does a shooter or roller reach its speed? (An arm or elevator: yes.)",
-                  "Systems tab: its speed against its goal, with the battery at 12.5 V or more at rest.",
+                  "Open the Systems tab and compare its speed with its goal, with the battery at 12.5 V or more at "
+                  "rest.",
                   BLOCKS,
                   "More speed than the motor can give, or a weak battery: its loop runs out of volts.",
                   "Ask for a speed it reaches with volts to spare, or gear it for less speed. Check the battery "
@@ -1416,7 +1461,8 @@ SYMPTOMS = [
                   None,
                   {"monitor": ["system_below_speed"]}, tier=3, short="Shooter reaches its speed"),
             check("Do its gains hold it there: a kG for an arm or elevator, a kV for a shooter?",
-                  "Systems tab, Test it: a step shows how far short it settles and how long it takes.",
+                  "Open the Systems tab and press Test it. A step shows how far short it settles and how long it "
+                  "takes.",
                   BLOCKS,
                   "With kP alone an arm or elevator settles short, where gravity balances the push, and a "
                   "shooter runs under its speed.",
@@ -1439,23 +1485,23 @@ SYMPTOMS = [
         "near": ["mechanism_off", "mechanism_sags", "motor_hot", "pod_oscillates"],
         "checks": [
             check("If two motors drive it, does one follow the other? (One motor: yes.)",
-                  "Its code: the second SPARK's settings call follow(...) with the first one's CAN ID. Two SPARKs "
-                  "that are each sent the goal run two loops.", LAPTOP,
+                  "Read its code: the second SPARK's settings call follow(...) with the first one's CAN ID. Two "
+                  "SPARKs that are each sent the goal run two loops.", LAPTOP,
                   "Each SPARK chases the goal by its own encoder. They never agree exactly, so they push against "
                   "each other: it buzzes, runs hot and wears.",
                   "Make the second one a follower of the first in its settings, inverted if it is mounted mirrored. "
                   "Send goals to the first only. Deploy.",
                   None, tier=1, short="Second motor follows the first"),
             check("Were its gains tuned after its units or gearing last changed?",
-                  "Its code: the encoder's conversion factors set the units its loop works in. Look at whether "
-                  "that line, or the gear ratio, has changed since it last behaved.", LAPTOP,
+                  "Find the encoder's conversion factors in its code: they set the units its loop works in. Look "
+                  "at whether that line, or the gear ratio, has changed since it last behaved.", LAPTOP,
                   "Gains are per unit. Go from turns to degrees and every error reads 360 times bigger: the same "
                   "kP pushes 360 times as hard, and it slams back and forth.",
                   "Scale kP, kI and kD by the same change (turns to degrees: divide them by 360), or run Auto-tune "
                   "again in the Systems tab and save what it finds.",
                   None, tier=1, short="Gains tuned in today's units"),
             check("Is its kI zero, or kept to a small I-zone?",
-                  "Systems tab: its gains are shown with its test.", DISABLED,
+                  "Open the Systems tab and read its kI. Its gains are shown with its test.", DISABLED,
                   "kI adds up the error for the whole move (windup). It arrives still pushing, passes the goal "
                   "and swings slowly back.",
                   "Set kI to 0: kG holds the weight and kV carries the speed. If the last bit still needs a little "
@@ -1467,7 +1513,7 @@ SYMPTOMS = [
                   "Slack (backlash): the motor turns a little before the mechanism follows. The loop pushes across "
                   "the gap, lands too far and pushes back, over and over.",
                   "Take the slack out: tension the chain or belt, tighten set screws and clamping hubs, replace a "
-                  "worn hex bore or a chewed gear. Slack that has to stay wants less kP and kD.",
+                  "worn hex bore or a chewed gear. Lower kP and kD for slack that has to stay.",
                   None, tier=2, short="No slack in its drive"),
             check("Is its encoder tight on the shaft it reads? (The motor's own encoder: yes.)",
                   "Mark the encoder's bore and the shaft with a paint pen and move the mechanism by hand a few "
@@ -1478,38 +1524,40 @@ SYMPTOMS = [
                   None, tier=2, short="Encoder tight on its shaft",
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Does its goal move there at a set speed and acceleration, instead of jumping?",
-                  "Its code: a motion profile (the SPARK's MAXMotion, or WPILib's ProfiledPIDController) moves the "
-                  "goal a little each loop. Code that sends the far position in one go has none.", LAPTOP,
+                  "Look in its code for a motion profile (the SPARK's MAXMotion, or WPILib's "
+                  "ProfiledPIDController): it moves the goal a little each loop. Code that sends the far position in "
+                  "one go has none.", LAPTOP,
                   "The goal jumps, so kP asks for full power at once: it leaps off, arrives too fast and "
                   "overshoots, and a long arm whips at the end.",
                   "Give it a profile. Start with a top speed and an acceleration it reaches easily, then raise "
                   "them a little at a time.",
                   None, tier=3, short="Goal moves on a profile"),
             check("Holding at a goal, is it quiet: no buzz or hum?",
-                  "Systems tab, Test it: run its step test and listen while it holds. The result says so when it "
-                  "buzzes, and by how many volts.", BLOCKS,
+                  "Open the Systems tab, Test it: run its step test and listen while it holds. The result says so "
+                  "when it buzzes, and by how many volts.", BLOCKS,
                   "kD kicks at every encoder count, or kP is fighting slack: the output jumps back and forth "
                   "while the mechanism barely moves.",
                   "Halve kD until the buzz stops. If it still buzzes with kD at 0, halve kP. Save the gains that "
                   "hold quietly.",
                   SYSTEMS_TAB, tier=3, short="Holds without buzzing"),
             check("After a move, does it stop at its goal without swinging past and back?",
-                  "Systems tab, Test it: the graph draws its position against its goal. Passing the goal a little, "
-                  "once, is fine. Swinging past and back, or never settling, is not.", BLOCKS,
+                  "Open the Systems tab, Test it, and run a step. The graph draws its position against its goal. "
+                  "Passing the goal a little, once, is fine. Swinging past and back, or never settling, is not.", BLOCKS,
                   "Too much kP for its kD: it is still moving fast when it reaches the goal, so it passes it and "
                   "comes back.",
-                  "Run Auto-tune in the Systems tab and save what it finds. By hand: halve kP until the swinging "
-                  "stops, then add kD a little at a time to brake it.",
+                  "Run Auto-tune in the Systems tab and save what it finds. To do it by hand, halve kP until the "
+                  "swinging stops, then add kD a little at a time to brake it.",
                   SYSTEMS_TAB, tier=3, short="Stops without swinging past"),
             check("Does it stop as cleanly going down as going up? (A shooter or roller: yes.)",
-                  "Systems tab, Test it: compare a move up with the same move down.", BLOCKS,
+                  "Open the Systems tab, Test it, and compare a move up with the same move down.", BLOCKS,
                   "Gravity has no term of its own, so kP carries the weight. Set high enough to lift it, kP is "
                   "too much on the way down, where gravity helps.",
                   "Give gravity its own term: kG for an elevator, kCos for an arm, whose weight changes with its "
-                  "angle. Auto-tune finds it. Then lower kP.",
+                  "angle. Find it with Auto-tune. Then lower kP.",
                   SYSTEMS_TAB, tier=3, short="Same going down as up"),
             check("Does a shooter's speed hold steady, without surging up and down? (An arm or elevator: yes.)",
-                  "Systems tab, Test it: its speed against its goal, spinning with no game piece.", BLOCKS,
+                  "Open the Systems tab, Test it, and watch its speed against its goal, spinning with no "
+                  "game piece.", BLOCKS,
                   "The SPARK's speed reading is an average, so it runs late. kP acts on that late reading: it "
                   "keeps adding power after the speed has come back, and the speed surges.",
                   "Let kV carry the speed and keep kP small: Auto-tune finds both. For a quicker reading, lower "
@@ -1530,14 +1578,14 @@ SYMPTOMS = [
         "near": ["mechanism_off", "mechanism_shaky"],      # two, so its first page fits a touch screen
         "checks": [
             check("Is every motor that drives it set to brake, not coast?",
-                  "Its code: each SPARK's settings call idleMode(IdleMode.kBrake). A second motor has a setting "
-                  "of its own.", LAPTOP,
+                  "Read its code: each SPARK's settings call idleMode(IdleMode.kBrake). A second motor has a "
+                  "setting of its own.", LAPTOP,
                   "In coast a motor with no output spins freely: the mechanism falls the moment the code stops "
                   "driving it, and at every disable. Brake slows that fall; it does not hold the weight.",
                   "Set brake on every motor of the mechanism in its SPARK settings. Deploy.",
                   None, tier=1, short="Motors set to brake"),
             check("When a move ends or its button is let go, does the code keep holding its position?",
-                  "Its code: read how its move command ends, and the subsystem's default command. A line there "
+                  "Read in its code how its move command ends, and the subsystem's default command. A line there "
                   "that stops the motor or sets it to 0 lets go of it.", LAPTOP,
                   "A loop holds only while something tells it to. Stop the motor at the end of a move and brake "
                   "mode is all that is left.",
@@ -1564,15 +1612,17 @@ SYMPTOMS = [
                   "what it finds: the old gravity term was tuned with the spring's help.",
                   None, tier=2, short="Counterbalance springs whole"),
             check("Enabled at a goal in the middle of its travel, does it stay there for ten seconds?",
-                  "Systems tab, Test it: run a step to the middle of its travel and watch its position against "
-                  "its goal after it arrives. A steady gap under the goal, or a slow sink, is a No.", BLOCKS,
+                  "Open the Systems tab, Test it: run a step to the middle of its travel and watch its position "
+                  "against its goal after it arrives. A steady gap under the goal, or a slow sink, is a No.", BLOCKS,
                   "With kP alone it has to sag before the loop pushes back, so it hangs under its goal. Nothing "
                   "in the loop carries the weight itself.",
-                  "Give gravity its own term: kG for an elevator, kCos for an arm. Auto-tune in the Systems tab "
-                  "finds it; save what it finds. Leave kP alone: raising it to hide the sag brings a shake.",
+                  "Give gravity its own term: kG for an elevator, kCos for an arm. Run Auto-tune in the Systems "
+                  "tab to find it, and save what it finds. Leave kP alone: raising it to hide the sag brings a "
+                  "shake.",
                   SYSTEMS_TAB, tier=3, short="Holds mid travel for 10 s"),
             check("Does an arm hold as well sticking out level as pointing up? (An elevator: yes.)",
-                  "Systems tab, Test it: hold it level, then near upright, and compare the gap under its goal.",
+                  "Open the Systems tab, Test it: hold it level, then near upright, and compare the gap under its "
+                  "goal.",
                   BLOCKS,
                   "An arm's weight pulls hardest when it is level and not at all straight up. One steady push "
                   "fits one angle only: too little when level, too much when upright.",
@@ -1581,7 +1631,7 @@ SYMPTOMS = [
                   "it finds.",
                   SYSTEMS_TAB, tier=3, short="Arm holds level and upright"),
             check("Holding there, is its motor's current well under its current limit?",
-                  "Motors tab while it holds: read its Current. Its limit is in its SPARK settings "
+                  "Open the Motors tab while it holds and read its Current. Its limit is in its SPARK settings "
                   "(smartCurrentLimit).", BLOCKS,
                   "At its limit the SPARK cuts its output back, so the mechanism sinks until less is asked of "
                   "it. Holding near the limit also cooks the motor through a match.",
@@ -1590,8 +1640,8 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "motors", "why": "its Current column, while the mechanism holds"},
                   tier=3, short="Hold current under its limit"),
             check("After ten moves up and down, back on its hard stop, does it read what it read there before?",
-                  "Systems tab: read its position resting on the hard stop. Run it up and down ten times, bring "
-                  "it back to the stop and read it again.", BLOCKS,
+                  "Open the Systems tab and read its position resting on the hard stop. Run it up and down ten "
+                  "times, bring it back to the stop and read it again.", BLOCKS,
                   "It lost its place on the way: a belt skipped a tooth, a hub slipped, or its encoder did. The "
                   "loop holds the number faithfully, but the number is wrong, so it sits lower each time.",
                   "Find what slipped with paint-pen marks on each pulley, each hub and the encoder, and fix "
@@ -1613,14 +1663,14 @@ SYMPTOMS = [
         "checks": [
             check("Does every intake motor have a current limit within the team policy: NEO 550 20 A, NEO V1.1 "
                   "60 A, NEO 2.0 80 A, NEO Vortex 80 A?",
-                  "Its code: each SPARK's settings call smartCurrentLimit(...). Read the number set for each "
-                  "intake motor.", LAPTOP,
+                  "Find smartCurrentLimit(...) in each intake SPARK's settings in its code. Read the number set "
+                  "for each intake motor.", LAPTOP,
                   "With no limit, a jammed roller stalls its motor at full current, and a stall can brown the "
                   "robot out. In REV's tests a NEO 550 at 40 A burnt out in about 27 s.",
                   "Set smartCurrentLimit on every intake motor to the policy for that motor. Deploy.",
                   None, tier=1, short="Current limit fits its motor"),
             check("Does the code keep the intake running until the piece is all the way in, and stop it there?",
-                  "Its code: read the intake command and see what ends it: the driver letting go of the button, "
+                  "Read the intake command in its code and see what ends it: the driver letting go of the button, "
                   "a sensor that sees the piece, or a timer.", LAPTOP,
                   "A command on a timer, or one that ends when a sensor first sees the piece's front edge, stops "
                   "the rollers with the piece half in. One that never ends pushes the piece into the next stage "
@@ -1662,9 +1712,9 @@ SYMPTOMS = [
                   "squeezed a little the whole way. Try a worn piece and a new one.", DISABLED,
                   "With too little squeeze the rollers slide on the piece; with too much they stall on it. A gap "
                   "that is right in the middle and wrong at the edges takes only a centered piece.",
-                  "Move a roller or the surface it squeezes against a small step at a time, trying by hand "
-                  "after each, until the piece is squeezed a little everywhere. The CAD gap is a starting point: "
-                  "set it on the robot. A roller that still slides needs a grippier cover.",
+                  "Move a roller or the surface it squeezes against a small step at a time, trying by hand after "
+                  "each, until the piece is squeezed a little everywhere. Set the gap on the robot: the CAD gap is a "
+                  "starting point. Give a roller that still slides a grippier cover.",
                   None, tier=2, short="Grips a piece pushed in by hand"),
             check("On blocks with the intake running, does every roller turn the way that pulls a piece in?",
                   "Run the intake from its button and stand clear. Look at each roller from the side: all of "
@@ -1675,8 +1725,8 @@ SYMPTOMS = [
                   "the invert in its follow call instead. Deploy and run it again.",
                   None, tier=3, short="Every roller pulls inward"),
             check("Do the rollers keep turning while a piece goes through?",
-                  "Motors tab: read the intake motor's Current and its speed. Roll a piece in from arm's length "
-                  "and let go of it; never follow it with a hand.", BLOCKS,
+                  "Open the Motors tab and read the intake motor's Current and its speed. Roll a piece in from "
+                  "arm's length and let go of it; never follow it with a hand.", BLOCKS,
                   "The speed drops to zero while the current sits at its limit: the motor is stalled. The squeeze "
                   "is too much, or the roller is geared too fast to pull that hard.",
                   "Ease the squeeze first, as in the check of the grip by hand. If the gap is right, gear the "
@@ -1706,20 +1756,20 @@ SYMPTOMS = [
         "near": ["mechanism_off", "mechanism_shaky", "intake_jams", "camera"],
         "checks": [
             check("Does the code feed a piece only once the shooter wheel is at its speed?",
-                  "Its code: the command that feeds waits for a test of the wheel's speed against its goal, "
-                  "within a tolerance. A fixed wait is not that test.", LAPTOP,
+                  "Read in its code what the command that feeds waits for. It should be a test of the wheel's "
+                  "speed against its goal, within a tolerance. A fixed wait is not that test.", LAPTOP,
                   "A piece fed while the wheel is still spinning up, or still recovering from the last shot, "
                   "leaves slow and lands short. It is the usual cause of a good first shot and poor ones after.",
                   "Make the feed wait until the wheel's speed is within a few percent of its goal. Ask the "
                   "same test before every shot of a burst. Deploy.",
                   None, tier=1, short="Feeds only at speed"),
             check("Is the wheel's speed held by a velocity loop, not run at a fixed percent or voltage?",
-                  "Its code: the shooter is given a speed to hold, with ControlType.kVelocity, not "
-                  "set(0.7) or setVoltage(8).", LAPTOP,
+                  "Read in its code how the shooter is run. It should be given a speed to hold, with "
+                  "ControlType.kVelocity, not set(0.7) or setVoltage(8).", LAPTOP,
                   "A fixed percent gives less speed as the battery sags through a match, and nothing pulls the "
                   "wheel back up after a shot: each shot leaves at a different speed.",
-                  "Run the wheel on the SPARK's velocity loop: kV carries the speed and a small kP holds it. "
-                  "The Systems tab's Auto-tune finds both. Deploy.",
+                  "Run the wheel on the SPARK's velocity loop: kV carries the speed and a small kP holds it. Find "
+                  "both with the Systems tab's Auto-tune. Deploy.",
                   None, tier=1, short="Speed held by a loop"),
             check("Robot disabled: are the shooter wheels clean, round and tight on their shafts, with their "
                   "grip not worn smooth?",
@@ -1736,8 +1786,8 @@ SYMPTOMS = [
                   "gap at both ends of the wheel.", DISABLED,
                   "A hood or plate that flexes opens the gap by a different amount on each shot, so each piece "
                   "is squeezed, and thrown, differently.",
-                  "Tighten or brace what flexes, and set the gap the same at both ends. The CAD gap is a "
-                  "starting point: set it by shooting.",
+                  "Tighten or brace what flexes, and set the gap the same at both ends. Set it by shooting: the "
+                  "CAD gap is a starting point.",
                   None, tier=2, short="Same squeeze every shot"),
             check("Are the game pieces you test with alike: none worn soft, torn or out of shape?",
                   "Sort the test pieces. Squeeze each one: set aside any that is softer, torn or out of shape.",
@@ -1756,8 +1806,8 @@ SYMPTOMS = [
                   "pieces or reads late, walk the limit switch problem: its button is below.",
                   {"type": "troubleshoot", "symptom": "switch_wrong"}, tier=3, short="Pieces wait at one spot"),
             check("Shooting three in a row, is the wheel back at its speed before each piece reaches it?",
-                  "Systems tab: watch the wheel's speed against its goal while it shoots three. It dips at "
-                  "each shot and is back at the goal before the next.", BLOCKS,
+                  "Open the Systems tab and watch the wheel's speed against its goal while it shoots three. It "
+                  "dips at each shot and is back at the goal before the next.", BLOCKS,
                   "The wheel has not recovered when the next piece arrives, so the second and third shots "
                   "leave slower than the first.",
                   "Hold each feed until the at-speed test passes again. If the wait costs too much, a heavier "
@@ -1765,8 +1815,8 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "systems", "why": "the wheel's speed against its goal, while it shoots three"},
                   tier=3, short="Speed back before each shot"),
             check("Does the wheel hold its goal speed on a used battery as it does on a fresh one?",
-                  "Systems tab: run the shooter at its goal on a fresh battery, then on one that has run a "
-                  "match. It reaches the same speed both times.", BLOCKS,
+                  "Open the Systems tab and run the shooter at its goal on a fresh battery, then on one that has "
+                  "run a match. It reaches the same speed both times.", BLOCKS,
                   "The goal is more than the motor can reach once the battery sags, so late in a match the "
                   "wheel runs under its goal and shots fall short.",
                   "Start every match on a fresh battery. If shots still fall off late, lower the goal to a "
@@ -1798,11 +1848,11 @@ SYMPTOMS = [
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Does the steering motor encoder stay within 2° of the absolute encoder while "
                   "driving?",
-                  "Live view: each module shows both.", FIELD,
+                  "Open the Live view while driving. Each module shows both encoders.", FIELD,
                   "The loop runs on the motor encoder, which has drifted from the truth.",
-                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are "
-                  "still). Steering on the absolute encoder is not an option yet: YAGSL 2026 sends the SPARK its "
-                  "offset in degrees, and the SPARK takes 0 to 1 turns and refuses it. Try on blocks first.",
+                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are still). Don't steer "
+                  "on the absolute encoder yet: YAGSL 2026 sends the SPARK its offset in degrees, and the SPARK "
+                  "takes 0 to 1 turns and refuses it. Try on blocks first.",
                   {"type": "config", "file": "slothtune.json",
                    "path": ["encoderAutoSync", "enabled"], "value": True},
                   {"monitor": ["motor_vs_absolute"], "lint": ["steer_feedback"]}, tier=3, short="Motor encoder holds driving"),
@@ -1818,9 +1868,9 @@ SYMPTOMS = [
                 "gyro's zero: a bad boot shows there.",
         "checks": [
             check("Is the steering resynced from the absolute encoder after boot?",
-                  "Config tab: encoderAutoSync in slothtune.json, or steering on the absolute "
-                  "encoder. Without either, YAGSL copies the absolute encoder into the NEO 550's "
-                  "encoder once at boot and never looks again.",
+                  "Open the Config tab and look for encoderAutoSync in slothtune.json, or steering on the absolute "
+                  "encoder. Without either, YAGSL copies the absolute encoder into the NEO 550's encoder once at "
+                  "boot and never looks again.",
                   DISABLED,
                   "One bad read at boot leaves that module pointing wrong until the next restart.",
                   "Turn on encoderAutoSync (resyncs whenever the modules are still). "
@@ -1830,8 +1880,8 @@ SYMPTOMS = [
                   {"lint": ["steer_feedback"]}, tier=1, short="Steering resynced after boot"),
             check("Was the robot completely still for the first few seconds after power-on, facing "
                   "away from the driver station?",
-                  "The navX calibrates while the robot sits still at boot, and the heading starts "
-                  "from wherever it faced.",
+                  "Ask whoever turned it on how the robot sat in its first seconds. The navX calibrates while the "
+                  "robot sits still at boot, and the heading starts from wherever it faced.",
                   DISABLED,
                   "The gyro calibrated while moving, or zeroed facing the wrong way.",
                   "Power on with the robot still; face it away from the driver station and press "
@@ -1839,8 +1889,7 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "field_relative_wrong"}, tier=1, short="Still, facing away at power-on"),
             check("Is every absolute encoder reporting cleanly, its cable seated at the SPARK's "
                   "data port?",
-                  "The Guide's Sensor health step. A loose cable reads fine some boots and not "
-                  "others.",
+                  "Run the Guide's Sensor health step. A loose cable reads fine some boots and not others.",
                   DISABLED,
                   "An absolute encoder drops out or reads garbage.",
                   "Reseat the cable at both ends; replace it if it is pinched or worn.",
@@ -1849,7 +1898,8 @@ SYMPTOMS = [
                   figure={"src": "img/ts/throughbore-cable.svg", "alt": "The Through Bore encoder's cable seated fully at the SPARK MAX's adapter, beside one half-seated."}),
             check("Has nobody taken a module apart, or swapped a steering motor or encoder, since "
                   "the offsets were captured?",
-                  "A module put back together can be any number of degrees out, often 180.",
+                  "Ask the people who work on the modules what was taken apart or swapped since. A module put back "
+                  "together can be any number of degrees out, often 180.",
                   DISABLED,
                   "The offset no longer describes that module.",
                   "Capture that module's offset again, bevel gear to the LEFT.",
@@ -1876,54 +1926,59 @@ SYMPTOMS = [
                   None, None, SEE_POWER, tier=1, short="Robot on, radio powered",
                   figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
             check("Is the Driver Station the same year as the robot code?",
-                  "Its Diagnostics tab shows its version: 26.x for 2026. 2027 code (SystemCore) uses the FIRST "
-                  "Driver Station instead.", LAPTOP,
+                  "Open the Driver Station's Diagnostics tab and read its version: 26.x for 2026. 2027 code "
+                  "(SystemCore) uses the FIRST Driver Station instead.", LAPTOP,
                   "A Driver Station from another year can't run this robot.",
                   "Install that year's FRC Game Tools, then its latest update (for 2027 code, the FIRST Driver "
                   "Station).", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
             check("Is the Driver Station set to this robot's team number?",
-                  "Setup tab (the gear): Team Number; on the 2027 FIRST Driver Station, its Settings tab. Test "
-                  "robots have their own (17451, 17452).", LAPTOP,
+                  "Open the Driver Station's Setup tab (the gear) and read Team Number; on the 2027 FIRST Driver "
+                  "Station, its Settings tab. Test robots have their own (17451, 17452).", LAPTOP,
                   "It looks for the robot at another team's address (10.TE.AM.2).",
                   "Set Team Number to this robot's.", NETCHECK, {"net": ["ds-team"]}, tier=1, short="Driver Station team number"),
             check("Is this laptop on the robot's network?",
-                  "A cable into the radio's DS port, or Wi-Fi on the team's access point.", LAPTOP,
+                  "Look at how the laptop is joined: a cable into the radio's DS port, or Wi-Fi on the "
+                  "team's access point.", LAPTOP,
                   "Nothing reaches the robot from another network.",
                   "Join the robot's network: the radio's DS port, or the team's Wi-Fi.", NETCHECK,
                   {"net": ["robot-adapter", "wifi-other-team"]}, tier=1, short="Laptop on the robot network"),
             check("Does the laptop have a good address for this team?",
-                  "Automatic (DHCP) from the radio, or 10.TE.AM.5 with mask 255.0.0.0.", LAPTOP,
+                  "Run the network check: it reads the laptop's address. A good one is automatic (DHCP) "
+                  "from the radio, or 10.TE.AM.5 with mask 255.0.0.0.", LAPTOP,
                   "A leftover address (another team's, an old event's, 192.168.69.2 from setting up a radio) or "
                   "none at all (169.254.x) can't reach the robot.",
                   "Set the adapter to automatic: Settings, Network, the adapter, IP assignment: Automatic (DHCP).",
                   NETCHECK, {"net": ["ip-config", "ip-none", "ip-setup", "ip-other-team", "ip-factory"]}, tier=1, short="Laptop address right"),
             check("Is the robot radio on and linked: PWR solid, SYS solid?",
-                  "SYS blinking once a second: it can't reach the access point (10.TE.AM.4). SYS off with PWR on: "
-                  "still booting, about a minute.", DISABLED,
+                  "Look at the radio's PWR and SYS lights. SYS blinking once a second: it can't reach the access "
+                  "point (10.TE.AM.4). SYS off with PWR on: still booting, about a minute.", DISABLED,
                   "The robot radio isn't linked. After an event it usually still has the kiosk's settings; "
                   "otherwise its team number, suffix or key differs from the access point's.",
                   "Set it again: Ethernet into its DS port, http://radio.local/, Robot Radio Mode, and the team "
                   "number, suffix and keys the access point has.", NETCHECK, {"net": ["radio-link"]}, diagram=SEE_RADIO, tier=1, short="Radio PWR and SYS solid"),
             check("Is the radio set up for this team, with current firmware?",
-                  "The address a radio hands out tells its team (10.TE.AM.x); its page shows its firmware.", DISABLED,
+                  "Run the network check. The address a radio hands out tells its team (10.TE.AM.x); its "
+                  "page shows its firmware.", DISABLED,
                   "A radio on its factory setting (team 1), set for another team, or on old firmware won't "
                   "connect as it should.",
                   "Configure it for your team at http://radio.local/ (Robot Radio Mode on the robot, Access Point "
                   "Mode on the one at home), with current firmware (2.0.1 or newer).", NETCHECK,
                   {"net": ["ip-other-team", "ip-factory", "radio-firmware"]}, tier=1, short="Radio set up, firmware current"),
             check("Does the robot (10.TE.AM.2) answer?",
-                  "The roboRIO takes about 30 seconds to boot.", DISABLED,
+                  "Run the network check, once the robot has been on for half a minute. The roboRIO takes "
+                  "about 30 seconds to boot.", DISABLED,
                   "The radio is up but the roboRIO isn't reachable: still booting, or the Ethernet cable between "
                   "the radio's RIO port and the roboRIO is loose.",
                   "Give it time to boot; reseat that cable at both ends.", NETCHECK, {"net": ["robot-ping"]},
                   diagram=SEE_RIO_LINK, tier=1, short="Robot answers at 10.TE.AM.2",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the firewall let the Driver Station in?",
-                  "Windows Firewall needs a rule allowing it on the robot's kind of network; an antivirus firewall "
-                  "can block it too.", LAPTOP,
+                  "Run the network check and read what it says about the firewall. Windows Firewall needs a rule "
+                  "allowing the Driver Station on the robot's kind of network; an antivirus firewall can block it "
+                  "too.", LAPTOP,
                   "The robot's replies are blocked.",
-                  "Windows Security, Firewall, Allow an app through firewall: tick Driver Station for Private and "
-                  "Public. Allow it in any antivirus firewall too.", NETCHECK, {"net": ["fw-ds", "fw-other"]}, tier=1, short="Firewall lets the DS in"),
+                  "Open Windows Security, Firewall, Allow an app through firewall, and tick Driver Station for "
+                  "Private and Public. Allow it in any antivirus firewall too.", NETCHECK, {"net": ["fw-ds", "fw-other"]}, tier=1, short="Firewall lets the DS in"),
         ],
     },
     {
@@ -1938,61 +1993,61 @@ SYMPTOMS = [
                 "it. It stops at the first step that fails, and each check here is one of those steps.",
         "checks": [
             check("Does the code build with no errors?",
-                  "A build needs no robot. Deploy on this page builds first and lists each error in words. In "
-                  "WPILib VS Code: Ctrl+Shift+P, then WPILib: Build Robot Code. An error line names a file, a "
-                  "line number and what is wrong.", LAPTOP,
+                  "Build the code: Deploy on this page builds first and lists each error in words. In WPILib VS "
+                  "Code: Ctrl+Shift+P, then WPILib: Build Robot Code. A build needs no robot. An error line names a "
+                  "file, a line number and what is wrong.", LAPTOP,
                   "The compiler found an error in the code, so nothing was sent. The robot still runs what it had.",
                   "Open the file the first error names, at its line. Fix that one error: later ones often come "
                   "from it. Build again.",
                   {"type": "deploy"}, tier=1, short="Code compiles"),
             check("Does this laptop have every library the code uses?",
-                  "The first build on a laptop, and the first after a vendor library is added or updated, "
-                  "downloads libraries from the internet. The robot's network has none. The error says Could "
-                  "not resolve, or No cached version.", LAPTOP,
+                  "Read the build's error for Could not resolve, or No cached version. The first build on a "
+                  "laptop, and the first after a vendor library is added or updated, downloads libraries from the "
+                  "internet. The robot's network has none.", LAPTOP,
                   "A library the code needs was never downloaded to this laptop, and the robot's network can't "
                   "fetch it.",
                   "Join the internet. Build once: it may not find the robot, and that is fine. Come back to the "
                   "robot's network. Deploy.",
                   {"type": "deploy"}, tier=1, short="Libraries on this laptop"),
             check("Does the laptop reach the robot?",
+                  "Look at the Driver Station's Communications light (2027: Robot Ping): it answers this soonest. "
                   "A deploy copies the code over the robot's network or its USB cable. The error says Are you "
-                  "connected to the robot, and is it on? The Driver Station's Communications light (2027: Robot "
-                  "Ping) answers the same question sooner.", LAPTOP,
+                  "connected to the robot, and is it on?", LAPTOP,
                   "The laptop isn't on the robot's network or cable, or the robot is off.",
                   "Join the robot's network, or plug the USB cable into the robot. If Communications is still red, "
                   "that is its own problem: open it below.",
                   {"type": "troubleshoot", "symptom": "no_comms"}, {"net": ["robot-ping"]}, tier=1,
                   short="Laptop reaches the robot"),
             check("Is the team number in the code this robot's?",
-                  "A deploy looks for the robot by the team number in the code's .wpilib/wpilib_preferences.json. "
-                  "With another robot's number it looks in the wrong place, even on a good connection. Deploy on "
-                  "this page names the team before it starts.", LAPTOP,
+                  "Read the team number in the code's .wpilib/wpilib_preferences.json: a deploy looks for the "
+                  "robot by it. With another robot's number it looks in the wrong place, even on a good connection. "
+                  "Deploy on this page names the team before it starts.", LAPTOP,
                   "The code holds another team number, so the deploy looks for a robot that isn't there.",
                   "In WPILib VS Code press Ctrl+Shift+P and run WPILib: Set Team Number. Enter this robot's "
                   "number. Deploy.",
                   {"type": "deploy"}, tier=1, short="Team number is this robot's"),
             check("Is the roboRIO's image the same year as the code?",
-                  "A deploy reads the image first and stops when it isn't one this year's WPILib accepts. Once "
-                  "connected, Check the networks reads the image from the robot (on the 2027 FIRST Driver "
-                  "Station, its Reporting tab lists the robot's versions).", DISABLED,
+                  "Run the network check once connected: it reads the image from the robot (on the 2027 FIRST "
+                  "Driver Station, its Reporting tab lists the robot's versions). A deploy reads the image first and "
+                  "stops when it isn't one this year's WPILib accepts.", DISABLED,
                   "Code for one year doesn't deploy to another year's image.",
-                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. A SystemCore "
-                  "(2027): update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
+                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. On a "
+                  "SystemCore (2027), update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
                   {"net": ["robot-image"]}, tier=1, short="roboRIO image this season's"),
             check("Does the deploy run to its end without stopping part way?",
-                  "A deploy stops the robot's program, writes the new one and starts it. BUILD SUCCESSFUL is the "
-                  "last thing it says. A cable or link that drops while it writes leaves part of the new code on "
-                  "the robot.", DISABLED,
+                  "Watch the deploy to its last line: BUILD SUCCESSFUL is the last thing it says. A deploy stops "
+                  "the robot's program, writes the new one and starts it. A cable or link that drops while it writes "
+                  "leaves part of the new code on the robot.", DISABLED,
                   "The link to the robot dropped while the code was being written.",
                   "Check both ends of the cable, or move the laptop closer to the radio. Deploy again: a deploy "
-                  "that ends well replaces everything. A link that keeps dropping is its own problem: open it "
+                  "that ends well replaces everything. If the link keeps dropping, that is its own problem: open it "
                   "below.",
                   {"type": "troubleshoot", "symptom": "comms_drops"}, tier=2, short="Deploy runs to the end"),
             check("After a deploy that ends well, does Robot Code turn green, and does the robot do what the new "
                   "code says?",
-                  "The code takes 10 to 20 seconds to start after a deploy. Robot Code green means it started. A "
-                  "change that doesn't show means another copy of the code was deployed: VS Code deploys the "
-                  "folder it has open.", DISABLED,
+                  "Wait 10 to 20 seconds after the deploy and look at Robot Code on the Driver Station: green "
+                  "means the code started. A change that doesn't show means another copy of the code was deployed: "
+                  "VS Code deploys the folder it has open.", DISABLED,
                   "The new code stopped as it started, or the deploy came from another folder than the one you "
                   "changed.",
                   "Robot Code red: open the problem below, which starts at the code's first seconds. Robot Code "
@@ -2011,41 +2066,42 @@ SYMPTOMS = [
             # Decision 499: the one real session of this problem was a start held by controllers that didn't
             # answer, and "deploy again" was the wrong fix for it. It is first so that its evidence opens the page.
             check("Does every motor controller answer as the code starts?",
-                  "The Driver Station's console names any that doesn't as the code starts (REVLib says its CAN ID "
-                  "timed out), and Check the networks reads those lines from the last session. On the robot, a "
-                  "controller that is off the CAN bus shows it on its status light.", DISABLED,
+                  "Run the network check: it reads the Driver Station's console lines from the last session. The "
+                  "console names any controller that doesn't answer as the code starts (REVLib says its CAN ID timed "
+                  "out). On the robot, a controller that is off the CAN bus shows it on its status light.", DISABLED,
                   "The code is on the roboRIO and running, but it hasn't finished starting: it waits and tries "
                   "again for each setting it sends a controller that doesn't answer, which can take minutes.",
                   "Get each one back on the CAN bus: its power, its CAN plugs, and the chain before it (several at "
-                  "once is most often one break in the chain). Then restart the robot code from the Driver Station. "
-                  "Deploying again won't help: the code is already there.", NETCHECK,
+                  "once is most often one break in the chain). Then restart the robot code from the Driver Station, "
+                  "not by deploying again: the code is already there.", NETCHECK,
                   None, SEE_CAN, tier=1, short="Controllers answer at startup"),
             check("Is the robot code deployed and running?",
-                  "When it runs, its NetworkTables port (5810) answers; a crash at startup shows in the robot's "
-                  "messages here and in the console (RioLog).", DISABLED,
+                  "Run the network check. When the code runs, its NetworkTables port (5810) answers; a crash at "
+                  "startup shows in the robot's messages here and in the console (RioLog).", DISABLED,
                   "There's no code on the roboRIO, or it crashed at startup.",
-                  "Deploy again. A deploy that fails is its own problem: The code won't build or deploy. One that "
-                  "ends well and leaves Robot Code red: the code stops as it starts, so read the error in the "
-                  "robot's messages here.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
+                  "Deploy again. If the deploy fails, that is its own problem: open The code won't build or "
+                  "deploy. If it ends well and leaves Robot Code red, the code stops as it starts: read the error in "
+                  "the robot's messages here.", NETCHECK, {"net": ["nt4"]}, tier=1, short="Robot code running",
                   figure=DS_LIGHTS),
             check("Is the roboRIO's image the same year as the code?",
-                  "Once connected, Check the networks reads the image from the robot (on the 2027 FIRST Driver "
-                  "Station, its Reporting tab lists the robot's versions).", DISABLED,
+                  "Run the network check once connected: it reads the image from the robot (on the 2027 FIRST "
+                  "Driver Station, its Reporting tab lists the robot's versions).", DISABLED,
                   "Code for one year doesn't run on another year's image.",
-                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. A SystemCore "
-                  "(2027): update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
+                  "Image the roboRIO with the roboRIO Imaging Tool from that year's FRC Game Tools. On a "
+                  "SystemCore (2027), update its image from its own web page, or with Limelight Hardware Manager.", NETCHECK,
                   {"net": ["robot-image"]}, tier=1, short="roboRIO image this season's"),
             check("Is the Driver Station the same year as the robot code?",
-                  "Its Diagnostics tab shows its version: 26.x for 2026. 2027 code (SystemCore) uses the FIRST "
-                  "Driver Station instead.", LAPTOP,
+                  "Open the Driver Station's Diagnostics tab and read its version: 26.x for 2026. 2027 code "
+                  "(SystemCore) uses the FIRST Driver Station instead.", LAPTOP,
                   "A Driver Station from another year can't run this robot.",
                   "Install that year's FRC Game Tools, then its latest update (for 2027 code, the FIRST Driver "
                   "Station).", NETCHECK, {"net": ["ds-version"]}, tier=1, short="Driver Station this season's"),
             check("Does the firewall let the Driver Station in?",
-                  "Sloth Tune connecting fine while the Driver Station shows no code points here.", LAPTOP,
+                  "Run the network check and read what it says about the firewall. Sloth Tune connecting "
+                  "fine while the Driver Station shows no code points here.", LAPTOP,
                   "The robot's status replies to the Driver Station are blocked.",
-                  "Windows Security, Firewall, Allow an app through firewall: tick Driver Station for Private and "
-                  "Public.", NETCHECK, {"net": ["fw-ds", "fw-other"]}, tier=1, short="Firewall lets the DS in"),
+                  "Open Windows Security, Firewall, Allow an app through firewall, and tick Driver Station for "
+                  "Private and Public.", NETCHECK, {"net": ["fw-ds", "fw-other"]}, tier=1, short="Firewall lets the DS in"),
         ],
     },
     {
@@ -2054,19 +2110,20 @@ SYMPTOMS = [
         "looks_like": "Communications goes red for a moment, the robot stops, then it comes back.",
         "checks": [
             check("Is the radio's firmware current?",
-                  "Its page shows the version; Check the networks reads it.", DISABLED,
+                  "Run the network check: it reads the radio's version. The radio's own page shows it "
+                  "too.", DISABLED,
                   "Older firmware has known link problems. The 2026 events required 2.0.0 or newer, and their kiosk 2.0.1.",
                   "Update it from Vivid-Hosting's releases on its page (about 3 minutes; don't cut its power).",
                   NETCHECK, {"net": ["radio-firmware"]}, tier=1, short="Radio firmware current"),
             check("At home, is the laptop on a cable to the access point, not 2.4 GHz Wi-Fi?",
-                  "2.4 GHz is for checking things; it is slow in a busy building. The Driver Station's log shows "
-                  "packet loss and trip time.", LAPTOP,
+                  "Look at how the laptop is joined to the access point. 2.4 GHz is for checking things; it is "
+                  "slow in a busy building. The Driver Station's log shows packet loss and trip time.", LAPTOP,
                   "Busy 2.4 GHz Wi-Fi drops packets.",
                   "Plug the laptop into the access point radio's network by Ethernet.", NETCHECK,
                   {"net": ["dslog-loss", "dslog-trip"]}, tier=1, short="Laptop on a cable at home"),
             check("Is Windows kept from pausing the network adapter?",
-                  "Device Manager, the adapter, Power Management: 'Allow the computer to turn off this device' "
-                  "unticked; the laptop plugged in.", LAPTOP,
+                  "Open Device Manager, the adapter, Power Management: 'Allow the computer to turn off this "
+                  "device' is unticked, and the laptop is plugged in.", LAPTOP,
                   "Windows pauses the adapter to save power, and the link drops.",
                   "Untick that box, and use the Best performance power mode while driving.", None, tier=1, short="Adapter never paused"),
             check("Are the radio's power and Ethernet connections tight?",
@@ -2079,7 +2136,8 @@ SYMPTOMS = [
                   diagram=SEE_RADIO, tier=2, short="Radio power, Ethernet tight",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the battery stay above the brownout voltage while driving, with no brownouts in the log?",
-                  "The Live view shows its voltage; the Driver Station's log records each brownout.", FIELD,
+                  "Watch the battery's voltage in the Live view while driving. The Driver Station's log "
+                  "records each brownout.", FIELD,
                   "A sagging battery browns the robot out.",
                   "Charge or swap it.", NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="Battery holds under load"),
         ],
@@ -2091,27 +2149,32 @@ SYMPTOMS = [
         "looks_like": "It worked at the competition; at the shop the Driver Station can't reach it.",
         "checks": [
             check("Has the robot radio linked to the access point (SYS solid)?",
-                  "SYS blinking once a second means it can't reach the access point (10.TE.AM.4).", DISABLED,
+                  "Look at the robot radio's SYS light. Blinking once a second means it can't reach the "
+                  "access point (10.TE.AM.4).", DISABLED,
                   "The event's kiosk set the robot radio for the event's network, so it can't link to your access "
                   "point.",
-                  "Ethernet into the robot radio's DS port, http://radio.local/ (or 192.168.69.1 with the laptop at "
-                  "192.168.69.2): Robot Radio Mode, your team number, and the suffix and keys your access point "
-                  "uses. Configure.", NETCHECK, {"net": ["radio-link"]}, diagram=SEE_RADIO, tier=1, short="Radio linked: SYS solid"),
+                  "Plug Ethernet into the robot radio's DS port and open http://radio.local/ (or 192.168.69.1 with "
+                  "the laptop at 192.168.69.2). Set Robot Radio Mode, your team number, and the suffix and keys your "
+                  "access point uses. Press Configure.", NETCHECK, {"net": ["radio-link"]}, diagram=SEE_RADIO, tier=1, short="Radio linked: SYS solid"),
             check("Is the access point radio on its wall adapter, not a battery?",
-                  "PWR solid with SYS, 2.4G and 6G all blinking fast means it found battery power: its Wi-Fi stays off.", DISABLED,
+                  "Look at the access point radio's lights and at what powers it. PWR solid with SYS, "
+                  "2.4G and 6G all blinking fast means it found battery power: its Wi-Fi stays off.", DISABLED,
                   "An access point radio refuses to run its Wi-Fi on a battery.",
                   "Power it from its wall adapter (PoE), then power cycle it.", None, tier=1, short="Access point on wall power"),
             check("Is the laptop back on automatic (DHCP), or 10.TE.AM.5?",
-                  "Addresses set by hand at the event can stay behind.", LAPTOP,
+                  "Run the network check: it reads the laptop's address. Addresses set by hand at the event "
+                  "can stay behind.", LAPTOP,
                   "A leftover address can't reach the robot at home.",
                   "Set the adapter to automatic: Settings, Network, the adapter, IP assignment: Automatic (DHCP).",
                   NETCHECK, {"net": ["ip-config", "ip-setup", "ip-other-team"]}, tier=1, short="Laptop back on automatic"),
             check("Is the Driver Station still set to this robot's team number?",
-                  "Setup tab (the gear): Team Number; on the 2027 FIRST Driver Station, its Settings tab.", LAPTOP,
+                  "Open the Driver Station's Setup tab (the gear) and read Team Number; on the 2027 FIRST "
+                  "Driver Station, its Settings tab.", LAPTOP,
                   "It looks for another team's robot.",
                   "Set Team Number to this robot's.", NETCHECK, {"net": ["ds-team"]}, tier=1, short="Driver Station team number"),
             check("Is the radio's firmware what the event left it on, and current?",
-                  "Events update radios; a radio that skipped the kiosk may be older.", DISABLED,
+                  "Run the network check: it reads the radio's version. Events update radios; a radio "
+                  "that skipped the kiosk may be older.", DISABLED,
                   "Older firmware than the access point's can fail to link.",
                   "Update both radios to the same current firmware (2.0.1 or newer).", NETCHECK,
                   {"net": ["radio-firmware"]}, tier=1, short="Radio firmware current"),
@@ -2137,14 +2200,14 @@ SYMPTOMS = [
                   "Esc and I for a second to clear the E-stop (or Settings, Restart Robot Code). Then enable.",
                   None, None, SEE_RIO_LEDS, tier=1, short="Not E-stopped"),
             check("Are the Driver Station's Communications and Robot Code lights both green?",
-                  "The three lights on the Driver Station's left; on the 2027 FIRST Driver Station, Robot Ping, "
-                  "Connection and Robot Code in its status pane.", LAPTOP,
+                  "Look at the three lights on the Driver Station's left; on the 2027 FIRST Driver Station, Robot "
+                  "Ping, Connection and Robot Code in its status pane.", LAPTOP,
                   "No robot code to enable: see 'Communications, but no robot code'.",
                   "Open that problem.", {"type": "troubleshoot", "symptom": "no_robot_code"},
                   tier=1, short="Comms and Robot Code green",
                   figure=DS_LIGHTS),
             check("Is the battery at 12.5 V or more at rest?",
-                  "The Driver Station's voltage, robot disabled.", DISABLED,
+                  "Read the Driver Station's voltage with the robot disabled.", DISABLED,
                   "A flat battery browns the robot out as soon as anything pulls current.",
                   "Swap in a charged battery.", None, None, SEE_POWER,
                   tier=1, short="Battery 12.5 V at rest"),
@@ -2165,7 +2228,7 @@ SYMPTOMS = [
                       "drive at all.",
         "checks": [
             check("Is the battery at 12.5 V or more at rest?",
-                  "The Driver Station's voltage, robot disabled.", DISABLED,
+                  "Read the Driver Station's voltage with the robot disabled.", DISABLED,
                   "A flat or tired battery.", "Swap in a charged battery.", None, None, SEE_POWER,
                   tier=1, short="Battery 12.5 V at rest"),
             check("Is the robot powered: the roboRIO's Power light green and the PDH lit?",
@@ -2176,25 +2239,26 @@ SYMPTOMS = [
                   figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
             check("Is the driver's controller on Driver Station port 0, and do its sticks move on the "
                   "USB tab (the Gamepad tab in 2027)?",
-                  "The Driver Station's USB tab: drag the controllers to reorder them. The 2027 FIRST Driver "
-                  "Station's Gamepad tab works the same, and its Locked box keeps a controller on its port.", LAPTOP,
+                  "Open the Driver Station's USB tab and move a stick: drag the controllers to reorder them. The "
+                  "2027 FIRST Driver Station's Gamepad tab works the same, and its Locked box keeps a controller on "
+                  "its port.", LAPTOP,
                   "The controller is on another port, so the code reads sticks that never move.",
                   "Drag it to port 0 (the deadman's to port 1).", None,
                   tier=1, short="Controller on port 0"),
             check("Does every SPARK answer on CAN, with no faults?",
-                  "Live view, or the session's controllers step: a SPARK the robot can't hear is missing there. Its light "
-                  "blinking orange and yellow, slowly, is a CAN fault.", DISABLED,
+                  "Open the Live view, or the session's controllers step: a SPARK the robot can't hear is missing "
+                  "there. Its light blinking orange and yellow, slowly, is a CAN fault.", DISABLED,
                   "A break in the CAN chain: every SPARK past it is silent.",
                   "Wiggle along the chain to find it, robot disabled; then, robot off, reseat or "
                   "recrimp that plug.", None, {"monitor": ["faults"]}, SEE_CAN,
                   tier=2, short="Every SPARK on CAN",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
-                  "Battery unplugged. Measure at a SPARK's CAN plug or the PDH's CAN terminals.", DISABLED,
+                  "Unplug the battery. Measure at a SPARK's CAN plug or the PDH's CAN terminals.", DISABLED,
                   "About 120 ohms: the meter sees only one end (the PDH's TERM switch is off, or the chain is broken between "
                   "the meter and an end). About 40: one "
                   "terminator too many. No reading: the meter reaches neither end.",
-                  "The bus needs exactly two 120-ohm ends: the roboRIO and the PDH with TERM on.",
+                  "Give the bus exactly two 120-ohm ends: the roboRIO and the PDH with TERM on.",
                   None, None, SEE_CAN, tier=2, short="CAN reads 60 ohms, robot off"),
             check("Is every SPARK powered: its light on, its PDH breaker seated, its Powerpoles "
                   "clicked together?",
@@ -2220,8 +2284,9 @@ SYMPTOMS = [
                 "binding, the command, then the mechanism. Each check is one step of that path.",
         "checks": [
             check("Does the Driver Station list the controller?",
-                  "The Driver Station's USB tab (the Gamepad tab in 2027) lists every controller on the laptop. "
-                  "In 2026, pressing a button on one turns its name green there, which tells two alike apart.", LAPTOP,
+                  "Open the Driver Station's USB tab (the Gamepad tab in 2027): it lists every controller on the "
+                  "laptop. In 2026, pressing a button on one turns its name green there, which tells two alike "
+                  "apart.", LAPTOP,
                   "The laptop doesn't see the controller: a loose or worn USB cable, a hub with no power, or a "
                   "wireless controller that is asleep. The Driver Station also looks for a newly plugged-in "
                   "controller by itself only while the robot is disabled.",
@@ -2230,33 +2295,34 @@ SYMPTOMS = [
                   "another controller.",
                   None, tier=1, short="Laptop sees the controller"),
             check("Is each controller on the port the code reads it from?",
-                  "The code makes each controller with a port number: new CommandXboxController(0) reads port 0. "
-                  "The USB tab numbers its list from 0 at the top.", LAPTOP,
+                  "Find where the code makes each controller: new CommandXboxController(0) reads port 0. Compare "
+                  "it with the USB tab, which numbers its list from 0 at the top.", LAPTOP,
                   "A controller is on a port the code doesn't read, or two have traded places, so the code reads "
                   "buttons nobody is pressing.",
-                  "Drag each controller to its port on that tab. Dragging also locks it there, shown by an "
+                  "Drag each controller to its port on that tab: dragging also locks it there, shown by an "
                   "underline, so plugging it in again doesn't move it. To lock one that is already on its port, "
                   "double-click it (2027: check its Locked box).",
                   None, tier=1, short="Controller on the code's port"),
             check("Is the controller in the mode the code expects? (An Xbox controller has no switch: yes.)",
-                  "A Logitech F310 has a switch on its underside. X is the mode WPILib's XboxController reads. On D its "
-                  "triggers are plain buttons and its buttons have other numbers. Its MODE light should be off: "
-                  "lit, the D-pad and the left stick trade places.", LAPTOP,
+                  "Turn the controller over: a Logitech F310 has a switch on its underside. X is the mode WPILib's "
+                  "XboxController reads. On D its triggers are plain buttons and its buttons have other numbers. Its "
+                  "MODE light should be off: lit, the D-pad and the left stick trade places.", LAPTOP,
                   "The controller is in the other mode, so the button the code reads is a different button on it.",
                   "Robot disabled: slide the switch to X, and press MODE until its light is off. Then check its "
                   "port again: a controller that changes mode is listed as a new one.",
                   None, tier=1, short="Controller in X mode"),
             check("Does the button, stick or trigger itself work?",
-                  "The Joysticks tab, with the controller plugged into this laptop: a button lights while it is "
-                  "held, a stick should reach its edge every way, and a trigger should travel all the way.", LAPTOP,
+                  "Open the Joysticks tab, with the controller plugged into this laptop, and work each control. A "
+                  "button lights while it is held, a stick should reach its edge every way, and a trigger should "
+                  "travel all the way.", LAPTOP,
                   "That button, stick or trigger is worn out. The rest of the controller can still work.",
                   "Swap in another controller, and mark the worn one so it doesn't come back.",
                   {"type": "tab", "tab": "controllers", "why": "it lights each button as you press it and measures each stick, with no robot needed"},
                   tier=2, short="The button itself works"),
             check("Is that button bound in the code to what you expect?",
-                  "The code ties buttons to commands, most often in Robot or RobotContainer. controller.a().onTrue(...) "
-                  "starts a command once for each press. whileTrue(...) runs it only while the button is held. "
-                  "toggleOnTrue(...) starts it on one press and stops it on the next.", LAPTOP,
+                  "Find the button's line in the code, most often in Robot or RobotContainer. "
+                  "controller.a().onTrue(...) starts a command once for each press. whileTrue(...) runs it only "
+                  "while the button is held. toggleOnTrue(...) starts it on one press and stops it on the next.", LAPTOP,
                   "The button is bound to something else or to nothing, or bound the other way: onTrue where "
                   "whileTrue was meant.",
                   "Change the binding. Deploy. Try it with the robot on blocks.",
@@ -2267,7 +2333,7 @@ SYMPTOMS = [
                   "No bar: the press never reached a command. A bar an instant long: the command says it is "
                   "finished as soon as it starts. A bar cut short: another command that needs the same subsystem "
                   "took over, or its default command did.",
-                  "An instant one needs an end that waits for the job: until(...) with its sensor. For one cut "
+                  "Give an instant one an end that waits for the job: until(...) with its sensor. For one cut "
                   "short, find the other command that uses that subsystem: a subsystem runs one command at a time.",
                   None, tier=3, short="Its command runs when pressed"),
             check("Run another way, does the mechanism do its job?",
@@ -2285,8 +2351,9 @@ SYMPTOMS = [
                       "driver station, however the robot is turned.",
         "checks": [
             check("Does the drive command ask for field-relative driving?",
-                  "The default drive command: YAGSL's driveFieldOriented(...), or drive(..., fieldRelative "
-                  "true, ...). drive(...) with false, or speeds handed straight to drive(), is robot-centric.",
+                  "Read the default drive command in the code: YAGSL's driveFieldOriented(...), or drive(..., "
+                  "fieldRelative true, ...). drive(...) with false, or speeds handed straight to drive(), is "
+                  "robot-centric.",
                   LAPTOP,
                   "The code drives robot-centric, on purpose or by mistake.",
                   "Use driveFieldOriented, or pass true for field-relative.", None,
@@ -2315,14 +2382,15 @@ SYMPTOMS = [
                   "names the gyro it really is.", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading changes turned by hand"),
             check("Where the code turns field speeds into robot speeds itself, does it use the robot's heading?",
-                  "ChassisSpeeds.fromFieldRelativeSpeeds(..., angle): the angle should be the drive's own "
-                  "heading (getHeading() or getPose().getRotation()), not new Rotation2d() or 0.", LAPTOP,
+                  "Look in the code for ChassisSpeeds.fromFieldRelativeSpeeds(..., angle): the angle should be the "
+                  "drive's own heading (getHeading() or getPose().getRotation()), not new Rotation2d() or 0.", LAPTOP,
                   "A fixed angle of 0 makes field-relative the same as robot-centric.",
                   "Pass the drive's current heading.", None,
                   tier=2, short="Uses the robot's heading"),
             check("Zeroed facing away, then turned 90° by hand, does forward still drive away from the "
                   "driver station?",
-                  "On the floor, slowly.", FIELD,
+                  "Zero the gyro with the robot facing away, turn it 90° by hand, then push the stick "
+                  "forward slowly, on the floor.", FIELD,
                   "Something above is still robot-centric, or the gyro turns the wrong way.",
                   "Work back up this list; if forward is right but turning is flipped, see 'Goes the wrong way "
                   "for the stick'.",
@@ -2337,25 +2405,27 @@ SYMPTOMS = [
                       "wheel keeps turning.",
         "checks": [
             check("Let go, do both drive sticks read 0 on the Driver Station?",
-                  "Its USB tab (the Gamepad tab on the 2027 Driver Station): watch each axis with nobody "
-                  "touching it.", LAPTOP,
+                  "Open the Driver Station's USB tab (the Gamepad tab on the 2027 Driver Station) and watch each "
+                  "axis with nobody touching it.", LAPTOP,
                   "A stick rests a little off center, and the code drives that slowly.",
-                  "A deadband of 0.08 to 0.1 on each axis, or a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on each axis, or swap in a new controller.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Sticks read 0 let go"),
             check("Does every stick get a deadband where it enters the drive command?",
-                  "MathUtil.applyDeadband on getLeftY(), getLeftX() and getRightX().", LAPTOP,
+                  "Look in the drive command for MathUtil.applyDeadband on getLeftY(), getLeftX() and "
+                  "getRightX().", LAPTOP,
                   "Any stick drift at all moves the robot.",
                   "Add a deadband (0.08 to 0.1) to each, then square it, keeping its sign.", None,
                   tier=1, short="Every stick has a deadband"),
             check("Are the drive motors in brake mode while the robot is enabled?",
-                  "YAGSL: setMotorBrake(true) when enabled; each SPARK's idle mode in the code or the REV "
-                  "Hardware Client.", DISABLED,
+                  "Look in the code for YAGSL's setMotorBrake(true) when enabled, or read each SPARK's idle mode "
+                  "in the code or the REV Hardware Client.", DISABLED,
                   "Coast mode lets it roll on a slope or keep going after a push.",
-                  "Brake while enabled; coast only while disabled, so it can be pushed by hand.", None,
+                  "Set brake while enabled; coast only while disabled, so it can be pushed by hand.", None,
                   tier=1, short="Brake mode when enabled"),
             check("With the sticks let go, does every drive motor read 0 speed?",
-                  "Live view, enabled on blocks, nobody touching the controller.", BLOCKS,
+                  "Open the Live view with the robot enabled on blocks, nobody touching the controller, and "
+                  "read each drive motor's speed.", BLOCKS,
                   "A module is still told to drive: another command (an aim or auto command) never "
                   "ended, or a controller answers on another module's CAN ID.",
                   "Check that command's isFinished and its button binding (onTrue, not toggleOnTrue); "
@@ -2363,7 +2433,7 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "live", "why": "each motor's speed with the sticks let go"},
                   tier=2, short="Every wheel stops let go"),
             check("Sticks let go, does it hold its heading without turning?",
-                  "On the floor.", FIELD,
+                  "Enable on the floor, let go of the sticks and watch the robot's heading.", FIELD,
                   "It turns rather than slides.",
                   "See 'Turns or curves when it shouldn't'.", {"type": "troubleshoot", "symptom": "wont_drive_straight"},
                   tier=3, short="Holds its heading let go"),
@@ -2376,18 +2446,20 @@ SYMPTOMS = [
                       "driving hard or after a bump.",
         "checks": [
             check("Is the battery at 12.5 V or more at rest?",
-                  "The Driver Station's voltage, robot disabled.", DISABLED,
+                  "Read the Driver Station's voltage with the robot disabled.", DISABLED,
                   "A tired battery sags below brownout under load.",
                   "Swap in a charged battery; grade the team's batteries (Battery chip).", None, None,
                   SEE_POWER, tier=1, short="Battery 12.5 V at rest"),
             check("Is four times the drive current limit sensible for a 120 A main breaker: no 'could sag' and no "
                   "'above where the wheels slip' line in the Config tab's check?",
-                  "Config tab: its check estimates where the wheels slip, and the lowest voltage these limits allow.", DISABLED,
+                  "Open the Config tab and read its check. It estimates where the wheels slip, and the "
+                  "lowest voltage these limits allow.", DISABLED,
                   "Four drive motors at a high limit draw far more than the breaker and the battery sustain.",
                   "Lower the drive current limit: the check's line gives a number.", None,
                   {"lint": ["drive_current_over_traction", "brownout_budget"]}, tier=1, short="Drive limits fit 120 A breaker"),
             check("Did the robot code keep running: no crash in the Driver Station's last log?",
-                  "Check the networks reads the Driver Station's last log; a crash is listed with the robot's messages.", LAPTOP,
+                  "Run the network check. It reads the Driver Station's last log; a crash is listed with "
+                  "the robot's messages.", LAPTOP,
                   "A crash stops every motor until the code starts again: from the field it looks "
                   "like a reboot, with the battery fine.",
                   "Read the crash's first lines: the exception names the file and the line. Fix that, and deploy.",
@@ -2401,19 +2473,19 @@ SYMPTOMS = [
                   tier=2, short="SB50 latched, lugs tight",
                   figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
             check("Robot off, is every Powerpole pair slid together flush, each contact clicked into its housing?",
-                  "SPARK power and motor leads: push each pair together, tug each wire. A contact that "
-                  "pushes back into its housing wasn't clicked in.", DISABLED,
+                  "Push each Powerpole pair on the SPARK power and motor leads together, and tug each wire. A "
+                  "contact that pushes back into its housing wasn't clicked in.", DISABLED,
                   "A contact sitting back, or a pair half-mated, opens on a bump or under load: that "
                   "SPARK browns out.",
-                  "Robot off: push the contact in until it clicks (crimp it again if it won't), slide the "
-                  "pair together on its dovetails until flush. 12 AWG on a 40 A breaker.",
+                  "Robot off: push the contact in until it clicks (crimp it again if it won't), slide the pair "
+                  "together on its dovetails until flush. Use 12 AWG wire on a 40 A breaker.",
                   None, None, None, tier=2, short="Powerpoles clicked and flush",
                   figure={"src": "img/ts/powerpole-seat.svg", "alt": "A red and black Powerpole pair slid together until flush, and a contact not clicked into its housing."}),
             check("Robot off, is every wire at the PDH clamped: lever down, bare copper only, one wire each?",
                   "Tug each wire at the PDH. Channels 0-19 strip 0.5 in; the main input 0.75 in.", DISABLED,
                   "A lever left up, insulation under the clamp or splayed strands lose contact under "
                   "load: that channel's device resets, or the whole robot browns out at the main input.",
-                  "Robot off: lever up, strip to length, insert fully, lever down, tug. One wire per "
+                  "Robot off: lever up, strip to length, insert fully, lever down, tug. Put one wire in each "
                   "terminal (R618).",
                   None, None, None, tier=2, short="PDH terminals clamped",
                   figure={"src": "img/ts/wago-pdh.svg", "alt": "A REV PDH lever terminal: lever up, insert the wire stripped 0.5 in, lever down, tug; the lever left up, insulation under the clamp and splayed strands are wrong."}),
@@ -2422,12 +2494,12 @@ SYMPTOMS = [
                   "Tug each: they mustn't move. Strip about 5/16 in, no whiskers outside the hole.", DISABLED,
                   "A wire loose at the roboRIO's CAN terminal drops the whole bus; one at the radio's "
                   "input reboots the radio and the link drops; one at the Canandgyro loses the heading.",
-                  "Robot off: hold the button down, insert the wire fully, release, tug. One wire per "
-                  "hole (R716).",
+                  "Robot off: hold the button down, insert the wire fully, release, tug. Put one wire in each hole "
+                  "(R716).",
                   None, None, None, tier=2, short="Push-button terminals held",
                   figure={"src": "img/ts/weidmuller.svg", "alt": "A Weidmüller push-button terminal: press, insert the stripped wire fully, release, tug; whiskers, clamped insulation and two wires in one hole are wrong."}),
             check("Robot off, is every ferrule full: all strands inside the sleeve, crimped square?",
-                  "The radio PoE adapter's leads into PDH 20-22, and any stranded wire in a lever or "
+                  "Look at the radio PoE adapter's leads into PDH 20-22, and at any stranded wire in a lever or "
                   "push-button terminal.", DISABLED,
                   "A stray strand shorts to the next terminal; a loose ferrule pulls out: the radio or "
                   "the roboRIO reboots.",
@@ -2463,19 +2535,19 @@ SYMPTOMS = [
                   {"monitor": ["faults"]}, SEE_CAN, tier=2, short="Wiggle test clean",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Does the Driver Station log show no brownouts while driving hard?",
-                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Run the network check. It reads the newest Driver Station log.", FIELD,
                   "The battery or its wiring can't hold the voltage under load.",
                   "Charge or swap the battery, then work back up this list: its leads, the main breaker, "
                   "the current limits.", NETCHECK, {"net": ["dslog-brownout"]},
                   tier=3, short="No brownouts under load",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the Driver Station log show the link steady: under 5% of packets lost, and a trip time under 20 ms?",
-                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Run the network check. It reads the newest Driver Station log.", FIELD,
                   "The radio link drops or lags.",
                   "See 'The robot keeps losing communication'.", NETCHECK,
                   {"net": ["dslog-loss", "dslog-trip"]}, tier=3, short="Link steady in the log"),
             check("Do the motors stay under 70 °C, with no stalls?",
-                  "The Motors panel: temperatures and stall time.", FIELD,
+                  "Read the temperatures and the stall time in the Motors panel.", FIELD,
                   "A hot or stalled motor is cut back by the motor guard: it feels like the robot cutting out.",
                   "See 'A motor gets hot, goes weak or cuts out'.",
                   {"type": "troubleshoot", "symptom": "motor_hot"},
@@ -2529,13 +2601,14 @@ SYMPTOMS = [
                   figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
             check("Is the electrical system isolated from the frame: more than 120 ohms from either PDH input "
                   "to the frame?",
-                  "Robot off, battery out: a multimeter on ohms from the PDH's + terminal to bare frame, then "
+                  "Robot off, battery out: put a multimeter on ohms from the PDH's + terminal to bare frame, then "
                   "from its - terminal. A good robot reads no connection at all.", DISABLED,
                   "A wire or a device case touching the frame lets a hit's static discharge, or a short, "
                   "reach the electronics: the roboRIO or the radio resets.",
-                  "Find the touch (a nicked wire on a frame edge, or a camera, light or sensor with a grounded case) and insulate "
-                  "it. The Game Manual requires the isolation (R611 in 2026: more than 120 ohms). Motor controllers with "
-                  "metal cases are isolated inside and may sit on the frame.", None, None, None, tier=2,
+                  "Find the touch (a nicked wire on a frame edge, or a camera, light or sensor with a grounded "
+                  "case) and insulate it: the Game Manual requires the isolation (R611 in 2026: more than 120 ohms). "
+                  "Leave motor controllers with metal cases on the frame: they are isolated inside and may sit "
+                  "there.", None, None, None, tier=2,
                   short="Frame isolated, over 120 ohms"),
             check("Do the roboRIO, radio and SPARKs sit firm, with no metal chips inside or around them?",
                   "Push each; look in their vents and under them.", DISABLED,
@@ -2543,7 +2616,7 @@ SYMPTOMS = [
                   "Robot off: blow out the chips, cover the vents while drilling or cutting, mount each part firm.",
                   None, None, None, tier=2, short="Parts firm, no metal chips"),
             check("Does the Driver Station log show no brownout at the hit?",
-                  "The network check reads the newest Driver Station log.", FIELD,
+                  "Run the network check. It reads the newest Driver Station log.", FIELD,
                   "Pushing against a wall stalls all four drive motors; at a high current limit they pull "
                   "the battery below the brownout voltage (6.3 V on a roboRIO 1, about 6.75 V on a roboRIO 2) and the "
                   "roboRIO cuts the motors.",
@@ -2552,18 +2625,18 @@ SYMPTOMS = [
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the robot code keep running after the hit: Robot Code stays green, no crash in the "
                   "Driver Station's messages?",
-                  "The Driver Station's messages after the hit; a crash prints an exception and Robot Code "
+                  "Read the Driver Station's messages after the hit. A crash prints an exception and Robot Code "
                   "goes red, then green as the code restarts.", FIELD,
                   "The hit made the code throw: a mechanism past a limit, a divide by a near-zero speed, or "
                   "a sensor reading that jumped.",
                   "Read the exception's first lines for the file and line; guard that code.", None, None,
                   None, tier=3, short="Code keeps running after a hit"),
             check("Pushing against a wall, do the drive motors stay under 70 °C, with no long stall?",
-                  "The Motors panel: temperatures and stall time.", FIELD,
+                  "Read the temperatures and the stall time in the Motors panel.", FIELD,
                   "Holding the stick into a wall stalls the drive motors; they heat, and the motor guard "
                   "cuts them back, so the robot feels dead.",
-                  "Drivers: back off a wall instead of pushing it. Keep the drive current limit near the slip "
-                  "current.", {"type": "troubleshoot", "symptom": "motor_hot"},
+                  "Tell the drivers to back off a wall instead of pushing it. Keep the drive current limit near "
+                  "the slip current.", {"type": "troubleshoot", "symptom": "motor_hot"},
                   {"monitor": ["stall", "motor_hot", "hot"]}, tier=3, short="Motors cool against a wall"),
         ],
     },
@@ -2580,17 +2653,17 @@ SYMPTOMS = [
                 "the first silent controller says where to look. Each check is one step along that chain.",
         "checks": [
             check("Is every silent controller powered: its light on?",
-                  "A controller with no power is as silent as one with a broken CAN wire. Look at each one's "
-                  "light; the Wiring tab says which PDH port feeds it.", DISABLED,
+                  "Look at each silent controller's light; the Wiring tab says which PDH port feeds it. A "
+                  "controller with no power is as silent as one with a broken CAN wire.", DISABLED,
                   "No power reaches it: a breaker not seated, or a Powerpole pair not clicked together.",
                   "Robot off: reseat its breaker and push the Powerpoles together until they click. Power up "
                   "and see whether the robot hears it.",
                   None, None, SEE_FEED, tier=1, short="Silent ones have power",
                   figure={"src": "img/ts/pdh-channel.svg", "alt": "A REV PDH channel with its breaker lifted and the light red, beside a seated breaker with the light off."}),
             check("Robot on and disabled: does the robot hear every controller on the chain?",
-                  "The Wiring tab draws the chain in cable order and marks each controller the robot hears. "
-                  "Count from the roboRIO: the break is just before the first silent one. One silent controller "
-                  "with others heard on both sides: its own two plugs.", DISABLED,
+                  "Open the Wiring tab: it draws the chain in cable order and marks each controller the robot "
+                  "hears. Count from the roboRIO: the break is just before the first silent one. One silent "
+                  "controller with others heard on both sides: its own two plugs.", DISABLED,
                   "A break in the chain: a plug out, a wire pulled from its crimp, or a cut cable. Every device "
                   "past it is silent.",
                   "Robot off. Reseat the plug before the first silent controller and tug each of its wires. "
@@ -2599,8 +2672,8 @@ SYMPTOMS = [
                   {"monitor": ["module_off_can"]}, SEE_CAN, tier=1, short="Every controller heard",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Does every device on the bus have its own CAN ID, the one the code names?",
-                  "The REV Hardware Client, with the laptop on one SPARK's USB port, lists the bus's other "
-                  "devices beside it, each with its ID.", DISABLED,
+                  "Plug the laptop into one SPARK's USB port and open the REV Hardware Client. It lists the bus's "
+                  "other devices beside it, each with its ID.", DISABLED,
                   "Two devices answer to one ID, or a swapped-in controller still has the ID it came with (a "
                   "SPARK MAX fresh from its box is ID 0): the code's commands reach the wrong one, and their "
                   "replies collide.",
@@ -2608,13 +2681,13 @@ SYMPTOMS = [
                   "REV Hardware Client. Label it if it has none.",
                   None, {"lint": ["can_duplicate"]}, None, tier=1, short="Each device its own ID"),
             check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
-                  "Battery unplugged. Measure at a SPARK's CAN plug or the PDH's CAN terminals. The Wiring "
-                  "tab's Termination check takes your reading with the far terminator in and out, and names "
-                  "the end that is missing.", DISABLED,
+                  "Unplug the battery. Measure at a SPARK's CAN plug or the PDH's CAN terminals. The Wiring tab's "
+                  "Termination check takes your reading with the far terminator in and out, and names the end that "
+                  "is missing.", DISABLED,
                   "About 120 ohms: the meter sees only one end (the PDH's TERM switch is off, or the chain is "
                   "broken between the meter and an end). About 40: one terminator too many. No reading: the "
                   "meter reaches neither end.",
-                  "The bus needs exactly two 120-ohm ends: the roboRIO and the PDH with TERM on.",
+                  "Give the bus exactly two 120-ohm ends: the roboRIO and the PDH with TERM on.",
                   {"type": "tab", "tab": "wiring", "panel": "w-ohms-panel", "name": "Termination check",
                    "why": "it takes your two meter readings and names the end that is missing"},
                   None, SEE_CAN, tier=2, short="CAN reads 60 ohms, robot off"),
@@ -2627,8 +2700,8 @@ SYMPTOMS = [
                   None, None, SEE_CAN, tier=2, short="CAN plugs latched",
                   figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
             check("Robot disabled, does a wiggle of each cable leave every controller on the bus?",
-                  "The Wiring tab's Wiggle test walks you along the chain a cable at a time while it watches "
-                  "which controllers the robot hears: the step where one blinks off is the bad spot.", DISABLED,
+                  "Run the Wiring tab's Wiggle test. It walks you along the chain a cable at a time while it "
+                  "watches which controllers the robot hears: the step where one blinks off is the bad spot.", DISABLED,
                   "A connector that opens when moved: on the field, a bump does the same.",
                   "Robot off, then reseat or recrimp the plug that dropped it. Tie the cable down a few "
                   "inches from the plug, so a pull lands on the tie.",
@@ -2636,8 +2709,8 @@ SYMPTOMS = [
                    "why": "it walks the chain with you and marks the step where a controller blinks off"},
                   None, SEE_CAN, tier=2, short="Wiggle test finds no blink"),
             check("Robot on: are the bus's own error counts at zero, with no shut-downs?",
-                  "The Wiring tab's Where to look reads the roboRIO's counters for the bus. Errors above zero "
-                  "mean bad frames are on the wire now. A shut-down (bus-off) means sending kept failing.",
+                  "Open the Wiring tab's Where to look: it reads the roboRIO's counters for the bus. Errors above "
+                  "zero mean bad frames are on the wire now. A shut-down (bus-off) means sending kept failing.",
                   DISABLED,
                   "Something garbles the frames: CAN-H and CAN-L crossed or shorted at one joint, a wire "
                   "rubbed bare on the frame, the wrong number of terminators, or a device that is failing.",
@@ -2647,15 +2720,15 @@ SYMPTOMS = [
                   {"type": "tab", "tab": "wiring", "why": "its Where to look lists the bus's error counts"},
                   None, SEE_CAN, tier=3, short="Bus error counts at zero"),
             check("In the last match log, did every controller stay on the bus?",
-                  "Check the networks reads the newest Driver Station log and the robot's own: which "
+                  "Run the network check. It reads the newest Driver Station log and the robot's own: which "
                   "controller dropped, when, and for how long.", LAPTOP,
                   "It drops only while the robot drives or is hit: a plug or a crimp that opens when shaken.",
-                  "The log names the controller. Reseat and tie down the plugs on both sides of it, then run "
-                  "the wiggle test there. Drops at a hit: see Dies or stops after hitting a wall.",
+                  "Read the controller's name in the log. Reseat and tie down the plugs on both sides of it, then "
+                  "run the wiggle test there. If it drops at a hit, see Dies or stops after hitting a wall.",
                   NETCHECK, {"net": ["dslog-can-gone", "dslog-spark-quiet", "dslog-pdh-gone", "robotlog-can-gone",
                                      "robotlog-spark-quiet"]}, SEE_CAN, tier=3, short="No drops in the match log"),
             check("Is the CAN bus under 70% busy?",
-                  "The network check reads it from the newest Driver Station log.", LAPTOP,
+                  "Run the network check. It reads it from the newest Driver Station log.", LAPTOP,
                   "A busy bus delivers frames late: commands act late, and readings that come late print as "
                   "timeouts.",
                   "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
@@ -2673,35 +2746,36 @@ SYMPTOMS = [
                 "It isn't on the data port, where the steering's absolute encoder plugs in.",
         "checks": [
             check("Is every SPARK's firmware the robot code's year: 26.x for 2026 code, 27.x for 2027 code?",
-                  "The Motors tab, or the REV Hardware Client: each SPARK's firmware.", LAPTOP,
+                  "Open the Motors tab, or the REV Hardware Client, and read each SPARK's firmware.", LAPTOP,
                   "On 2026 code, 27.x firmware drops the conversion factors the library sets, so distances "
                   "and speeds come out in rotations: wrong.",
                   "Install the firmware of the code's year with REV Hardware Client 2.",
                   {"type": "tab", "tab": "motors", "why": "it lists every SPARK's firmware"},
                   tier=1, short="SPARK firmware: the code's year"),
             check("Do all four modules have the same drive inversion in their files?",
-                  "Config tab.", DISABLED,
+                  "Open the Config tab and compare the four modules' drive inversion.", DISABLED,
                   "One module's drive was inverted to hide an offset 180° out.",
                   "Capture that module's offset again, bevel gear LEFT, and match its drive inversion.",
                   {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
                   tier=1, short="Same drive inversion, all four"),
             check("Rolling each wheel forward by hand, does only its own drive distance count up?",
-                  "Robot disabled, motors coasting: one wheel at a time.", DISABLED,
+                  "Roll one wheel at a time forward by hand, robot disabled and motors coasting, and "
+                  "watch the drive distances.", DISABLED,
                   "Nothing moves: that encoder isn't read. Counts down: inverted.drive is wrong. "
                   "Another corner moves: CAN IDs are swapped between two module files.",
-                  "Not read: the next check. Down: flip inverted.drive in that file. Another corner: "
-                  "see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
+                  "If nothing is read, go on to the next check. If it counts down, flip inverted.drive in that "
+                  "file. If another corner counts, see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
                   handtest="wheel", tier=2, short="Each wheel counts up, alone",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
             check("Is the motor's sensor connection seated: a NEO's cable firm in the SPARK MAX's ENCODER "
                   "port, a Vortex's docking screws all in?",
-                  "Robot off: look and push.", DISABLED,
+                  "Robot off: look at each connection and push it home.", DISABLED,
                   "Without its sensor cable a brushless motor doesn't run and reads nothing.",
                   "Robot off: seat the sensor plug, or tighten the Vortex's docking screws.", None,
                   None, SEE_FAULT, tier=2, short="Sensor cable or dock seated"),
             check("Driving slowly on the floor, does every wheel's speed have the same sign as its "
                   "command?",
-                  "Live view: the speed arrows against their faint setpoint arrows.", FIELD,
+                  "Open the Live view and compare the speed arrows with their faint setpoint arrows.", FIELD,
                   "That wheel is being dragged backward by the other three: it points 180° from where the code thinks, or its "
                   "drive motor is inverted. On blocks this always reads fine: a brushless motor's encoder counts with its motor.",
                   "See 'One wheel drives backwards or fights the others': it finds which.",
@@ -2709,13 +2783,13 @@ SYMPTOMS = [
                   tier=2, short="Speed sign matches the command"),
             check("Driving straight on the floor, do all four modules report the same distance "
                   "(within 3%)?",
-                  "Live view while driving straight.", FIELD,
+                  "Open the Live view while driving straight and compare the four modules' distances.", FIELD,
                   "One module's drive gear ratio or wheel size in the files differs from the robot.",
                   "See 'A module seems geared differently'.",
                   {"type": "troubleshoot", "symptom": "gear_ratio"}, {"monitor": ["drive_ratio_mismatch"]},
                   tier=3, short="All four report one distance"),
             check("Does the straight-line test agree with a tape measure within 1%?",
-                  "Straight test, then enter the tape distance.", FIELD,
+                  "Run the Straight test, then enter the tape distance.", FIELD,
                   "The wheel diameter in the config isn't the real one.",
                   "Apply the measured wheel scale.", {"type": "run", "test": "straight", "env": FIELD},
                   tier=3, short="Straight test matches the tape"),
@@ -2728,20 +2802,21 @@ SYMPTOMS = [
                       "wrong way; field-relative driving wanders.",
         "checks": [
             check("Does the Live view's gyro say connected and ready?",
-                  "Live tab, the Gyro panel; on the navX, its 3.3V light is on.", DISABLED,
+                  "Open the Live tab and read the Gyro panel. On the navX, its 3.3V light is on.", DISABLED,
                   "Not powered, not seated, still calibrating, or faulted.",
                   "Robot off: reseat the navX on the MXP port. Then power on with the robot still.",
                   None, {"monitor": ["gyro_problem"]}, tier=1, short="Gyro connected and ready"),
             _gyro_powered(),
             check("Was the robot still and flat for the first seconds after power-on, until the navX's "
                   "CAL light went off?",
-                  "About a second on a navX2, up to about 15 s on an older navX.", DISABLED,
+                  "Watch the navX's CAL light after power-on, with nobody touching the robot. It goes off "
+                  "after about a second on a navX2, up to about 15 s on an older navX.", DISABLED,
                   "It calibrated while moving: its heading drifts.",
                   "Power on with the robot still and flat, and wait for CAL to go off.", None,
                   tier=1, short="Still while it calibrated"),
             check("Does swervedrive.json name the gyro the robot really has (navx_spi for a navX on the "
                   "MXP port)?",
-                  "Config tab: the gyro's type (imu.type; gyro.type on 2027 code).", LAPTOP,
+                  "Open the Config tab and read the gyro's type (imu.type; gyro.type on 2027 code).", LAPTOP,
                   "YAGSL looks for a different gyro and reads nothing.",
                   "Set it to the gyro fitted.", None, tier=1, short="swervedrive.json names it"),
             check("Robot off, is the navX seated firmly on the MXP port, with its lid on?",
@@ -2755,8 +2830,8 @@ SYMPTOMS = [
                   "Tug each wire; read the colored labels beside the terminals. Its light shows it has "
                   "power and CAN.", DISABLED,
                   "A wire loose or in the wrong terminal: no CAN, so no heading, or no power at all.",
-                  "Robot off: press the button, insert the stripped wire fully, release, tug; match the "
-                  "colors. 4.3 to 16 V.", None,
+                  "Robot off: press the button, insert the stripped wire fully, release, tug; match the colors. "
+                  "Power it with 4.3 to 16 V.", None,
                   tier=2, short="Canandgyro wires held",
                   figure={"src": "img/ts/canandgyro.svg", "alt": "A Canandgyro from above with its four push-button terminals, VIN red, GND black, CANH yellow, CANL green, and a wire of each color pushed into its terminal."}),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
@@ -2765,13 +2840,15 @@ SYMPTOMS = [
                   "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
-                  "The Guide's Sensor health step, or the Live view's Gyro check.", DISABLED,
+                  "Run the Guide's Sensor health step, or the Live view's Gyro check, with the robot "
+                  "sitting still.", DISABLED,
                   "The gyro drifts: it calibrated while moving, or it's mounted loosely.",
                   "Power on with the robot still; mount the gyro solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}},
                   tier=2, short="Heading steady for a minute"),
             check("Does the spin test show gyro and wheels agreeing?",
-                  "Tune drive train, Spin, on the floor.", FIELD,
+                  "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the "
+                  "gyro and the wheels.", FIELD,
                   "The gyro's scale, or the module locations, are off.",
                   "Measure the module locations axle to axle; check the gyro type.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Spin test agrees"),
@@ -2788,25 +2865,26 @@ SYMPTOMS = [
                 "does with it. Each check is one step of that path.",
         "checks": [
             check("Is the sensor lined up with what it senses, and powered?",
-                  "A beam break has two halves that must face each other, and both need power. A magnetic switch "
-                  "needs its magnet to pass close: REV's sees its own magnet about 0.4 in (10 mm) from its top. A "
-                  "lever switch needs the mechanism to push its lever to the click. A SystemCore's power pin gives "
-                  "3.3 V where a roboRIO's gives 5 V: a sensor that needs 5 V won't run from it.", DISABLED,
+                  "Look at the sensor and at what it senses. A beam break has two halves that must face each "
+                  "other, and both need power. A magnetic switch needs its magnet to pass close: REV's sees its own "
+                  "magnet about 0.4 in (10 mm) from its top. A lever switch needs the mechanism to push its lever to "
+                  "the click. A SystemCore's power pin gives 3.3 V where a roboRIO's gives 5 V: a sensor that needs "
+                  "5 V won't run from it.", DISABLED,
                   "The sensor never sees the thing it is there for, or has no power to say so.",
                   "Line the two halves up and tighten them. Move the bracket so the magnet passes closer or the "
                   "lever is pushed all the way. Check the power wire at both ends.",
                   None, tier=1, short="Sensor lined up, powered"),
             check("Is its cable seated in the port the code reads?",
-                  "The code makes each one with a port number: new DigitalInput(3) reads DIO 3. The roboRIO's case "
-                  "marks the three rows of pins: S for signal, 5V and ground. A plug turned around puts the signal "
-                  "wire on ground.", DISABLED,
+                  "Follow its cable to its port and read the port's number. The code makes each one with a port "
+                  "number: new DigitalInput(3) reads DIO 3. The roboRIO's case marks the three rows of pins: S for "
+                  "signal, 5V and ground. A plug turned around puts the signal wire on ground.", DISABLED,
                   "The sensor is on another port than the code reads, or its plug is turned around or half out.",
-                  "Move it to the port the code names, signal wire on S. Push it in until it seats. Hot glue or a "
-                  "clip keeps it there.",
+                  "Move it to the port the code names, signal wire on S. Push it in until it seats. Keep it there "
+                  "with hot glue or a clip.",
                   None, tier=1, short="Cable in the code's port"),
             check("Robot disabled: does its reading change when you work it by hand?",
-                  "Design check's Every sensor reads shows each sensor as the robot reads it, and ticks it the "
-                  "moment it changes. Press the switch, block the beam or pass the magnet. A sensor the code "
+                  "Open Design check's Every sensor reads: it shows each sensor as the robot reads it, and ticks "
+                  "it the moment it changes. Press the switch, block the beam or pass the magnet. A sensor the code "
                   "reads shows there once the code registers it (tune.watchSensor).", DISABLED,
                   "The signal doesn't reach the controller: a broken wire, a pulled pin or a dead sensor.",
                   "Swap in a cable that is known to work. If it still reads nothing, swap the sensor. Work it by hand after "
@@ -2815,10 +2893,10 @@ SYMPTOMS = [
                    "why": "its live readout ticks each sensor the moment it changes"},
                   tier=1, short="Reading changes by hand"),
             check("Does it read the way round the code expects?",
-                  "A roboRIO and a SystemCore both pull an input up inside, so with nothing closing it to ground it "
-                  "reads true. A normally open switch reads true when free and false when pressed, and the usual "
-                  "beam break reads false while its beam is blocked. Code often flips it where it reads it: "
-                  "!beam.get().", DISABLED,
+                  "Find the line in the code that reads it, and compare it with what the sensor does. A roboRIO "
+                  "and a SystemCore both pull an input up inside, so with nothing closing it to ground it reads "
+                  "true. A normally open switch reads true when free and false when pressed, and the usual beam "
+                  "break reads false while its beam is blocked. Code often flips it where it reads it: !beam.get().", DISABLED,
                   "The code has it backwards: it takes free for pressed, or a clear beam for a piece.",
                   "Flip it in the code, in the one place the sensor is read. Don't rewire to fix code. Deploy. "
                   "Work the sensor by hand and watch what the mechanism's code does.",
@@ -2835,13 +2913,14 @@ SYMPTOMS = [
                    "why": "its live readout ticks each sensor the moment it changes"},
                   tier=2, short="Reading holds steady"),
             check("When it switches, does the code do what it should: stop, hold or move on?",
-                  "The match log beside this walk shows which command ran and when (Match log, then Read again). A "
-                  "command that should end on the sensor shows there ending, or running on.", BLOCKS,
+                  "Work the sensor while its command runs, then open Match log beside this walk and press Read "
+                  "again. It shows which command ran and when: a command that should end on the sensor shows there "
+                  "ending, or running on.", BLOCKS,
                   "The reading is right and the code doesn't use it: the command has no end on that sensor, or "
                   "reads another one.",
-                  "Give the command its end: .until(...) with that sensor's reading. An end a mechanism must never "
-                  "pass is safer in the SPARK itself: wire the switch to its limit input and turn that limit on in "
-                  "the SPARK's settings. Deploy. Test slowly.",
+                  "Give the command its end: .until(...) with that sensor's reading. For an end a mechanism must "
+                  "never pass, use the SPARK itself, which is safer: wire the switch to its limit input and turn "
+                  "that limit on in the SPARK's settings. Deploy. Test slowly.",
                   None, tier=3, short="Code acts on the sensor"),
         ],
     },
@@ -2854,8 +2933,8 @@ SYMPTOMS = [
                 "the checks for when one is, a Luma P1 or P2 (the team's are P2s with the PoE module).",
         "checks": [
             check("Does the camera's PhotonVision page open (its address, port 5800)?",
-                  "A browser on the robot network: the camera's static address, e.g. 10.TE.AM.11:5800 "
-                  "(photonvision.local:5800 finds it too, while it is the only camera on).",
+                  "Open a browser on the robot network and go to the camera's static address, e.g. "
+                  "10.TE.AM.11:5800 (photonvision.local:5800 finds it too, while it is the only camera on).",
                   LAPTOP,
                   "The camera isn't powered, isn't on the robot network, or has another address.",
                   "Check its power and Ethernet; give it the team's static address.", None,
@@ -2869,41 +2948,44 @@ SYMPTOMS = [
                   "A VRM can't supply a P2 enough, passive 12 V PoE can't power it at all, and PoE without the "
                   "module gives it nothing: it stays dark, or keeps restarting.",
                   "Power it as Luma says: PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
-                  "connector from a PDH port with a 5 or 10 A fuse. A blinking PoE light on the switch is a fault "
-                  "on that port: plug it in again with a store-bought cable.",
+                  "connector from a PDH port with a 5 or 10 A fuse. If the PoE light on the switch blinks, that port "
+                  "has a fault: plug it in again with a store-bought cable.",
                   {"type": "tab", "tab": "wiring", "panel": "w-net", "name": "Cameras: power and Ethernet",
                    "why": "it draws each camera's power from the design file and checks it"},
                   diagram=SEE_CAMERA_POWER, tier=1, short="P2 powered as Luma allows"),
             check("Is the camera's name in PhotonVision exactly the name in the robot code?",
-                  "PhotonVision's camera page against the robot code's camera name.", LAPTOP,
+                  "Compare the name on PhotonVision's camera page with the camera name in the robot code.", LAPTOP,
                   "With the wrong name there are no poses. Every 5 seconds the Driver Station's messages say 'not found on "
                   "NetworkTables. Double check that your camera names match!', with the names PhotonVision has.",
                   "Make the two names match exactly.", None, tier=1, short="Camera name matches the code"),
             check("Is the camera's PhotonVision the same version as the robot code's PhotonLib?",
-                  "Calibrate: Camera lens. Connect to the camera shows both.", LAPTOP,
+                  "Open Calibrate: Camera lens and press Connect to the camera. It shows both versions.", LAPTOP,
                   "PhotonVision and PhotonLib must match. When they differ PhotonLib stops the robot code: the Driver "
                   "Station's messages say 'does not match coprocessor version'.",
                   "Update both to the same release.", {"type": "tab", "tab": "calibrate", "panel": "cal-lens", "name": "Camera lens", "why": "its camera steps check it"}, tier=1, short="PhotonVision matches PhotonLib"),
             check("Is the AprilTag pipeline set: family 36h11, 3D on, multi-target on, tag size 0.1651 m?",
-                  "PhotonVision's pipeline page. On PhotonVision 2026 its type is AprilTag (ArUco is a type of "
-                  "its own). PhotonVision 2027 has one AprilTag pipeline: its Algorithm choice, on its AprilTag "
-                  "tab, picks UMich or ArUco.", LAPTOP,
+                  "Open PhotonVision's pipeline page and read its settings. On PhotonVision 2026 its type is "
+                  "AprilTag (ArUco is a type of its own). PhotonVision 2027 has one AprilTag pipeline: its Algorithm "
+                  "choice, on its AprilTag tab, picks UMich or ArUco.", LAPTOP,
                   "A wrong family or tag size gives no tags, or poses at the wrong distance.",
                   "Set the pipeline as docs/VISION_LUMA_PHOTONVISION.md says. On 2027 keep Algorithm on UMich "
                   "(the default, more accurate) unless the frame rate is too low.", None,
                   tier=1, short="AprilTag pipeline set"),
             check("Is the camera calibrated at the pipeline's resolution, mean error under about 1 px, "
                   "and its lens not refocused since?",
-                  "Calibrate: Camera lens.", DISABLED,
+                  "Open Calibrate: Camera lens and read the camera's calibration: its resolution and its "
+                  "mean error.", DISABLED,
                   "Uncalibrated (a Luma ships that way) or refocused since: every pose is off.",
                   "Calibrate it again, the tool leading.", {"type": "tab", "tab": "calibrate", "panel": "cal-lens", "name": "Camera lens", "why": "its camera steps check it"}, tier=2, short="Lens calibrated, under 1 px"),
             check("Is the camera mounted solidly, and its place on the robot measured?",
-                  "Calibrate: Camera positions.", DISABLED,
+                  "Try to move the camera's mount by hand: it should not give. Then open Calibrate: "
+                  "Camera positions and read where it says the camera is.", DISABLED,
                   "A camera that moves, or sits somewhere other than the code thinks, puts every pose off.",
                   "Fix the mount; measure its position with the tool, save, redeploy.", {"type": "tab", "tab": "calibrate", "panel": "cal-camera", "name": "Camera positions", "why": "its camera steps check it"},
                   tier=2, short="Mounted solid, place measured"),
             check("On the field, do vision poses sit close to odometry, with most estimates accepted?",
-                  "Live tab: vision poses beside odometry, with accepted and rejected counts.", FIELD,
+                  "Open the Live tab and compare the vision poses with odometry. It shows accepted and "
+                  "rejected counts.", FIELD,
                   "A wrong camera position, the wrong field layout (2026 welded or AndyMark, up to "
                   "1.4 in apart) or a bad calibration.",
                   "Measure the position again; use the event's layout; survey the field (Calibrate, "
@@ -2933,8 +3015,8 @@ SYMPTOMS = [
                            "focus": [_spot("breaker", "Its supply: a PDH channel and its breaker")]},
                   tier=1, short="LED controller has power"),
             check("Does the Live tab's LEDs panel show what the code should be asking for now?",
-                  "Live tab, LEDs: each controller the code registered, with the pattern or colors "
-                  "it is sending.", LAPTOP,
+                  "Open the Live tab's LEDs panel. It lists each controller the code registered, with the pattern "
+                  "or colors it is sending.", LAPTOP,
                   "The code isn't asking for what you expect, or never registered the controller "
                   "(no LEDs panel at all).",
                   "Fix the code's logic for that state. To see a controller here, register it: "
@@ -2943,13 +3025,13 @@ SYMPTOMS = [
                   tier=1, short="Live shows what the code asks"),
             check("Where the Live tab shows what a device reports back, is it good: a PDH switch "
                   "reporting on, a Limelight answering, a ConnectorX connected?",
-                  "Live tab, LEDs: the \"It reports\" line under each device that can say something "
-                  "back (a Blinkin and a strip can't).", LAPTOP,
+                  "Open the Live tab's LEDs panel and read the \"It reports\" line under each device that can say "
+                  "something back (a Blinkin and a strip can't).", LAPTOP,
                   "The device says what is wrong: a PDH switch off, a camera that doesn't answer, a "
                   "ConnectorX not connected.",
-                  "A switch off: the code never turns it on, or turns it off; Try a pattern, On, to "
-                  "check the strip. No answer from the camera: its power and Ethernet, and the name "
-                  "the code gives it. Not connected: the checks for its cable below.",
+                  "If a switch is off, the code never turns it on, or turns it off: press Try a pattern, On, to "
+                  "check the strip. If the camera gives no answer, check its power and Ethernet, and the name the "
+                  "code gives it. If a ConnectorX is not connected, go on to the checks for its cable below.",
                   {"type": "tab", "tab": "live", "why": "it shows what each LED device reports back"},
                   tier=1, short="Devices report back fine"),
             check("Does your Limelight have illumination LEDs at all?",
@@ -2975,7 +3057,8 @@ SYMPTOMS = [
                   "shared with the controller.", None,
                   tier=2, short="Strip at its own voltage"),
             check("Does Walk (Try a pattern on a strip) reach the strip's last LED?",
-                  "Live tab, LEDs, Try a pattern, Walk: one white LED moves along from the red first one.",
+                  "Open the Live tab's LEDs panel and press Try a pattern, Walk. One white LED moves along from the "
+                  "red first one.",
                   DISABLED,
                   "It stops short: the code's length is less than the strip's, or one LED is dead and "
                   "every LED after it stays dark.",
@@ -2994,8 +3077,8 @@ SYMPTOMS = [
                   tier=2, short="PDH switch: 12 V strip, fuse"),
             check("Does the Limelight's ledMode leave its LEDs to a pipeline whose LEDs are on, or "
                   "force them on?",
-                  "Live tab, LEDs: the camera's ledMode. With \"pipeline\" (0), the pipeline's own "
-                  "LED setting in the Limelight's web page decides.", LAPTOP,
+                  "Open the Live tab's LEDs panel and read the camera's ledMode. With \"pipeline\" (0), the "
+                  "pipeline's own LED setting in the Limelight's web page decides.", LAPTOP,
                   "The code forces them off (ledMode 1), or leaves them to a pipeline set to LEDs "
                   "off.",
                   "Set the mode you want in the code (LimelightHelpers setLEDMode), or turn the "
@@ -3023,16 +3106,17 @@ SYMPTOMS = [
                            "focus": [_spot("rio", "The roboRIO: the PWM port the code names")]},
                   tier=2, short="Blinkin hears the PWM signal"),
             check("Does Try a pattern on the Live tab light the LEDs as it says?",
-                  "Live tab, LEDs, Try a pattern: a solid color first, the robot enabled on blocks "
-                  "(a Blinkin needs it enabled; a strip works either way).", BLOCKS,
+                  "Open the Live tab's LEDs panel and press Try a pattern: a solid color first, the robot enabled "
+                  "on blocks (a Blinkin needs it enabled; a strip works either way).", BLOCKS,
                   "It lights for a try but not for the code: the code is the problem. Dark for a try "
                   "too: the wiring or the controller.",
-                  "For the code, see the check above. For the wiring, the checks below.",
+                  "For the code, see the check above. For the wiring, see the checks below.",
                   {"type": "tab", "tab": "live", "why": "Try a pattern is there"},
                   tier=2, short="Try a pattern lights it"),
             check("Are the LEDs near the end of the strip as bright and as true in color as the "
                   "first ones?",
-                  "A solid white or a bright color along the whole strip.", BLOCKS,
+                  "Show a solid white or a bright color along the whole strip, and compare its last LEDs "
+                  "with its first.", BLOCKS,
                   "The strip draws more current than its supply gives, or the voltage drops along "
                   "it (REV's Blinkin troubleshooting).",
                   "Turn the brightness down, light fewer LEDs at once, or shorten the strip and feed "
@@ -3106,7 +3190,7 @@ for _sid, _tier in (("pod_oscillates", 1), ("pod_slow", 1), ("robot_slow", 1), (
     _checks = BY_ID[_sid]["checks"]
     _checks.insert(next((i for i, c in enumerate(_checks) if c["tier"] > _tier or c["where"] in (BLOCKS, FIELD)), len(_checks)), check(
         "Does every drive and steering SPARK have the gains, limit and ramp the files give it?",
-        "Connected, the tool compares what each SPARK said as the robot code started. By eye: the Wiring tab, tap a motor.",
+        "Connect to the robot: the tool compares what each SPARK said as the robot code started. By eye: open the Wiring tab and tap a motor.",
         DISABLED, "That SPARK missed a setting as the code started and kept an old one, so its motor behaves unlike the rest.",
         SPARK_SETTINGS_FIX, auto={"live": ["live-spark-settings"]}, tier=_tier, short=SPARK_SETTINGS))
 # Decision 482: the Driver Station's own reading of its laptop. On battery answers the check that asks whether

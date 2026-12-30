@@ -35,7 +35,7 @@ class CatalogTest(unittest.TestCase):
         # 12-05: with YAGSL 2026 a SPARK refuses that switch, and without the library the code stops.
         for sid, c in every_check():
             self.assertNotIn("or steer on", words(c), (sid, c["short"]))
-        said = [c for _, c in every_check() if "not an option yet" in c["fix"]]
+        said = [c for _, c in every_check() if "Don't steer on the absolute encoder yet: " in c["fix"]]
         self.assertEqual(len(said), 1, "one check says why")
         self.assertIn("0 to 1 turns", said[0]["fix"])
 

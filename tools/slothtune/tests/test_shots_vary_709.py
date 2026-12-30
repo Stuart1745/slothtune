@@ -106,7 +106,7 @@ class ProblemTest(unittest.TestCase):
         self.assertIn("make up the distance with the angle", fix)
 
     def test_the_gap_from_cad_is_a_starting_point(self):
-        self.assertIn("The CAD gap is a starting point: set it by shooting.", self.by["Same squeeze every shot"]["fix"])
+        self.assertIn("Set it by shooting: the CAD gap is a starting point.", self.by["Same squeeze every shot"]["fix"])
 
     def test_a_fix_is_steps_to_do_not_questions(self):
         # The Fix page shows each sentence of a fix as one numbered step.

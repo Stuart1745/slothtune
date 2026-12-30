@@ -153,6 +153,8 @@ with the walk before the cable is fixed. Don't help; what they ask is what to fi
 | ☐ | Robot off: open "The Driver Station shows no communications" and start its checks. | The first check asks if the robot is on. Turn it on, press I did the fix, and it goes on to the laptop's checks (718). |
 | ☐ | Connected, with a problem left open the day before: open it again and press No, start over. | The button says Starting over until the first page shows, and a second press does nothing (720). On the way, a check that asks for the robot off says Robot off over it (719). |
 | ☐ | When a controller's or the roboRIO's light shows anything but its normal pattern: type what it does into Start here's box, as a student would say it. | Look up a status light is the first card, and it opens on that device (721). Write down the words that did not find it. |
+| ☐ | With a student at any problem: have them read the How to check line aloud on three checks, and do what its first sentence says. | Each first sentence is something to do (723). Write down any line they read twice or asked about. |
+| ☐ | With a student at a check answered No: have them do the numbered fix, one step at a time, without help. | Every number is something to do (724). Write down any step they could not do from its words. |
 
 ## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 

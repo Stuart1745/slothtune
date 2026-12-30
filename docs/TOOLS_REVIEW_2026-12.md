@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 722)
+## Through the night (2026-12-26 to 30, decisions 475 to 724)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2199,6 +2199,27 @@ they are seeing and walking them through testing and fixing the problem with del
   that tips too: it now finds the arm that sags. "Loose wire" found the robot that drives
   sideways: it now finds power that cuts out and the CAN problem. "Robot won't move" still finds
   "Enables, but nothing moves": a test caught the first attempt taking that away.
+  Recommendation: keep.
+- **723. Every "How to check" begins with what to do.** A check's page prints the first sentence
+  of "How to check" on a line of its own, as the thing to do first. In 218 of the 329 checks that
+  sentence was a place ("Config tab."), a part or a fact, and what to do came after it or was
+  left out. Each now begins with the action: "Open the Config tab and read the steering ramp
+  rate.", "Read the Driver Station's voltage with the robot disabled.", "Run the network check.
+  It reads the last log for a controller that rebooted." What came first now follows it. 237
+  lines changed. A script compared every old line with its new one: no number, code name or part
+  name was dropped. A test holds the rule for checks written after this. The wording was written
+  from the lines already there, and no student has read it yet.
+  Recommendation: keep, and have a student read a few aloud.
+- **724. Every numbered step of a fix is something to do.** A fix of more than one sentence is
+  printed as a numbered list, "How to fix it, one step at a time". In 58 fixes one of the numbers
+  was not a step: a fact ("It never drives the robot."), a label ("LED off: its power plug, then
+  its port on the PDH.") or a bare part ("12 AWG on a 40 A breaker."). A fact now rides on the
+  step it explains, a label is an "If" with the thing to do after it ("If its LED is off, check
+  its power plug, then its port on the PDH."), and a bare part is a step ("Use 12 AWG wire on a
+  40 A breaker."). The same script found nothing dropped, and a test holds the rule. Both changes
+  were walked together, all 48 problems by finger and by mouse on a laptop's window: 1,399 pages
+  each, no errors, and every Test page fits. Two reworded lines had each added a line to a page,
+  and were shortened until the pages were as before.
   Recommendation: keep.
 
 ## When the robots are back, in order
