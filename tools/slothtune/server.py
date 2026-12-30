@@ -171,6 +171,7 @@ class Session:
         self.flaglog = flaglog.Recorder()
         self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
+        self.netcheck_at = None     # when it ran (decision 679)
         self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "symptom", "touched", "gains", "boot"})
         self.case_left = None       # the problem whose case the page just left: a late "check again" for it starts nothing
         self.case_since = None      # (problem, when its case was opened): what this walk found isn't "this problem before"
@@ -856,6 +857,7 @@ def api_netcheck(body=None):
             r["checks"] = sorted(r["checks"] + cams, key=lambda c: order.index(c["group"]) if c.get("group") in order else len(order))
             r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
     S.netcheck_last = r
+    S.netcheck_at = time.time()
     try:   # decision 464: on the record of the problem being worked
         bad = [c for c in r.get("checks") or [] if c.get("level") == "fail"]
         _case_add("netcheck", fails=len(bad), warns=sum(1 for c in r.get("checks") or [] if c.get("level") == "warn"),
@@ -1923,7 +1925,7 @@ def api_trouble_case(body):
         S.case_since = (sid, c["opened"])
         mine = S.case if S.case and S.case["id"] == c["id"] else {}
         S.case = {"id": c["id"], "robot": robot, "symptom": sid, "touched": time.time(), "gains": mine.get("gains"),
-                  "boot": mine.get("boot"), "log": log or mine.get("log")}
+                  "boot": mine.get("boot"), "log": log or mine.get("log"), "since": mine.get("since") or time.time()}
         diagnose.from_log(ev, S.case["log"])
         _case_gains()
         # Decision 468: a run made for this case suggests the answer of the check that asked for it.
@@ -5639,11 +5641,30 @@ def _flip_rows(p, what):
     return rows
 
 
+def _net_evidence(sid):
+    """Decision 679: the last network check while it can answer for the robot as it is now, and else how
+    many seconds old it is: ``(result or None, age or None)``. It answers when it ran no more than
+    NET_FRESH_S before now, or before this problem's walk was opened: one made during a walk stays that
+    walk's evidence however long the walk takes, so nothing changes under a person half way through."""
+    if not S.netcheck_last:
+        return None, None
+    if not S.netcheck_at:
+        return S.netcheck_last, None
+    now = time.time()
+    walk = S.case.get("since") if S.case and S.case.get("symptom") == sid else None
+    if S.netcheck_at >= min(now, walk or now) - diagnose.NET_FRESH_S:
+        return S.netcheck_last, None
+    return None, now - S.netcheck_at
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     # Decision 601: a flag from before the robot went away is no answer about it now.
     flags = S.flags if S.link and S.link.is_connected() else []
-    ev = diagnose.evaluate(sid, lint, flags, S.netcheck_last, _live_evidence(), yagslcfg.not_judged(S.project))
+    net, net_ago = _net_evidence(sid)
+    ev = diagnose.evaluate(sid, lint, flags, net, _live_evidence(), yagslcfg.not_judged(S.project))
+    if net_ago:
+        ev["net_ago"] = round(net_ago)   # decision 679: it ran, too long ago to answer: the page says how long
     # Decision 466: errors in the files that this problem's checks don't ask about.
     ev["unasked"] = diagnose.unasked(sid, lint)
     if S.project:

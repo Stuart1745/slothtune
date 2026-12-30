@@ -134,6 +134,9 @@ SEE_RIO_LINK = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_ether
                                          _spot("rio_leds", "Its power and status lights")]}
 SEE_RIO_LEDS = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_leds", "Its Comm light: blinking red is an E-stop")]}
 NETCHECK = {"type": "netcheck"}
+# Decision 679: how long before a walk starts a network check may have run and still answer its checks. It
+# reads one moment: a robot that answered an hour ago says nothing about one that won't connect now.
+NET_FRESH_S = 900.0
 SEE_FEED = {"view": "controllers", "lights": ["SPARK MAX", "SPARK Flex", "REV PDH"], "focus": [_spot("sparkmax", "Its V+ and V- leads"), _spot("sparkflex", "Its V+ and V- leads"),
                                              _spot("pdh", "Its PDH port and breaker (Wiring tab: which port)")]}
 

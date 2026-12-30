@@ -1169,6 +1169,8 @@ const Trouble = (() => {
     const box = $("#ts-steps", root);
     if (box) box.innerHTML = LOG_HTML[box.dataset.log](autoSteps);
   }
+  // Decision 679: how old the network check's last run is, in words short enough for a line: "40 min", "3 h".
+  const agoShort = s => s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
   function knownHtml(k, i) {
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
@@ -1186,7 +1188,9 @@ const Trouble = (() => {
     // without gets the button in the line. A check the robot answers too still asks for the robot first.
     const netGo = (k.action || {}).type === "netcheck";
     if ((auto.monitor || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
-    if (k.net === "unrun") return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span class="ts-first">The network check has not run yet${
+    // Decision 679: or it ran too long before this walk to answer for the robot as it is now.
+    const netOld = current && current.net_ago ? agoShort(current.net_ago) : "";
+    if (k.net === "unrun") return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span class="ts-first">The network check ${netOld ? `last ran ${netOld} ago` : "has not run yet"}${
       netGo ? ": press Check the networks." : `. <button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks</button>`}</span></div>`;
     // It ran, and had nothing to read for this check (no Driver Station log, say): said, so a person who
     // pressed the button is not left wondering whether it looked.
@@ -1310,7 +1314,7 @@ const Trouble = (() => {
     // Decision 677: one press before the checks start has the network check look at the ones it can. One
     // line, the button first: the page must still fit a laptop window. Once it has run, what came of it.
     const net = c.checks.filter(k => k.net === "unrun" && !k.auto_answer).length, said = c.checks.filter(k => k.net === "said").length;
-    const first = net ? `<span class="ts-first"><button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks first</button> It checks ${net === n ? `all ${n}` : net} of them itself.</span>`
+    const first = net ? `<span class="ts-first"><button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks first</button> It checks ${net === n ? `all ${n}` : net} of them${c.net_ago ? ` (last ran ${agoShort(c.net_ago)} ago)` : " itself"}.</span>`
       : said ? `<span>The network check ran: it has an answer for ${said === n ? `all ${n}` : said} of these.</span>`
       : c.checks.some(k => k.net === "quiet") ? "<span>The network check ran: nothing to say on these. Answer by looking.</span>" : "";
     const tool = no + yes ? `<span>The tool has already answered ${no + yes} of them itself: ${[no && `${no} not fine, so ${no === 1 ? "it comes" : "they come"} first`, yes && `${yes} fine`].filter(Boolean).join(", ")}.</span>` : "";

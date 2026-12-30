@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 678)
+## Through the night (2026-12-26 to 29, decisions 475 to 679)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1805,6 +1805,13 @@ they are seeing and walking them through testing and fixing the problem with del
   finds it", however well it had been fixed. Found while reading 677. Now that press runs the network
   check again first (about 15 seconds, its findings shown as always), and the button says so.
   Recommendation: keep.
+- **679. A network check from an hour ago does not answer for the robot now.** What the network check
+  found was kept until the app closed, and answered checks all day: a check made at 5:00, when the robot
+  answered, told a student at 6:30 that "the robot answers" was fine, on the very problem "The Driver
+  Station shows no communications", and a Yes on each led to "Every usual cause checked out". Now it
+  answers only when it ran no more than 15 minutes before the walk was opened, or during it (so nothing
+  changes under a person half way through). An older one counts as not run: the first page offers it again
+  and says how old the last run is. Recommendation: keep.
 
 ## When the robots are back, in order
 
