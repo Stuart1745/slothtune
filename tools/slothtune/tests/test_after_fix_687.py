@@ -174,7 +174,7 @@ class Server(unittest.TestCase):
         self.assertEqual(self.asked, [(NAME, T)], "the session the network check read, as of the fix")
 
     def test_a_new_drop_since_the_fix_counts(self):
-        self.assertEqual(self.before(dict(DROPPED, title=TWO)), {})
+        self.assertEqual(self.before(dict(DROPPED, title=TWO)), {3: {"ids": [], "ran": True}})
 
     def test_a_line_from_an_earlier_day_is_matched_without_its_age(self):
         old = dict(DROPPED, level="warn", then="fail", old="22 days ago", title=ONE + " (22 days ago)")
@@ -185,7 +185,7 @@ class Server(unittest.TestCase):
         self.assertEqual(self.before(live, DROPPED), {3: {"ids": ["dslog-drops"], "ran": True}})
 
     def test_passes_and_notes_are_left_alone(self):
-        self.assertEqual(self.before(dict(DROPPED, level="ok"), dict(DROPPED, id="dslog-trip", level="info")), {})
+        self.assertEqual(self.before(dict(DROPPED, level="ok"), dict(DROPPED, id="dslog-trip", level="info")), {3: {"ids": [], "ran": True}})
 
     def test_a_network_check_that_has_not_run_since_the_fix_is_all_from_before(self):
         live = {"id": "robot-ping", "level": "fail", "title": "No answer from the robot", "group": "Robot network"}
@@ -197,7 +197,7 @@ class Server(unittest.TestCase):
         with mock.patch.object(server.S, "netcheck_match", ({"robotlog-radio"}, T - 3600)):
             self.assertEqual(self.before(RADIO_LOST), {3: {"ids": ["robotlog-radio"], "ran": True}})
         with mock.patch.object(server.S, "netcheck_match", ({"robotlog-radio"}, T + 60)):
-            self.assertEqual(self.before(RADIO_LOST), {}, "a match played after the fix")
+            self.assertEqual(self.before(RADIO_LOST), {3: {"ids": [], "ran": True}}, "a match played after the fix")
 
     def test_the_newest_fix_of_a_check_is_the_one_that_counts(self):
         self.entries.append({"t": T + 100, "kind": "answer", "check": 3, "after": True, "why": "fixed"})

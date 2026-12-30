@@ -3029,7 +3029,25 @@ def add_runs(ev, runs, robot=None, now=None, live=None, load=None):
             except (OSError, ValueError):
                 pass
         c["last_run"] = {"file": r["file"], "ago": _ago(age), "env": r["env"], "summary": r.get("summary") or "",
-                         "missed": missed, "doubts": doubts}
+                         "missed": missed, "doubts": doubts, "age_s": round(age)}
+    return ev
+
+
+BEFORE_FIX = "It was made before the fix."
+
+
+def runs_before_fix(ev, fixed, now=None):
+    """Decision 689: a run made before a check's fix was marked done says what the robot did before the fix.
+    ``fixed``: ``{check: when its newest fix was marked done, unix seconds}``. Such a check's ``last_run``
+    gets the doubt :data:`BEFORE_FIX`, so the page says to run it again and :func:`fresh_runs` takes no
+    answer from it. Call it before :func:`fresh_runs`."""
+    import time
+
+    now = time.time() if now is None else now
+    for i, c in enumerate(ev.get("checks") or []):
+        r = c.get("last_run")
+        if r and i in (fixed or {}) and r.get("age_s") is not None and now - r["age_s"] <= fixed[i] and BEFORE_FIX not in r["doubts"]:
+            r["doubts"] = [*r["doubts"], BEFORE_FIX]
     return ev
 
 
@@ -3144,6 +3162,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
     has added nothing to them since, a match log from before it, or a network check that has not run since:
     ``ran`` False). They are no evidence against the fix. With nothing else found, the check gets
     ``net_before`` (those lines) and ``net_before_ran``, and a person tests it again.
+    Decision 690: a failure of the network check on such a check that is not one of those lines, from a
+    run after the fix, gives ``since_fix``: it is new since the fix.
     """
     symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
@@ -3192,13 +3212,18 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         was = [net_bad.get(x) or net_warn[x] for x in asks if x in (gone.get("ids") or ()) and (x in net_bad or x in net_warn)]
         if was:
             asks = [x for x in asks if x not in gone["ids"]]
-        hits += [net_bad[x] for x in asks if x in net_bad]
+        new = [net_bad[x] for x in asks if x in net_bad]
+        hits += new
         seen = [now[x] for x in auto.get("live", []) if x in now]
         hits += [x["title"] for x in seen if x["level"] == "fail"]
         if auto:
             if hits:
                 c["auto_answer"] = "no"
                 c["evidence"] = hits
+                # Decision 690: found by a network check that ran after this check's fix, in a line that is not
+                # from before it: the fix did not hold, and the page says so.
+                if new and gone.get("ran"):
+                    c["since_fix"] = True
                 found = [x for lid in auto.get("lint", []) for x in fixes.get(lid, [])]
                 if found:
                     c["fixes"] = found

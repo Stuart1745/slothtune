@@ -1180,7 +1180,9 @@ const Trouble = (() => {
   const agoShort = s => s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
   function knownHtml(k, i) {
     const fixing = answers[i] === "no";
-    if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
+    // Decision 690: found after this check's fix, in a line that was not there before it: said, so a person
+    // knows it is the robot now and not the log of an hour ago.
+    if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>${k.since_fix ? "Since the fix, the tool found: not fine." : "The tool found: not fine."}</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
     // Decisions 682 and 683: what the logs (the Driver Station's, the robot's own) showed on an earlier day. Not
     // "press No if you agree": nobody can agree with a robot of three weeks ago. The age leads, and the line's
     // own "(22 days ago)" goes; lines of different ages keep theirs under "On earlier days".

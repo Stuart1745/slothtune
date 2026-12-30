@@ -1938,6 +1938,7 @@ def api_trouble_case(body):
         diagnose.from_log(ev, S.case["log"])
         _case_gains()
         # Decision 468: a run made for this case suggests the answer of the check that asked for it.
+        diagnose.runs_before_fix(ev, _fixed_at(c))      # decision 689: a run from before a fix is no answer for it
         diagnose.fresh_runs(ev, {e.get("file") for e in c["entries"] if e.get("kind") == "run" and e.get("file")})
         told = _case_tool_answers(c, ev)
         asked = _case_deploy_asks(c, ev)
@@ -5672,10 +5673,23 @@ def _plain_title(c):
     return c["title"][:-len(tail)] if tail and str(c.get("title") or "").endswith(tail) else c.get("title")
 
 
+def _fixed_at(c):
+    """When the newest fix of each check of a case was marked done: ``{check: unix seconds}`` (decision 687).
+    A case started over (decision 676) asks every check again as if for the first time: the fixes marked
+    before that are forgotten."""
+    out = {}
+    for e in (c or {}).get("entries") or []:
+        if e.get("kind") == "pickup" and e.get("how") == "start":
+            out.clear()
+        elif e.get("kind") == "answer" and e.get("why") == "fixed" and isinstance(e.get("check"), int):
+            out[e["check"]] = e["t"]
+    return out
+
+
 def _net_before_fix(sid, net):
     """Decision 687: ``{check: {"ids": [...], "ran": bool}}`` for diagnose.evaluate: for each check of this
     problem's open case that a fix was marked done on, the network check's failures and warnings that say
-    nothing newer than that fix.
+    nothing newer than that fix (none: ``ids`` is empty, and what it finds there is new since the fix).
 
     After "I did the fix" the tool reads the same Driver Station session again (the robot not yet back on, or
     never off), and the drop from before the fix made it say the fix had not worked. Now a line counts
@@ -5691,8 +5705,7 @@ def _net_before_fix(sid, net):
     from . import caselog, dslog
     try:
         c, _ = caselog.open_case(robot, sid, None, create=False)
-        fixed = {e["check"]: e["t"] for e in (c or {}).get("entries") or []
-                 if e.get("kind") == "answer" and e.get("why") == "fixed" and isinstance(e.get("check"), int)}
+        fixed = _fixed_at(c)
         if not fixed:
             return {}
         said = [x for x in net.get("checks") or [] if x.get("level") in ("fail", "warn")]
@@ -5709,8 +5722,7 @@ def _net_before_fix(sid, net):
                 if ours and name:
                     then = {(x["id"], x["level"], x["title"]) for x in dslog.checks_as_of(name, t)}
                     same |= {x["id"] for x in ours if (x["id"], x.get("then") or x["level"], _plain_title(x)) in then}
-            if same:
-                out[i] = {"ids": sorted(x for x in same if x), "ran": ran}
+            out[i] = {"ids": sorted(x for x in same if x), "ran": ran}     # decision 690: with none, what it finds is new
         return out
     except Exception:  # noqa: BLE001 - evidence only: without it the lines count as they did
         _trace()

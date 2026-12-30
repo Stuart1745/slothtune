@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 688)
+## Through the night (2026-12-26 to 29, decisions 475 to 690)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1879,6 +1879,17 @@ they are seeing and walking them through testing and fixing the problem with del
   two buttons a person presses next. In the walk it now sits under the header, and says only that the
   check ran, with its button for all it checked: what it found is on the page. Every other note stays
   at the bottom. Recommendation: keep.
+- **689. A test run from before the fix does not answer for it.** The same fault as 687, from a test: a
+  run made for the problem suggests the answer of the check that asked for it, and after "I did the fix"
+  the Test again step still said "The run just made for this found: ... Press No if you agree" from the
+  run before the fix. (A changed gain already put that run in doubt; a tightened bolt did not.) Now a
+  run older than the check's fix says "It was made before the fix. Run it again." and suggests
+  nothing. Recommendation: keep.
+- **690. What is found after a fix is said to be since the fix.** The other half of 687: when the network
+  check runs after a fix and fails a line that was not there before it (a second drop, the robot still
+  not answering), the page went back to "The tool found: not fine", the same words as the first time.
+  It now says "Since the fix, the tool found: not fine", so a person knows the fix did not hold and it
+  is not the old log talking. Recommendation: keep.
 
 ## When the robots are back, in order
 
