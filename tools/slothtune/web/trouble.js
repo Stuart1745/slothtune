@@ -1172,10 +1172,14 @@ const Trouble = (() => {
   // Decision 679: how old the network check's last run is, in words short enough for a line: "40 min", "3 h".
   const agoShort = s => s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
   function knownHtml(k, i) {
+    const fixing = answers[i] === "no";
     if (k.auto_answer === "no") return `<div class="ts-note bad" data-tip="trouble.found" data-quiet><b>The tool found: not fine.</b>${(k.evidence || []).map(x => `<span>${esc(x)}</span>`).join("")}${findingFixesHtml(k, i)}</div>`;
     // Decisions 466 and 468: a warning from the network check, or a run made for this case, suggests
     // the answer and shows why. A suggestion: the person still presses Yes or No.
-    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : WHO_SAYS[k.suggest_by] || "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press No if you agree.</span></div>`;
+    if (k.suggest === "no") return `<div class="ts-note warn" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "run" ? "The run just made for this found:" : WHO_SAYS[k.suggest_by] || "The network check has a warning here:"}</b><span>${esc((k.evidence || []).join("; "))}</span>${fixing ? "" : "<span>Press No if you agree.</span>"}</div>`;
+    // Decision 680: on the Fix step the answer is given. Only what was found is shown there: no hint to
+    // connect, no offer of the network check, no "looks fine".
+    if (fixing) return "";
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
@@ -1275,6 +1279,10 @@ const Trouble = (() => {
     const code = codeBeside(k) ? `<p class="ts-code-at">The lines it asks about are under <b>This robot's code</b>, beside this question.</p>` : codeHtml(k);
     const look = `${howHtmlOf(k)}${code}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
     const go = k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : "";
+    // Decision 680: where "I did the fix" runs the network check again (678), the Fix step has no second
+    // button for it: one fix, then one press.
+    const netAgain = k.net === "said";
+    const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;
     // The text scrolls; the buttons under it stay in view (as the record's note box does beside it).
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
@@ -1288,7 +1296,7 @@ const Trouble = (() => {
       ${moves && !fixing ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
           <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
-          ${flipsHtml(k, i)}${go}` : ""}</div>
+          ${flipsHtml(k, i)}${goFix}` : ""}</div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
               : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`

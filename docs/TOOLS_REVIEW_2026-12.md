@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 679)
+## Through the night (2026-12-26 to 29, decisions 475 to 681)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1812,6 +1812,17 @@ they are seeing and walking them through testing and fixing the problem with del
   answers only when it ran no more than 15 minutes before the walk was opened, or during it (so nothing
   changes under a person half way through). An older one counts as not run: the first page offers it again
   and says how old the last run is. Recommendation: keep.
+- **680. The Fix step says only what belongs on it.** After a No, the Fix step still showed the
+  network check's warning with "Press No if you agree" under it, where there is no No to press: the
+  answer was already given. It also kept a blue "Check the networks" button right above "I did the fix",
+  which runs that same check (678): press both and the check runs twice, 15 seconds each. Found walking
+  678 in a browser. Now the Fix step shows what was found and no hint about answering, and where "I did
+  the fix" runs the network check it is the only button for it. The question page and the Test again
+  page are unchanged. Recommendation: keep.
+- **681. A long code word in a fix wraps.** One fix names a line of code with no space in it for 70
+  letters; the card grew 63 px wider than its column to hold it, pushing its edge under the record
+  beside it. Found by the full walk at 677. Now a word that long breaks where the column ends.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

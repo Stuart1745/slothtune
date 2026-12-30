@@ -2066,7 +2066,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-ask { margin: 0; font-size: 14px; font-weight: 700; }
 .ts-asked, .ts-looks { margin: 0; }
 .ts-looks { font-size: 18px; line-height: 1.4; }
-.ts-fixit { display: grid; gap: 4px; font-size: 16px; }
+.ts-fixit { display: grid; gap: 4px; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
+.ts-fixit > * { min-width: 0; }
 .ts-do { margin: 0; padding-left: 24px; display: grid; gap: 5px; }
 .ts-lost { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 2px; }
 /* The problems close to this one sit in a row that wraps, right under what it looks like: seven of

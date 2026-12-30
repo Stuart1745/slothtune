@@ -75,7 +75,7 @@ def node(script, arg="null"):
     return json.loads(out.stdout)
 
 
-KNOWN = ("const esc = s => String(s), findingFixesHtml = () => '', WHO_SAYS = {};\nlet connected = false, current = null;\nconst App = { connected: () => connected };\n"
+KNOWN = ("const esc = s => String(s), findingFixesHtml = () => '', WHO_SAYS = {}, answers = [];\nlet connected = false, current = null;\nconst App = { connected: () => connected };\n"
          + cut("  const agoShort = s =>", "  // Decision 394: what the test this check asks for said")
          + "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(([k, on]) => { connected = on; return knownHtml(k, 0); })));")
 OFFER = ("function offer(c) {\n  const n = c.checks.length;\n"

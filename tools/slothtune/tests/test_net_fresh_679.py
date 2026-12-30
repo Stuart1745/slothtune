@@ -122,7 +122,7 @@ def node(script, arg="null"):
 
 
 AGO = cut("  const agoShort = s =>", "  function knownHtml(k, i) {")
-KNOWN = ("const esc = s => String(s), findingFixesHtml = () => '', WHO_SAYS = {}, App = { connected: () => false };\nlet current = null;\n"
+KNOWN = ("const esc = s => String(s), findingFixesHtml = () => '', WHO_SAYS = {}, answers = [], App = { connected: () => false };\nlet current = null;\n"
          + cut("  const agoShort = s =>", "  // Decision 394: what the test this check asks for said")
          + "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(([k, ev]) => { current = ev; return knownHtml(k, 0); })));")
 OFFER = (AGO + "function offer(c) {\n  const n = c.checks.length;\n"
