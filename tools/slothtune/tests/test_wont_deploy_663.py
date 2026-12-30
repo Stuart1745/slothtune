@@ -36,10 +36,10 @@ class ProblemTest(unittest.TestCase):
     def setUp(self):
         self.s = diagnose.BY_ID[SID]
 
-    def test_it_comes_first_where_the_robot_connects_but_wont_run(self):
-        start = next(e for e in diagnose.ENTRY if e[0] == "start")
-        self.assertEqual(start[3][:2], [SID, "no_robot_code"], "a deploy comes before the code it puts there")
-        self.assertIn("The code won't deploy", start[2])
+    def test_it_comes_before_the_code_it_puts_there(self):
+        start = next(e for e in diagnose.ENTRY if e[0] == "connect")     # decision 710 merged the two choices
+        self.assertEqual(start[3][2:4], [SID, "no_robot_code"], "a deploy comes before the code it puts there")
+        self.assertIn("the code won't deploy", start[2])
         self.assertEqual(sum(SID in e[3] for e in diagnose.ENTRY), 1)
         self.assertEqual(diagnose.GROUPS[SID][0], ["connect"])
 

@@ -26,10 +26,10 @@ class ProblemTest(unittest.TestCase):
     def setUp(self):
         self.s = diagnose.BY_ID[SID]
 
-    def test_it_sits_with_what_shakes(self):
-        feel = next(e for e in diagnose.ENTRY if e[0] == "feel")
-        self.assertEqual(feel[3][:2], ["pod_oscillates", SID])
-        self.assertIn("A module or a mechanism shakes", feel[2])
+    def test_it_sits_with_the_other_mechanism_problems(self):
+        mech = next(e for e in diagnose.ENTRY if e[0] == "mech")      # decision 710 gathered them
+        self.assertEqual(mech[3][:3], ["mechanism_off", "mechanism_sags", SID])
+        self.assertIn("shakes or overshoots", mech[2])
         self.assertEqual(sum(SID in e[3] for e in diagnose.ENTRY), 1)
         self.assertEqual(diagnose.GROUPS[SID], (["shaky"], ["mechanisms", "settings"]))
 

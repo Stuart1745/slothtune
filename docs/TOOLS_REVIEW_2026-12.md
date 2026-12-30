@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 708)
+## Through the night (2026-12-26 to 30, decisions 475 to 710)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2066,6 +2066,27 @@ they are seeing and walking them through testing and fixing the problem with del
   Both of our robots have no stick limiter today, only a 0.25 s drive ramp, so on them the code
   check answers no. Its numbers (half speed at full height, a rate of 2) are starting points.
   Not tried on a robot.
+  Recommendation: keep.
+- **709. A walk for shots that land in a different place each time.** The shooter checks were one
+  that never reaches its speed and one whose speed surges. A shooter that gets up to speed and
+  still scatters its shots had no walk, and typed into Start here it found nothing. The new
+  problem (the 47th) has nine checks. Two read the code, and the page shows the lines: the feed
+  waits for a test of the wheel's speed (a fixed wait is not one), and a velocity loop holds the
+  speed (a fixed percent falls with the battery). Three are done disabled: the wheels' grip and
+  hubs, a hood or plate that flexes, and test pieces that are alike. Four shoot: every piece
+  waits at one spot, the wheel is back at its speed before each shot of three, it holds its goal
+  on a used battery (a match still starts on a fresh one), and last, where the robot shoots
+  from. Its first page says where to stand. Its tip opens the flywheel lesson, and 707's now
+  opens the lesson on rollers. Not tried on a shooter.
+  Recommendation: keep.
+- **710. Start here's choices, regrouped.** Stuart's yes, 12-30. A mechanism's problems were split
+  by kind of trouble across two choices, and 709 had no choice with room for it. "An arm,
+  elevator, shooter or intake acts up" now holds the five of them. To stay at nine, "Won't
+  connect" and "Connects, but won't run" are one choice, "Won't connect, or won't start", its six
+  problems in the order a robot comes up. Each of the six names the two or three steps beside
+  it on that ladder as the problems close to it, where it would otherwise have shown all five.
+  The middle row of the nine is now the three about how the robot drives. No choice holds more
+  than eight problems.
   Recommendation: keep.
 
 ## When the robots are back, in order

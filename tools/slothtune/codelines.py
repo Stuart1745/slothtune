@@ -78,6 +78,12 @@ ASKS = {
     ("mechanism_sags", "Holds after a move ends"):
         {"find": r"\bsetDefaultCommand\s*\(|\.stopMotor\s*\(|\.set(?:Voltage)?\s*\(\s*0(?:\.0*)?\s*\)",
          "none": "sets a default command or stops a motor", "brief": True},
+    # Decision 709: the two checks of shots that vary which are answered by reading the shooter's code.
+    ("shots_vary", "Feeds only at speed"):
+        {"find": r"\b\w*(?:[aA]tSetpoint|[aA]tSpeed|[aA]tGoal|[uU]pToSpeed|isNear|[aA]tTarget|isReady)\w*\b",
+         "none": "asks whether something is at its speed or its goal", "brief": True},
+    ("shots_vary", "Speed held by a loop"):
+        {"find": r"ControlType\.k\w*Velocity\w*", "none": "runs a motor on a velocity loop", "brief": True},
     # Decision 708: where the drive's sticks are limited, for a robot that tips.
     ("robot_tips", "Speed changes are limited"):
         {"find": r"\bSlewRateLimiter\b", "none": "limits how fast a stick's value can change", "brief": True},

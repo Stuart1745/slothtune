@@ -1599,6 +1599,95 @@ SYMPTOMS = [
         ],
     },
     {
+        # Decision 709: the shooter checks were one that never reaches its speed and one whose speed surges. A
+        # shooter that reaches its speed and still puts each shot somewhere else had no walk.
+        "id": "shots_vary",
+        "title": "Shots land in a different place each time",
+        "looks_like": "Some shots land short and some long, the first is good and the next ones fall off, or "
+                      "they drop lower as a match goes on. The shooter does get up to speed.",
+        "note": "A shooter throws hard things fast. Everyone stands behind it or well to the side, safety "
+                "glasses on, and nobody reaches in while its wheels turn.",
+        "near": ["mechanism_off", "mechanism_shaky", "intake_jams", "camera"],
+        "checks": [
+            check("Does the code feed a piece only once the shooter wheel is at its speed?",
+                  "Its code: the command that feeds waits for a test of the wheel's speed against its goal, "
+                  "within a tolerance. A fixed wait is not that test.", LAPTOP,
+                  "A piece fed while the wheel is still spinning up, or still recovering from the last shot, "
+                  "leaves slow and lands short. It is the usual cause of a good first shot and poor ones after.",
+                  "Make the feed wait until the wheel's speed is within a few percent of its goal. Ask the "
+                  "same test before every shot of a burst. Deploy.",
+                  None, tier=1, short="Feeds only at speed"),
+            check("Is the wheel's speed held by a velocity loop, not run at a fixed percent or voltage?",
+                  "Its code: the shooter is given a speed to hold, with ControlType.kVelocity, not "
+                  "set(0.7) or setVoltage(8).", LAPTOP,
+                  "A fixed percent gives less speed as the battery sags through a match, and nothing pulls the "
+                  "wheel back up after a shot: each shot leaves at a different speed.",
+                  "Run the wheel on the SPARK's velocity loop: kV carries the speed and a small kP holds it. "
+                  "The Systems tab's Auto-tune finds both. Deploy.",
+                  None, tier=1, short="Speed held by a loop"),
+            check("Robot disabled: are the shooter wheels clean, round and tight on their shafts, with their "
+                  "grip not worn smooth?",
+                  "Turn each wheel by hand: no wobble, no flat or shiny patch. Hold the wheel and turn its "
+                  "shaft: the hub does not slip.", DISABLED,
+                  "A worn or dirty wheel grips each piece a different amount. A hub that slips gives the piece "
+                  "less than the motor's speed, and not the same each time.",
+                  "Clean the wheels' grip. Replace a wheel that is worn smooth or out of round. Tighten or "
+                  "replace a hub that slips.",
+                  None, tier=2, short="Wheels grip and run true"),
+            check("Is the gap the piece is squeezed through the same every time: the hood or backplate tight, "
+                  "nothing flexing?",
+                  "Push on the hood, the backplate and the wheel's supports by hand: nothing moves. Measure the "
+                  "gap at both ends of the wheel.", DISABLED,
+                  "A hood or plate that flexes opens the gap by a different amount on each shot, so each piece "
+                  "is squeezed, and thrown, differently.",
+                  "Tighten or brace what flexes, and set the gap the same at both ends. The CAD gap is a "
+                  "starting point: set it by shooting.",
+                  None, tier=2, short="Same squeeze every shot"),
+            check("Are the game pieces you test with alike: none worn soft, torn or out of shape?",
+                  "Sort the test pieces. Squeeze each one: set aside any that is softer, torn or out of shape.",
+                  DISABLED,
+                  "A worn piece squeezes more and leaves slower. Tuning with mixed pieces chases a difference "
+                  "the robot did not make.",
+                  "Tune with a marked set of good pieces. Then shoot the worn ones once, to see how far off a "
+                  "match's worst piece lands.",
+                  None, tier=2, short="Test pieces are alike"),
+            check("Does every piece wait at the same place before it is fed: the same sensor or stop?",
+                  "Load five pieces one at a time. Look at where each rests before the shot: the same spot, "
+                  "not touching the shooter wheel.", BLOCKS,
+                  "A piece that waits closer to the wheel reaches it sooner and slower, and one that touches "
+                  "the wheel drags its speed down before the shot.",
+                  "Stop each piece at the same sensor or hard stop, clear of the wheel. If the sensor misses "
+                  "pieces or reads late, walk the limit switch problem: its button is below.",
+                  {"type": "troubleshoot", "symptom": "switch_wrong"}, tier=3, short="Pieces wait at one spot"),
+            check("Shooting three in a row, is the wheel back at its speed before each piece reaches it?",
+                  "Systems tab: watch the wheel's speed against its goal while it shoots three. It dips at "
+                  "each shot and is back at the goal before the next.", BLOCKS,
+                  "The wheel has not recovered when the next piece arrives, so the second and third shots "
+                  "leave slower than the first.",
+                  "Hold each feed until the at-speed test passes again. If the wait costs too much, a heavier "
+                  "wheel dips less: add flywheel weight.",
+                  {"type": "tab", "tab": "systems", "why": "the wheel's speed against its goal, while it shoots three"},
+                  tier=3, short="Speed back before each shot"),
+            check("Does the wheel hold its goal speed on a used battery as it does on a fresh one?",
+                  "Systems tab: run the shooter at its goal on a fresh battery, then on one that has run a "
+                  "match. It reaches the same speed both times.", BLOCKS,
+                  "The goal is more than the motor can reach once the battery sags, so late in a match the "
+                  "wheel runs under its goal and shots fall short.",
+                  "Start every match on a fresh battery. If shots still fall off late, lower the goal to a "
+                  "speed the wheel holds on a used battery, and make up the distance with the angle.",
+                  {"type": "tab", "tab": "systems", "why": "the speed the wheel holds, on each battery"},
+                  tier=3, short="Holds speed on a used battery"),
+            check("Does the robot shoot from the distance and the angle it was tuned at?",
+                  "Mark the spot it was tuned from. From there, square and still, five good pieces land "
+                  "together. Then watch where it shoots from when it is driven.", FIELD,
+                  "The shooter is the same each time; the shot differs because the robot is nearer, farther "
+                  "or turned, or is still moving when it shoots.",
+                  "Shoot from marked spots, stopped and square. Or set the speed and angle from the measured "
+                  "distance: if a camera gives it, walk the camera problem, whose button is below.",
+                  {"type": "troubleshoot", "symptom": "camera"}, tier=3, short="Shoots from where it was tuned"),
+        ],
+    },
+    {
         "id": "pod_drifts",
         "title": "Lines up at boot, gets worse during a match",
         "looks_like": "Wheels are straight after a restart but slowly stop lining up as the "
@@ -1673,6 +1762,7 @@ SYMPTOMS = [
     },
     {
         "id": "no_comms",
+        "near": ["after_event", "no_robot_code", "comms_drops"],      # decision 710
         "title": "The Driver Station shows no communications",
         "looks_like": "The Driver Station's Communications light stays red (on the 2027 FIRST Driver Station, Robot "
                       "Ping): it can't reach the robot at all.",
@@ -1732,6 +1822,7 @@ SYMPTOMS = [
         # Decision 663: the deploy itself. "Deploy again and read the console" left a student alone with the red
         # text. This follows a deploy through its steps, in the order it does them.
         "id": "wont_deploy",
+        "near": ["no_robot_code", "wont_enable", "no_comms"],      # decision 710
         "title": "The code won't build or deploy",
         "looks_like": "Deploy ends in red: BUILD FAILED, or it can't find the robot. Or it says it worked, and "
                       "the robot still does what the old code did.",
@@ -1805,6 +1896,7 @@ SYMPTOMS = [
     },
     {
         "id": "no_robot_code",
+        "near": ["wont_deploy", "wont_enable", "no_comms"],      # decision 710
         "title": "Communications, but no robot code",
         "looks_like": "Communications is green but Robot Code stays red.",
         "checks": [
@@ -1886,6 +1978,7 @@ SYMPTOMS = [
     },
     {
         "id": "after_event",
+        "near": ["no_comms", "comms_drops"],      # decision 710
         "title": "Back from an event, it won't connect at home",
         "looks_like": "It worked at the competition; at the shop the Driver Station can't reach it.",
         "checks": [
@@ -1922,6 +2015,7 @@ SYMPTOMS = [
     # hardware only. Each opens from "What is the robot doing?" (ENTRY, below).
     {
         "id": "wont_enable",
+        "near": ["no_robot_code", "nothing_moves", "wont_deploy"],      # decision 710
         "title": "Code runs, but it won't enable",
         "looks_like": "The Driver Station shows communications and robot code, but Enable does nothing, "
                       "or it disables again at once.",
@@ -1957,6 +2051,7 @@ SYMPTOMS = [
     },
     {
         "id": "nothing_moves",
+        "near": ["wont_enable", "no_robot_code", "motor_dead"],      # decision 710
         "title": "Enables, but nothing moves",
         "looks_like": "It enables without complaint, but no wheel turns and nothing moves: it doesn't "
                       "drive at all.",
@@ -3054,6 +3149,7 @@ GROUPS = {
     "mechanism_shaky": (["shaky"], ["mechanisms", "settings"]),   # decision 699
     "mechanism_sags": (["weak", "accuracy"], ["mechanisms", "settings"]),   # decision 703
     "intake_jams": (["weak"], ["mechanisms"]),   # decision 707
+    "shots_vary": (["accuracy"], ["mechanisms", "settings"]),   # decision 709
     "button_wrong": (["weak"], ["joysticks", "mechanisms", "settings"]),
     "motor_hot": (["power"], ["drive", "steer", "mechanisms", "settings"]),
     "leds_dark": (["weak"], ["leds", "power"]),
@@ -3095,13 +3191,17 @@ GROUPS = {
 # 299, Stuart 12-10: problems that were one thing under two names merged, and each problem under
 # exactly one branch): each answer, what it looks like, and the problems it opens, most likely first.
 ENTRY = [            # (key, label, what it looks like, problems)
-    ("connect", "Won't connect", "The Driver Station's Communications light (2027: Robot Ping) is red.",
-     ["no_comms", "after_event"]),
-    ("start", "Connects, but won't run", "The code won't deploy, Robot Code stays red, Enable does nothing, or "
-     "it enables and nothing moves.", ["wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
-    ("one", "One part doesn't work, or is weak", "One motor, module or mechanism does nothing, runs weak "
-     "or rough, sags, jams or gets hot; a button or stick does nothing; or the LEDs stay dark.",
-     ["motor_dead", "pod_not_moving", "mechanism_off", "mechanism_sags", "intake_jams", "button_wrong", "motor_hot", "leds_dark"]),
+    # Decision 710: the bring-up ladder is one choice, in the order a robot comes up; a mechanism's problems are
+    # one choice of their own. They had been split by kind of trouble across "one part" and "shaky".
+    ("connect", "Won't connect, or won't start", "The Communications light (2027: Robot Ping) is red, "
+     "the code won't deploy, Robot Code stays red, Enable does nothing, or nothing moves.",
+     ["no_comms", "after_event", "wont_deploy", "no_robot_code", "wont_enable", "nothing_moves"]),
+    ("one", "One part doesn't work, or is weak", "One motor or module does nothing, runs weak or rough, or "
+     "gets hot; a button or stick does nothing; or the LEDs stay dark.",
+     ["motor_dead", "pod_not_moving", "button_wrong", "motor_hot", "leds_dark"]),
+    ("mech", "An arm, elevator, shooter or intake acts up", "It stops short of where it's told, sags or drops, "
+     "shakes or overshoots, an intake jams, or shots land in a different place each time.",
+     ["mechanism_off", "mechanism_sags", "mechanism_shaky", "intake_jams", "shots_vary"]),
     ("wrong", "Goes, points or turns the wrong way", "The stick says one way and the robot goes another, "
      "a wheel points wrong, or forward isn't away from the driver station.",
      ["robot_wrong_direction", "wheel_backwards", "pod_wrong_direction", "drives_sideways",
@@ -3109,9 +3209,9 @@ ENTRY = [            # (key, label, what it looks like, problems)
     ("drift", "Drifts, or won't hold a line", "It turns by itself, curves, creeps with the sticks let "
      "go, or a wheel slowly stops lining up.",
      ["wont_drive_straight", "creeps_when_idle", "skew_when_rotating", "pod_drifts", "gear_ratio"]),
-    ("feel", "Shaky, sluggish or slipping", "A module or a mechanism shakes or twitches, it lurches, driving is "
+    ("feel", "Shaky, sluggish or slipping", "A module shakes or twitches, it lurches, driving is "
      "twitchy, steering lags, it's slow, the wheels spin, or the robot rocks or tips.",
-     ["pod_oscillates", "mechanism_shaky", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip", "robot_tips"]),
+     ["pod_oscillates", "jerky", "twitchy", "pod_slow", "robot_slow", "wheel_slip", "robot_tips"]),
     ("autos", "Autos go wrong", "Paths run but end off target, a step is skipped, or the first auto after a "
      "boot fails.", ["auto_inaccurate", "auto_skips_step", "auto_first_run"]),
     ("sensors", "A sensor reads wrong", "A drive encoder, the gyro, the camera, a limit switch or a beam break "

@@ -53,10 +53,10 @@ class ProblemTest(unittest.TestCase):
         self.s = diagnose.BY_ID[SID]
         self.by = {c["short"]: c for c in self.s["checks"]}
 
-    def test_it_sits_with_the_part_that_is_weak(self):
-        one = next(e for e in diagnose.ENTRY if e[0] == "one")
-        self.assertEqual(one[3][2:5], ["mechanism_off", "mechanism_sags", SID])
-        self.assertIn("jams", one[2])
+    def test_it_sits_with_the_other_mechanism_problems(self):
+        mech = next(e for e in diagnose.ENTRY if e[0] == "mech")      # decision 710 gathered them
+        self.assertEqual(mech[3][:4], ["mechanism_off", "mechanism_sags", "mechanism_shaky", SID])
+        self.assertIn("an intake jams", mech[2])
         self.assertEqual(sum(SID in e[3] for e in diagnose.ENTRY), 1)
         self.assertEqual(diagnose.GROUPS[SID], (["weak"], ["mechanisms"]))
 
@@ -119,7 +119,8 @@ class ProblemTest(unittest.TestCase):
     def test_its_tip(self):
         tips = (WEB / "tips.js").read_text(encoding="utf-8")
         self.assertIn('  "trouble.sym.intake_jams": ["Checks the current limit and what ends the intake command, ', tips)
-        self.assertIn("Rollers pull in sleeves and fingers too: stand clear.\", null],", tips)
+        self.assertIn("Rollers pull in sleeves and fingers too: stand clear.\", \"mech_roller\"],", tips)
+        self.assertIn('    mech_roller: { title: "Rollers and intakes"', (WEB / "learn.js").read_text(encoding="utf-8"))
 
     def test_the_problems_close_to_it(self):
         self.assertEqual(self.s["near"], ["motor_dead", "motor_hot", "switch_wrong", "mechanism_off"])
@@ -136,9 +137,8 @@ class ItsBranchStillFits(unittest.TestCase):
     def setUp(self):
         self.js = (WEB / "trouble.js").read_text(encoding="utf-8")
 
-    def test_its_branch_has_eight_problems_and_none_has_more(self):
+    def test_no_branch_has_more_than_eight_problems(self):
         sizes = {e[0]: len(e[3]) for e in diagnose.ENTRY}
-        self.assertEqual(sizes["one"], 8)
         self.assertEqual(max(sizes.values()), 8)
         self.assertEqual(sum(sizes.values()), len(diagnose.SYMPTOMS))
 

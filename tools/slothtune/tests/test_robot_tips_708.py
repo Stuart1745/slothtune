@@ -47,7 +47,7 @@ class ProblemTest(unittest.TestCase):
         feel = next(e for e in diagnose.ENTRY if e[0] == "feel")
         self.assertEqual(feel[3][-2:], ["wheel_slip", SID])
         self.assertIn("the robot rocks or tips", feel[2])
-        self.assertEqual(len(feel[3]), 8)
+        self.assertEqual(len(feel[3]), 7)          # decision 710 moved the mechanism that shakes out
         self.assertEqual(sum(SID in e[3] for e in diagnose.ENTRY), 1)
         self.assertEqual(diagnose.GROUPS[SID], (["shaky"], ["joysticks", "settings", "mechanisms"]))
 

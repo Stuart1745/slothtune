@@ -149,7 +149,7 @@ whether the robot's copy agrees. Gains are not robot numbers: they stay in the c
 Step by step for each robot, what each red line means, and how to send the results to whoever is
 helping: [Checking a robot's network](NETWORK_CHECK.md).
 
-Troubleshoot's **Won't connect** and **Connects, but won't run** branches take their answers
+Troubleshoot's **Won't connect, or won't start** choice takes its answers
 from the same check: no communications, communications but no robot code, losing communication, and
 back from an event. **Run diagnostics** runs it afresh with everything else the tool can see.
 

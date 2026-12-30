@@ -66,7 +66,7 @@ class EntryTest(unittest.TestCase):
         # "Goes backwards" and "Left and right are flipped" into "Goes the wrong way for the stick".
         self.assertIn("wont_drive_straight", branch["drift"])
         self.assertIn("robot_wrong_direction", branch["wrong"])
-        self.assertIn("nothing_moves", branch["start"])
+        self.assertIn("nothing_moves", branch["connect"])     # decision 710 merged "start" into it
         # Decision 667 added the switches and beams on a mechanism after the three asked for.
         self.assertEqual(branch["sensors"], ["drive_encoder", "gyro", "camera", "switch_wrong"])
 

@@ -51,6 +51,7 @@ FIRST = [
     ("encoder reads zero", "drive_encoder"),
     ("intake jams", "intake_jams"), ("intake won't pick up", "intake_jams"), ("conveyor jammed", "intake_jams"),
     ("robot tips over", "robot_tips"), ("robot fell over", "robot_tips"),
+    ("shots are inconsistent", "shots_vary"), ("shooter misses", "shots_vary"),
 ]
 # What is typed -> a problem that must be among the first three: the words fit more than one.
 AMONG = [("drives in a curve", "wont_drive_straight"), ("note stuck in shooter", "intake_jams"),

@@ -238,7 +238,7 @@ const Trouble = (() => {
   // of groups with every problem listed, and beside them the fast answer (Run diagnostics, the files)
   // and where to ask for help. Only the board and the lane scroll, each inside itself.
   // The branches as decision 299 regrouped them (diagnose.ENTRY).
-  const BRANCH_ICON = { connect: "connect", start: "M8 1.8v6M4.3 4.3a5.3 5.3 0 1 0 7.4 0", one: "mechanisms",
+  const BRANCH_ICON = { connect: "connect", one: "drive", mech: "mechanisms",
     wrong: "direction", drift: "accuracy", feel: "shaky", autos: "autos", sensors: "gyro", cuts: "power" };
   const iconOf = d => d ? `<svg class="cat-ic" viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>` : "";
   const branchIcon = k => iconOf(CAT_ICON[BRANCH_ICON[k]] || BRANCH_ICON[k]);

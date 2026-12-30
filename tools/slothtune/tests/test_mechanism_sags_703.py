@@ -54,10 +54,10 @@ class ProblemTest(unittest.TestCase):
     def setUp(self):
         self.s = diagnose.BY_ID[SID]
 
-    def test_it_sits_with_the_part_that_is_weak(self):
-        one = next(e for e in diagnose.ENTRY if e[0] == "one")
-        self.assertEqual(one[3][2:4], ["mechanism_off", SID])
-        self.assertIn("sags", one[2])
+    def test_it_sits_with_the_other_mechanism_problems(self):
+        mech = next(e for e in diagnose.ENTRY if e[0] == "mech")      # decision 710 gathered them
+        self.assertEqual(mech[3][:2], ["mechanism_off", SID])
+        self.assertIn("sags", mech[2])
         self.assertEqual(sum(SID in e[3] for e in diagnose.ENTRY), 1)
         self.assertEqual(diagnose.GROUPS[SID], (["weak", "accuracy"], ["mechanisms", "settings"]))
 
@@ -141,8 +141,8 @@ class ItsBranchStillFits(unittest.TestCase):
         self.js = (WEB / "trouble.js").read_text(encoding="utf-8")
         self.css = (WEB / "style.css").read_text(encoding="utf-8").replace("\r\n", "\n")
 
-    def test_the_branch_has_eight_problems(self):
-        self.assertEqual(len(next(e for e in diagnose.ENTRY if e[0] == "one")[3]), 8)
+    def test_no_branch_has_more_than_eight_problems(self):
+        self.assertLessEqual(max(len(e[3]) for e in diagnose.ENTRY), 8)
 
     def test_up_to_eight_problems_sit_in_two_columns(self):
         self.assertIn('<div class="ts-pick-grid${g.symptoms.length > 8 ? "" : " two"}">', self.js)
