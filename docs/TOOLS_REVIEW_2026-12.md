@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 710)
+## Through the night (2026-12-26 to 30, decisions 475 to 711)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2087,6 +2087,15 @@ they are seeing and walking them through testing and fixing the problem with del
   it on that ladder as the problems close to it, where it would otherwise have shown all five.
   The middle row of the nine is now the three about how the robot drives. No choice holds more
   than eight problems.
+  Recommendation: keep.
+- **711. One thing at a time, held by a test.** The walk shows a check as one question with Yes
+  and No under it, and a fix as one numbered step for each sentence. Five older checks asked two
+  questions at once ("Right on blue, wrong on red? Does the code mirror its paths…"), so neither
+  answer fit. Each now asks one thing, and what the first question said is kept as the sign to
+  look for. Eight fixes held a question of their own ("Still nothing? Swap the sensor."); each is
+  now a step that says "if". One how-to-check asked a question of its own; it now says what to
+  look at. A test holds it for all 319 checks: one question each, no question inside a fix or a
+  how-to-check (but the deploy error it quotes), and no fix longer than four steps.
   Recommendation: keep.
 
 ## When the robots are back, in order

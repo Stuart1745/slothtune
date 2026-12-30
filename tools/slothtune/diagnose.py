@@ -355,8 +355,8 @@ SYMPTOMS = [
                   "Measure axle center to axle center front-to-back and side-to-side, halve each, "
                   "and write them in inches.",
                   None, {"lint": ["location_units"]}, tier=1, short="Locations in inches"),
-            check("Rolling only the front-left wheel by hand, does only FL's Speed move in the Live "
-                  "view? And the same for each corner?",
+            check("Rolling one wheel at a time by hand, does only that corner's Speed move in the Live "
+                  "view?",
                   "Robot disabled, motors coasting. One wheel at a time, the others still: rolling "
                   "all four together, as the hand check does, can't show a swap.",
                   DISABLED,
@@ -366,8 +366,7 @@ SYMPTOMS = [
                   "REV Hardware Client to match their labels. Redeploy, roll the wheels again.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["can_duplicate"]}, handtest="wheel", tier=2, short="One wheel rolled, one moves"),
-            check("Turning only the front-left module by hand, does only FL's angle change? And the "
-                  "same for each corner?",
+            check("Turning one module at a time by hand, does only that corner's angle change?",
                   "Robot disabled. The absolute encoder plugs into the steering SPARK's data port, "
                   "so it reports under that SPARK's CAN ID: a swapped steering ID moves another "
                   "corner's angle.",
@@ -781,15 +780,16 @@ SYMPTOMS = [
                   "Measure the feedforward (below), start on a fresh battery, and lower the path's speed and acceleration "
                   "limits to what the robot can do.", None,
                   {"log": "ends"}, tier=1, short="It followed the path"),
-            check("Right on blue, wrong on red? Does the code mirror its paths for red, and only for red?",
-                  "Config tab, or the seventh argument of AutoBuilder.configure in the drive code.", LAPTOP,
+            check("Does the code mirror its paths for red, and only for red?",
+                  "The sign of it: right on blue, wrong on red. Config tab, or the seventh argument of "
+                  "AutoBuilder.configure in the drive code.", LAPTOP,
                   "Paths are drawn from the blue side. Not mirrored, a red robot drives the blue path from the "
                   "wrong end of the field.",
                   "Have it return true when DriverStation.getAlliance() is red, asked each time. Redeploy.", None,
                   {"lint": ["auto_never_mirrored", "auto_always_mirrored"]}, tier=1, short="Paths mirrored for red only"),
-            check("Good while it faces forward, off once it turns? Are the speeds PathPlanner reads and sends the robot's own?",
-                  "Config tab, or the third and fourth arguments of AutoBuilder.configure: getRobotVelocity and "
-                  "setChassisSpeeds on YAGSL.", LAPTOP,
+            check("Are the speeds PathPlanner reads and sends the robot's own?",
+                  "The sign of it: good while it faces forward, off once it turns. Config tab, or the third and "
+                  "fourth arguments of AutoBuilder.configure: getRobotVelocity and setChassisSpeeds on YAGSL.", LAPTOP,
                   "Speeds in the field's directions match the robot's own only while it faces away from the blue "
                   "wall. Turned, it leaves the path.",
                   "Give PathPlanner robot-relative speeds, and drive its speeds as robot-relative. Redeploy.", None,
@@ -1351,8 +1351,8 @@ SYMPTOMS = [
                   "Send goals to the first only. Deploy.",
                   None, tier=1, short="Second motor follows the first"),
             check("Were its gains tuned after its units or gearing last changed?",
-                  "Its code: the encoder's conversion factors set the units its loop works in. Has that line, or "
-                  "the gear ratio, changed since it last behaved?", LAPTOP,
+                  "Its code: the encoder's conversion factors set the units its loop works in. Look at whether "
+                  "that line, or the gear ratio, has changed since it last behaved.", LAPTOP,
                   "Gains are per unit. Go from turns to degrees and every error reads 360 times bigger: the same "
                   "kP pushes 360 times as hard, and it slams back and forth.",
                   "Scale kP, kI and kD by the same change (turns to degrees: divide them by 360), or run Auto-tune "
@@ -1851,8 +1851,8 @@ SYMPTOMS = [
                   "connected to the robot, and is it on? The Driver Station's Communications light (2027: Robot "
                   "Ping) answers the same question sooner.", LAPTOP,
                   "The laptop isn't on the robot's network or cable, or the robot is off.",
-                  "Join the robot's network, or plug the USB cable into the robot. Communications still red? "
-                  "That is its own problem: open it below.",
+                  "Join the robot's network, or plug the USB cable into the robot. If Communications is still red, "
+                  "that is its own problem: open it below.",
                   {"type": "troubleshoot", "symptom": "no_comms"}, {"net": ["robot-ping"]}, tier=1,
                   short="Laptop reaches the robot"),
             check("Is the team number in the code this robot's?",
@@ -2118,7 +2118,7 @@ SYMPTOMS = [
                   "wireless controller that is asleep. The Driver Station also looks for a newly plugged-in "
                   "controller by itself only while the robot is disabled.",
                   "Robot disabled: plug it straight into the laptop. Make the Driver Station look again: Rescan on "
-                  "that tab or F1 in 2026, the left Ctrl key in 2027. Still not listed? Try another cable, then "
+                  "that tab or F1 in 2026, the left Ctrl key in 2027. If it is still not listed, try another cable, then "
                   "another controller.",
                   None, tier=1, short="Laptop sees the controller"),
             check("Is each controller on the port the code reads it from?",
@@ -2585,8 +2585,8 @@ SYMPTOMS = [
                   "see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
                   handtest="wheel", tier=2, short="Each wheel counts up, alone",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
-            check("For a NEO, is its sensor cable plugged firmly into the SPARK MAX's ENCODER port? For "
-                  "a Vortex, are its docking screws all in?",
+            check("Is the motor's sensor connection seated: a NEO's cable firm in the SPARK MAX's ENCODER "
+                  "port, a Vortex's docking screws all in?",
                   "Robot off: look and push.", DISABLED,
                   "Without its sensor cable a brushless motor doesn't run and reads nothing.",
                   "Robot off: seat the sensor plug, or tighten the Vortex's docking screws.", None,
@@ -2701,7 +2701,7 @@ SYMPTOMS = [
                   "moment it changes. Press the switch, block the beam or pass the magnet. A sensor the code "
                   "reads shows there once the code registers it (tune.watchSensor).", DISABLED,
                   "The signal doesn't reach the controller: a broken wire, a pulled pin or a dead sensor.",
-                  "Swap in a cable that is known to work. Still nothing? Swap the sensor. Work it by hand after "
+                  "Swap in a cable that is known to work. If it still reads nothing, swap the sensor. Work it by hand after "
                   "each swap: the readout shows the change at once.",
                   {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
                    "why": "its live readout ticks each sensor the moment it changes"},
@@ -2991,8 +2991,8 @@ MORE_EVIDENCE = {
 # Decision 555: a SPARK that missed a setting keeps its old one, with every file reading right. The same check
 # in each problem it can cause, last of its tier's checks that move nothing.
 SPARK_SETTINGS = "Every SPARK took its settings"
-SPARK_SETTINGS_FIX = ("Files changed since the last deploy? Deploy them. If not, restart the robot code with everything powered "
-                      "and look again. The same SPARK again: check its CAN plugs and its power, and look for code that sets "
+SPARK_SETTINGS_FIX = ("If files changed since the last deploy, deploy them. If none did, restart the robot code with everything powered "
+                      "and look again. If the same SPARK shows again, check its CAN plugs and its power, and look for code that sets "
                       "that motor by itself.")
 for _sid, _tier in (("pod_oscillates", 1), ("pod_slow", 1), ("robot_slow", 1), ("pod_not_moving", 1), ("sim_ok_robot_wrong", 2)):
     _checks = BY_ID[_sid]["checks"]
