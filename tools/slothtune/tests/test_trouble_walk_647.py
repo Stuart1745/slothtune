@@ -68,7 +68,9 @@ class Page(unittest.TestCase):
 
     # ---- 651: Start here's two questions
     def test_start_here_asks_two_questions_and_keeps_the_whole_page_a_press_away(self):
-        pick = self._fn("pickHtml", "entryHtml")
+        # Decision 705: the first question's line and its nine choices are made just above pickHtml, where
+        # the typed words' answers are made too.
+        pick = self._fn("findNote", "entryHtml")
         for words in ("Question 1 of 2", "What is the robot doing wrong?", "Question 2 of 2",
                       "Which of these is closest to what you see?", 'data-pick="${esc(x.key)}"', 'data-board="1"'):
             self.assertIn(words, pick)

@@ -47,7 +47,7 @@ class Server(ThreadingHTTPServer):
 
 from . import setup as setup_plans
 from . import testplan
-from . import (robotcontroller as CT, advisor, akit, badfile, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, geometry, keep,
+from . import (robotcontroller as CT, advisor, akit, badfile, battery, brownout, camcal, codelines, contract as C, controllers, diagnose, explain, fieldframe, fieldplan, fieldsurvey, findproblem, geometry, keep,
                designcheck, designlinks, leds, levels, logsummary, monitor, motorinv, netcheck, pdhports, plant, ppcheck, predict, progress,
                paths, pfcam_api, rehearse, response, revspecs, robotlog, robotrepo, runs, session, sparkset, stages, standardnt, systems, watch, wiring, wpilog, wpiyear, yagslcfg)
 
@@ -5582,6 +5582,13 @@ def api_symptoms(_):
             "causes": [{"id": k, "name": n, "what": w, "where": at} for k, n, w, at in diagnose.CAUSES]}
 
 
+def api_symptoms_find(q):
+    """Decision 705: the problems that the words typed on Start here fit best, the closest first. Ids only:
+    the page already holds every problem's title and what it looks like."""
+    words = str((q or {}).get("q") or "")[:findproblem.LONGEST]
+    return {"ok": True, "q": words, "ids": findproblem.find(words)}
+
+
 def api_causes(_):
     """Start here's files strip (decisions 115, 119): each cause as the files show it, and whether the robot runs these
     files' CAN IDs (only with a robot connected)."""
@@ -6029,7 +6036,7 @@ def api_telemetry_set(body):
 GET = {"/api/projects": api_projects, "/api/badfile": api_badfile, "/api/models": api_models, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
-       "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/maneuvers": api_maneuvers,
+       "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/symptoms/find": api_symptoms_find, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/ownchecks": api_ownchecks, "/api/firstday": api_firstday, "/api/firstday/report": api_firstday_report,

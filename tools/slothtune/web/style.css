@@ -2374,6 +2374,14 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .ts-pick-s { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .ts-pick-card:hover { border-color: var(--accent); background: var(--seg-hover); }
 .ts-pick-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Decision 705: Start here takes typed words. The box sits beside question 1's heading, so the nine choices
+   keep their room; what the words fit takes the choices' place. */
+.ts-pick-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; }
+.ts-pick-top > div { display: grid; gap: 6px; min-width: 0; flex: 1 1 320px; }
+.ts-pick-top h3, .ts-pick-top p { margin: 0; max-width: none; }
+.ts-find { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.ts-find input { width: 280px; max-width: 100%; }
+.ts-kicker.warn-ink { color: var(--warn); }
 .ts-cd input { flex: 1 1 140px; min-width: 0; }
 .ts-help > .btn { justify-self: start; }
 /* A laptop screen (740 px tall): the flow chart keeps its steps, numbers, arrows and how-common dots,
@@ -2387,6 +2395,9 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-flow-step { padding: 5px 9px; }
   .ts-flow-w { display: none; }
   .ts-flow-d { font-size: 12.5px; line-height: 1.3; }
+  /* Decision 706: by finger the rows above are taller, and Start here's first question (its third row of
+     choices) ran 30 px out of its panel. The five steps keep their names and drop the line under each. */
+  :root[data-input="touch"] .ts-flow-d { display: none; }
   /* The question card: the same words, closer together, so a step reads without scrolling inside it. */
   .ts-node, .ts-node-body { gap: 6px; }
   /* Decision 695: the problem's title bar is thinner, so the card under it is taller. */

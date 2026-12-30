@@ -1,0 +1,173 @@
+"""Decision 705: find a problem from the words a student types.
+
+Start here asks two questions: what kind of trouble, then which problem. A student who already has words
+for what they see ("arm falls", "wheel backwards", "keeps disconnecting") can type them instead. This
+module turns those words into the few problems they fit best. It never opens a problem by itself: the
+page lists what it found, each with what it looks like, and the student picks.
+
+How it scores. Each problem has six fields, the strongest first: words students use that the problem's
+own text doesn't have (``WORDS``), its title, what it looks like, its Start here group, the short names
+of its checks, and the checks' questions and causes. A typed word counts once per problem, at the weight
+of the strongest field it is in. The very word counts more than one that only starts the same ("twitchy"
+against "twitches"), and a word found only through ``ALSO`` (a student's word for the tool's word)
+counts less again. Problems are ranked by the score, then by how many of the typed words they hold: a
+problem named by one typed word outranks one that only mentions three of them in its checks.
+"""
+
+import re
+
+from . import diagnose as D
+
+# Words that say nothing about which problem it is.
+STOP = frozenset(
+    "a an and are as at be but by cant do does doesnt dont for from get gets go goes going has have how i if in "
+    "into is isnt it its just keep keeps let like me my no not of off on or our out robot so some sometimes still "
+    "that the then there they thing this to too up very was we what when where which while will with wont wouldnt "
+    "work working works you your always never "
+    # the laptop program every connection problem names, and what it "says" or "shows"
+    "driver station ds says say said shows show".split())
+
+# A student's word -> the words the problems use. Both sides are stemmed before they are compared.
+ALSO = {
+    "fall": "sag drop", "fell": "sag drop", "sink": "sag drop", "slide": "sag drop", "droop": "sag", "slump": "sag",
+    "collapse": "sag drop",
+    "lift": "elevator", "climber": "elevator arm", "wrist": "arm", "pivot": "arm", "intake": "roller shooter mechanism",
+    "flywheel": "shooter", "turret": "arm mechanism",
+    "vibrate": "shake buzz", "wobble": "shake", "jitter": "shake twitch", "oscillate": "shake", "rattle": "shake buzz",
+    "bounce": "shake overshoot", "jerk": "jerky lurch", "stutter": "jerky stutter",
+    "dead": "nothing", "broken": "nothing", "stuck": "nothing jam", "frozen": "nothing", "unresponsive": "nothing",
+    "weak": "slow weak", "sluggish": "slow", "laggy": "slow lag", "delay": "lag slow",
+    "disconnect": "communication connect", "connection": "communication connect", "comms": "communication",
+    "comm": "communication", "wifi": "radio communication", "network": "radio communication", "ping": "communication",
+    "brownout": "brown", "reboot": "reboot restart", "reset": "reboot restart", "crash": "code restart", "die": "cut stop",
+    "died": "cut stop", "shutoff": "cut", "power": "battery brown cut",
+    "reverse": "backward wrong", "inverted": "backward wrong", "opposite": "wrong backward", "flipped": "wrong backward",
+    "spin": "turn rotate", "rotate": "turn spin", "veer": "curve turn drift", "pull": "curve drift", "crooked": "straight curve",
+    "sideway": "sideways", "strafe": "sideways",
+    "joystick": "stick button", "controller": "stick button", "xbox": "stick button", "gamepad": "stick button",
+    "trigger": "button stick", "bumper": "button",
+    "light": "led", "rgb": "led", "blinkin": "led",
+    "vision": "camera", "apriltag": "camera tag", "tag": "camera", "photonvision": "camera", "limelight": "camera",
+    "navx": "gyro", "imu": "gyro", "heading": "gyro field",
+    "autonomous": "auto", "path": "auto", "pathplanner": "auto",
+    "hot": "hot heat", "overheat": "hot", "smoke": "hot", "burn": "hot", "warm": "hot",
+    "upload": "deploy", "download": "deploy", "build": "deploy build", "compile": "build deploy",
+    "sensor": "switch encoder gyro camera", "limit": "switch limit", "beam": "switch", "encoder": "encoder",
+    "swerve": "module wheel", "pod": "module", "steer": "steering module", "azimuth": "steering module",
+    "tip": "wheel slip", "skid": "slip", "traction": "slip",
+    "enable": "enable", "disabled": "enable disable",
+    "can": "can", "canbus": "can", "spark": "controller motor", "neo": "motor", "vortex": "motor",
+    "battery": "battery brown", "sim": "simulator", "simulation": "simulator",
+}
+
+# Words a student uses for a problem that its own title and description don't have.
+WORDS = {
+    "no_comms": "connect connection red ping radio wifi offline",
+    "motor_dead": "dead spin spins spinning turn turning run running",
+    "robot_wrong_direction": "backwards backward reversed inverted opposite direction",
+    "drives_sideways": "drift drifts strafe strafes crab",
+    "wont_drive_straight": "curve curves veers pulls straight crooked arc circle circles",
+    "robot_slow": "slow slower sluggish speed",
+    "sim_ok_robot_wrong": "sim simulation real",
+    "comms_drops": "disconnect disconnects disconnecting connection drops lag radio wifi",
+    "no_robot_code": "crash crashes crashed exception code red",
+    "wont_enable": "enable disabled estop",
+    "cuts_out": "brownout battery voltage power dies resets",
+    "button_wrong": "joystick controller gamepad xbox trigger bumper",
+    "leds_dark": "lights led strip blinkin",
+    "camera": "vision apriltag tag tags photonvision see sees seeing detect detects",
+    "gyro": "navx imu heading",
+    "mechanism_sags": "falls fall sinks slides droops gravity hold holding stay stays down",
+    "mechanism_shaky": "vibrates wobbles bounces oscillates jitters",
+    "mechanism_off": "stops short target setpoint position",
+    "motor_hot": "overheats smoke burning warm",
+    "wont_deploy": "upload build compile gradle",
+    "can_errors": "canbus",
+}
+
+LIMIT = 6        # the most problems one search returns: more than six cards is a list to read, not a pick
+LONGEST = 200    # characters of a search that are read
+
+
+def stem(w):
+    """A word without its ending, so "shakes", "shaking" and "shake" meet: all three are "shak"."""
+    for end, put in (("ies", "y"), ("sses", "ss"), ("ches", "ch"), ("shes", "sh"), ("xes", "x"), ("zes", "z"),
+                     ("ing", ""), ("ed", ""), ("s", "")):
+        if w.endswith(end) and len(w) - len(end) >= 3:
+            w = w[:len(w) - len(end)] + put
+            break
+    return w[:-1] if len(w) >= 4 and w.endswith("e") else w
+
+
+def _raw(text):
+    return re.sub(r"[^a-z0-9 ]+", " ", str(text or "").lower().replace("'", "").replace("\u2019", "")).split()
+
+
+def _words(text):
+    return {stem(w) for w in _raw(text)}
+
+
+_ALSO = {stem(k): {stem(x) for x in v.split()} for k, v in ALSO.items()}
+
+
+def _index():
+    branch = {sid: f"{label} {looks}" for _key, label, looks, ids in D.ENTRY for sid in ids}
+    return {s["id"]: [(7, _words(WORDS.get(s["id"], ""))), (6, _words(s["title"])), (4, _words(s["looks_like"])),
+                      (2, _words(branch.get(s["id"], ""))),
+                      (2, _words(" ".join(c.get("short") or "" for c in s["checks"]))),
+                      (1, _words(" ".join(f"{c['q']} {c['if_no']}" for c in s["checks"])))]
+            for s in D.SYMPTOMS}
+
+
+_INDEX = _index()
+
+
+def _hit(q, field):
+    """2 when the field holds the very word, 1 when one starts the other ("steer" and "steering", from four
+    letters up), else 0."""
+    if q in field:
+        return 2
+    return int(any((len(q) >= 4 and f.startswith(q)) or (len(f) >= 4 and q.startswith(f)) for f in field))
+
+
+def terms(query):
+    """The words of a search that count, stemmed, each once, in the order typed."""
+    return list(dict.fromkeys(stem(w) for w in _raw(str(query or "")[:LONGEST]) if w not in STOP and len(w) >= 2))
+
+
+def rank(query):
+    """Every problem that holds at least one of the typed words: ``[(id, words held, score)]``, best first."""
+    qs = terms(query)
+    out = []
+    for n, s in enumerate(D.SYMPTOMS):
+        held = score = 0
+        for q in qs:
+            best = 0
+            for weight, field in _INDEX[s["id"]]:
+                how = _hit(q, field)
+                if how:      # the very word: 2 x weight + 1; a word that only starts the same: 2 x weight - 2
+                    best = max(best, 2 * weight + (1 if how == 2 else -2))
+                elif any(_hit(a, field) for a in _ALSO.get(q, ())):
+                    best = max(best, 2 * weight - 3)
+            held += bool(best)
+            score += best
+        if held:
+            out.append((-score, -held, n, s["id"]))
+    return [(sid, -h, -sc) for sc, h, _n, sid in sorted(out)]
+
+
+def find(query, limit=LIMIT):
+    """The ids of the problems the typed words fit best, best first; ``[]`` when nothing fits.
+
+    Kept: the problems that score at least half of the best one. Fewer than three: the next best fill in,
+    while they score a third of it."""
+    ranked = rank(query)
+    if not ranked:
+        return []
+    top = ranked[0][2]
+    keep = [r for r in ranked if r[2] * 2 >= top]
+    for r in ranked[len(keep):]:
+        if len(keep) >= 3 or r[2] * 3 < top:
+            break
+        keep.append(r)
+    return [sid for sid, _h, _sc in keep][:max(0, int(limit))]

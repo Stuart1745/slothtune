@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 704)
+## Through the night (2026-12-26 to 30, decisions 475 to 706)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2017,6 +2017,24 @@ they are seeing and walking them through testing and fixing the problem with del
   puts the page in mouse mode, so every touch walk since 696 measured the problems after the first
   in a mix of the two modes that no laptop shows. The probes tap everything now, and report the
   mode on every page.
+  Recommendation: keep.
+- **705. Start here takes typed words.** Start here asks what kind of trouble it is, then which
+  problem. A student who already has words for what they see had to map them onto the nine groups
+  first. Beside the first question there is now a box, "Or type what you see". The problems the
+  words fit take the nine choices' place, the closest first, each with what it looks like, and the
+  student picks one: nothing opens by itself. Clearing the box brings the nine choices back, and
+  words that fit nothing say so above them. The search reads each problem's title, what it looks
+  like, its group and its checks, plus a list of students' words for the tool's words ("falls" for
+  "sags", "joystick" for "stick"). It is pinned on 69 typed phrases that must put the right problem
+  first, and every problem is found by its own title. I wrote the phrases: no student has typed
+  into it yet, and the first day back has a row for that.
+  Recommendation: keep.
+- **706. By finger, Start here's first question fits a short window.** Found while measuring 705: on
+  a 1536x740 window by finger, the third row of the nine choices ran 30 px out of its panel, so
+  the first page a student sees by touch scrolled inside. It had since 651; the touch probes only
+  measured the pages after it. By finger on a short window the five steps over the question now
+  keep their names and drop the line under each ("How to think it through, step by step" still
+  has their words). With a mouse, and on a tall window, nothing changes.
   Recommendation: keep.
 
 ## When the robots are back, in order

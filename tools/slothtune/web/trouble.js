@@ -528,14 +528,61 @@ const Trouble = (() => {
     const h = $("#ts-pick-h", root) || $("#ts-board-h", root);
     if (h) h.focus();
   }
+  // Decision 705: Start here takes typed words too. They go to findproblem.py, which holds the checks' own
+  // words; the problems they fit take the nine choices' place, the closest first, and the student picks.
+  let findQ = "", findIds = null, findSeq = 0, findTimer = null;
+  const findFound = () => (findQ.trim() && findIds || []).map(id => symptoms.find(x => x.id === id)).filter(Boolean);
+  const findMiss = () => !!findQ.trim() && !!findIds && !findFound().length;
+  // The line over question 1 says which question this is, or what the typed words found: a line of its
+  // own under the box put the nine choices 13 px out of a laptop's window.
+  function findNote() {
+    const n = findFound().length;
+    return n ? `${n === 1 ? "1 problem fits" : n + " problems fit"} those words, the closest first. Pick one, or clear the box for the nine choices.`
+      : findMiss() ? "No problem fits those words. Say what it does and which part, or pick below."
+      : "Question 1 of 2 \u00b7 Pick what you see it do, not what you think is broken.";
+  }
+  function pickOutHtml() {
+    const found = findFound();
+    if (found.length) return `<div class="ts-pick-grid two">${found.map(s => `<button class="ts-pick-card" data-open="${esc(s.id)}" data-tip="trouble.sym.${esc(s.id)}" data-quiet>
+        <span class="ts-pick-t">${esc(s.title)}</span><span class="ts-pick-s">${esc(s.looks_like)}</span></button>`).join("")}</div>`;
+    return `<div class="ts-pick-grid">${entry.map(x => `<button class="ts-pick-card" data-pick="${esc(x.key)}" data-tip="trouble.pick" data-quiet>
+        <span class="ts-group-ic">${branchIcon(x.key)}</span><span class="ts-pick-t">${esc(x.label)}</span><span class="ts-pick-s">${esc(x.looks_like)}</span></button>`).join("")}</div>`;
+  }
+  function wireFind() {
+    const out = $("#ts-pick-out", root);
+    if (!out) return;
+    // A problem opened from here goes back to here: the words and what they fit, not the problem's group.
+    $$("[data-open]", out).forEach(b => b.onclick = async () => { await open(b.dataset.open); pickGroup = null; });
+    $$("[data-pick]", out).forEach(b => b.onclick = () => { pickGroup = b.dataset.pick || null; paintList(); focusPick(); });
+  }
+  function paintFind() {
+    const out = $("#ts-pick-out", root);
+    if (!out) return;
+    out.innerHTML = pickOutHtml();
+    const note = $("#ts-find-note", root);
+    if (note) { note.textContent = findNote(); note.classList.toggle("warn-ink", findMiss()); }
+    wireFind();
+  }
+  function findNow() {
+    clearTimeout(findTimer);
+    const q = findQ.trim(), seq = ++findSeq;
+    if (!q) { findIds = null; paintFind(); return; }
+    App.api("/api/symptoms/find?q=" + encodeURIComponent(q)).then(r => {
+      if (seq !== findSeq) return;      // a later keystroke has asked since
+      findIds = (r && r.ids) || [];
+      paintFind();
+    }).catch(() => { if (seq === findSeq) { findIds = null; paintFind(); } });
+  }
   function pickHtml() {
     const g = entry.find(x => x.key === pickGroup);
     const whole = `<button class="linkbtn" data-board="1" data-tip="trouble.board" data-quiet>${g ? "see" : "See"} every problem on one page</button>`;
     if (!g) return `<section class="ts-board ts-pick" aria-labelledby="ts-pick-h">
-      <p class="ts-kicker">Question 1 of 2 \u00b7 Pick what you see it do, not what you think is broken.</p>
-      <h3 id="ts-pick-h" tabindex="-1" data-tip="trouble.entry">What is the robot doing wrong?</h3>
-      <div class="ts-pick-grid">${entry.map(x => `<button class="ts-pick-card" data-pick="${esc(x.key)}" data-tip="trouble.pick" data-quiet>
-        <span class="ts-group-ic">${branchIcon(x.key)}</span><span class="ts-pick-t">${esc(x.label)}</span><span class="ts-pick-s">${esc(x.looks_like)}</span></button>`).join("")}</div>
+      <div class="ts-pick-top"><div>
+        <p class="ts-kicker${findMiss() ? " warn-ink" : ""}" id="ts-find-note" role="status">${esc(findNote())}</p>
+        <h3 id="ts-pick-h" tabindex="-1" data-tip="trouble.entry">What is the robot doing wrong?</h3></div>
+        <label class="ts-find"><span>Or type what you see</span>
+          <input type="search" id="ts-find-q" data-tip="trouble.find" placeholder="arm falls, wheel backwards" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="search" value="${esc(findQ)}"></label></div>
+      <div class="ts-pick-out" id="ts-pick-out">${pickOutHtml()}</div>
       <p class="small ts-board-foot">Know which problem it is? ${whole}.
         Things keep coming loose? <button class="linkbtn" data-home="quality" data-tip="trouble.quality">Check the build quality</button>.
         Just off the field? <button class="linkbtn" data-home="field" data-tip="trouble.field">Check the robot before it is switched off</button>.</p>
@@ -586,6 +633,9 @@ const Trouble = (() => {
   // On a laptop screen the problem views fit the work area, scrolling inside themselves (style.css
   // .ts-home), never the page.
   function paintList() {
+    // Decision 705: a repaint while someone types in Start here's box keeps their place in it.
+    const typing = document.activeElement && document.activeElement.id === "ts-find-q"
+      ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     const on = k => `data-home="${k}" class="${homeView === k ? "on" : ""}" aria-pressed="${homeView === k}"`;
     root.innerHTML = `<div class="stack${LIST_VIEWS.includes(homeView) ? " ts-home" : ""}">
       <div class="panel ts-watch" id="ts-watch">${watchHtml(lastWatch)}</div>
@@ -629,6 +679,14 @@ const Trouble = (() => {
     if (bqF) bqF.onkeydown = ev => { if (ev.key === "Enter") { ev.preventDefault(); loadBq(); } };
     $$("[data-pick]", root).forEach(b => b.onclick = () => { pickGroup = b.dataset.pick || null; paintList(); focusPick(); });
     $$("[data-board]", root).forEach(b => b.onclick = () => setBoard(b.dataset.board === "1"));
+    wireFind();
+    const fq = $("#ts-find-q", root);
+    if (fq) {
+      // Its hover card sits where the answers go: the first letter typed puts the card away.
+      fq.oninput = () => { findQ = fq.value; if (typeof Learn !== "undefined") Learn.hide(); clearTimeout(findTimer); findTimer = setTimeout(findNow, 180); };
+      fq.onkeydown = e => { if (e.key === "Enter") findNow(); };
+      if (typing) { fq.focus(); try { fq.setSelectionRange(typing[0], typing[1]); } catch (e) { /* no caret to put back */ } }
+    }
     $$("[data-home]", root).forEach(b => b.onclick = () => {
       homeView = b.dataset.home; lightsFrom = null; lightsReturn = null;
       if (homeView === "symptoms") { causeStates = null; pickGroup = null; }   // the files, or the robot, may have changed; the questions start over

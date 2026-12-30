@@ -136,6 +136,7 @@ with the walk before the cable is fixed. Don't help; what they ask is what to fi
 | ✓ | Do | What should come of it |
 |---|---|---|
 | ☐ | With a student who has not used Troubleshoot: tell them only what the robot does wrong (the roboRIO 1 robot before its cable is fixed, or unplug a joystick and say a button does nothing). They start from Troubleshoot's Start here. | They reach the problem by its two questions, and each check goes Test, Fix, Test again, then asks if the problem is gone (647 to 651). Write down every place they stop and ask what to do. |
+| ☐ | Ask a second student to type what the robot does wrong into Start here's box, in their own words. | The problem they mean is among the cards it lists (705). Write down the words when it is not: they go into the search's word list. |
 | ☐ | In that walk, when a check has a button that opens another tab, press it. | A row under the tabs names the step that was left, and its button goes back to that step (697). |
 | ☐ | Open "Code runs, but it won't enable", go to its second check and press its button. On the page that opens, answer No. | The button names the problem it opens. No goes back to the second check, with its answers as they were (698). |
 | ☐ | Leave a problem part way through, with one check answered. The next day, open it again. | It says when it was last worked on and what was answered then, and asks Carry on where this was left? before it skips any check (676). |
