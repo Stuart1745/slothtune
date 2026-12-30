@@ -76,7 +76,7 @@ class WiringTest(unittest.TestCase):
         self.assertIn('${fixing ? "" : `${look}${go}`}', self.node, "the question and the test again keep the check's own button")
 
     def test_i_did_the_fix_runs_it_exactly_where_the_button_is_dropped(self):
-        self.assertIn('if (current.checks[i].net === "said") await App.checkNetworks();', JS)
+        self.assertIn('if (current.checks[i].net === "said") await netQuietly(true);', JS)   # decision 684: with no window
         self.assertIn('${k.net === "said" ? "The network check runs again."', JS)
 
     def test_the_fix_step_is_told_by_the_answer(self):

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 683)
+## Through the night (2026-12-26 to 29, decisions 475 to 684)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1840,6 +1840,15 @@ they are seeing and walking them through testing and fixing the problem with del
   match log from more than 12 hours ago is read the same way as an old Driver Station session. A log
   stamped before 2017 comes from a robot whose clock was never set, so its age is unknown and it is
   judged as before. Not tried on a real pulled log: this laptop has none. Recommendation: keep.
+- **684. In the walk, the network check answers on the page.** Pressed from a problem's walk (the first
+  page's offer, a check's own button, "I did the fix"), the network check opened its window: thirty lines
+  on versions, the VPN and the internet under "Fix each one marked FAIL, then check again". That is a
+  second guide in the middle of the first, and a student starts working its list in place of the step
+  they were on. Found trying 678 in a browser. Now, from the walk, the window closes when the check is
+  done and its answer shows where it belongs: on the first page's line and on each check it looks at. A
+  short message says it ran, with "See all it checked" on it, and the same button stays on its line in
+  What we tried. Everywhere else (Get connected, the Troubleshoot list) the window opens as before, and
+  a check that could not run still says so in it. Recommendation: keep.
 
 ## When the robots are back, in order
 

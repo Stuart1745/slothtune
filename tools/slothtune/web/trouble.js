@@ -909,6 +909,9 @@ const Trouble = (() => {
       if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "netcheck") {
       text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;
+      // Decision 684: the newest one's window, while this page still holds it.
+      btn = live && App.netHeld() && caseNow && i === caseNow.entries.map(x => x.kind).lastIndexOf("netcheck")
+        ? `<button class="btn small" data-net-all data-tip="net.window" data-quiet>See all it checked</button>` : "";
       if (e.fails) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "faults") text = `Cleared the sticky faults. ${esc(dot(e.said))}`;
     else if (e.kind === "close") {
@@ -932,6 +935,7 @@ const Trouble = (() => {
     $$("[data-case-run]", el).forEach(b => b.onclick = () => openRun(b.dataset.caseRun));
     $$("[data-case-back]", el).forEach(b => b.onclick = () => putGainsBack(c.entries[+b.dataset.caseBack]));
     $$("[data-case-undo]", el).forEach(b => b.onclick = () => putFileBack(c.entries[+b.dataset.caseUndo]));
+    $$("[data-net-all]", el).forEach(b => b.onclick = () => App.netWindow());
   }
   function paintCase(fresh) {
     const sum = $("#ts-case-sum", root), log = $("#ts-log", root), foot = $("#ts-case-foot", root), n = $("#ts-case-n", root);
@@ -1818,8 +1822,17 @@ const Trouble = (() => {
   // the fix and said the cause was still there, however well it had been fixed.
   async function redoFix(i) {
     const id = current.id;
-    if (current.checks[i].net === "said") await App.checkNetworks();
+    if (current.checks[i].net === "said") await netQuietly(true);
     if (current && current.id === id) recheck(i);
+  }
+  // Decision 684: in the walk the network check answers on the page, on the check it belongs to. Its window of
+  // every line (versions, the VPN, the internet) does not open between a person and their next step: the
+  // toast says it ran and holds the window one press away, and so does its line in What we tried.
+  async function netQuietly(again) {
+    const r = await App.checkNetworks({ quiet: true });
+    if (r && !r.error) App.toast(`Checked the networks${again ? " again" : ""}. What it found is on each check it looks at.`, 9000,
+      { label: "See all it checked", tip: "net.window", go: () => App.netWindow() });
+    return r;
   }
   // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not
   // what was found before the fix. Later answers depended on this one, so they are asked again too.
@@ -1936,7 +1949,7 @@ const Trouble = (() => {
     } else if (a.type === "netcheck") {
       // Its findings answer this symptom's checks: open it again once the check is done.
       const id = current && current.id;
-      App.checkNetworks().then(() => { if (id) open(id); });
+      netQuietly().then(() => { if (id) open(id); });
     } else if (a.type === "deploy") {
       App.deploy();   // it builds first, and says in words why it stopped
     } else if (a.type === "config") {

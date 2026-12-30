@@ -572,9 +572,20 @@ function sayKept() {
 // The Driver Station, this laptop's address, the firewall and the radios; and, for Claude, the
 // laptop's own Wi-Fi with the VPN beside a USB Wi-Fi adapter on the robot's radio.
 // tools/robot_preflight.ps1 reads it all (changing nothing) and slothtune/station.py judges it.
-async function checkNetworks() {
+// Decision 684: { quiet: true } is the Troubleshoot walk asking. Its answer shows on the walk's own page, on
+// the check it belongs to, so the window with every line closes when the check is done: thirty lines about
+// versions and the VPN were a second guide in the middle of the first. App.netWindow opens it again. A check
+// that could not run still says so in the window.
+let netHeld = null;
+async function checkNetworks(opts) {
   App.modal(`<h2>The robot's network</h2><p class="hint">Checking the Driver Station, this laptop, the firewall and the radios: about 15 seconds…</p>`);
   const r = await App.api("/api/netcheck", {});
+  netHeld = r && !r.error ? r : null;
+  if (opts && opts.quiet === true && netHeld) { App.closeModal(); return r; }
+  netWindow(r);
+  return r;
+}
+function netWindow(r) {
   const word = { ok: "ok", warn: "warn", fail: "error", info: "info" };
   const groups = [];
   for (const c of r.checks || []) {
@@ -604,6 +615,8 @@ async function checkNetworks() {
   });
 }
 App.checkNetworks = checkNetworks;
+App.netWindow = () => (netHeld ? netWindow(netHeld) : checkNetworks());
+App.netHeld = () => !!netHeld;
 
 for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => abortNow();
 for (const b of ["#abort", "#abort-pin", "#banner-abort"]) {
