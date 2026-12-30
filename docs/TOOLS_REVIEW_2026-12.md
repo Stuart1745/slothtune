@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 695)
+## Through the night (2026-12-26 to 30, decisions 475 to 697)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1923,6 +1923,22 @@ they are seeing and walking them through testing and fixing the problem with del
   a line of their own; on a short window the table's rows, the card's parts and the problem's title
   bar sit a little closer. Walked at 1536x740, all 42 problems, every step: no page scrolls inside
   its card. Recommendation: keep.
+- **696. What two more walks found.** The steps were walked again by taps, and with every problem
+  already walked before (so its header says what it found then) and the simulator connected. By
+  finger a button is 44 px tall, which leaves the card about 52 px less room: on four checks the
+  button that runs the test was cut off, so on a short window worked by finger the label over the
+  answers gives way. On a problem walked before, the problems close to it pushed the last step out
+  of the last page and the end of the first page out of three problems: their lead is now the first
+  thing in their row, not a line over it. Known limit: by finger at 1536x740 some first pages, Fix
+  steps with a table of settings and last pages still scroll inside the card (never the page; the
+  answers stay in view). Recommendation: keep.
+- **697. The way back to the step.** A check's button opens another tab (a tuner, a Guide step, the
+  Joysticks tab), and nothing there said which check had sent you or how to get back. While a
+  problem is being walked through, a row under the tabs on every other tab names the problem, the
+  step and what it asks, with one button back to that step: Back to the check, Back to the fix,
+  Back to answer. It is not shown on a problem's first page or once it is solved. Tried on all 14
+  other tabs at both sizes, light and dark, mouse and touch: none scrolls with the row on.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

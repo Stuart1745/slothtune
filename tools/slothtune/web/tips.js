@@ -949,6 +949,7 @@ const TIPS = {
   "trouble.sym.motor_dead": ["Checks faults, current flow, a hand spin, and kV over time.", "Output with no current means a broken wire; a falling kV means heat-weakened magnets.", "kV"],
   "trouble.sym.mechanism_off": ["Checks homing, drag, a skipping belt, the battery, then the gains.", "Robot Health names the mechanism; with kP alone an arm settles short of its target.", "kG"],
   "trouble.sym.pod_drifts": ["Checks the motor encoder against the absolute encoder, then the pinion.", "The loop trusts the motor encoder, which can slip away from the true angle.", "encoder_sync"],
+  "trouble.return": ["Goes back to Troubleshoot, on the step you left.", "Do what the step asks here first. Your answers stay as they were, and a run or a change made here is added to what was tried.", "troubleshoot_steps"],
   "trouble.back": ["Back to the list this problem was picked from: the problems that look like it.", "Your answers stay in this problem's case: open the problem again within two weeks and they come back. The whole record is under History.", null],
   "trouble.side-pic": ["The picture for this check: where to look on the robot, or what a good one and a bad one look like.", "A check with a picture opens on it. Pick What we tried to see the record instead.", null],
   "trouble.side-code": ["The lines of this robot's own code that this check asks about, read just now.", "A check about the code opens on them. Pick What we tried to see the record instead.", null],

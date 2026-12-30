@@ -711,6 +711,15 @@ pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.dif
 .bad-file > span { flex: 1 1 auto; min-width: 0; }
 .bad-file b { color: var(--bad); }
 .bad-file > .btn { flex: none; }
+/* Decision 697: a problem being walked through in Troubleshoot, on every other tab: the step that sent the
+   person there and one press back to it. A row of the bar too, so the page below keeps its height right;
+   it stays while a test runs, so starting or ending one moves nothing. */
+.tr-return { flex: 1 1 100%; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0 0 6px; padding: 4px 12px;
+  border-radius: 6px; border-left: var(--mark-w) solid var(--accent); background: var(--here-bg); color: var(--ink);
+  font-size: 14px; line-height: 20px; }
+.tr-return[hidden] { display: none; }
+.tr-return > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-return > .btn { flex: none; }
 .bf-near { margin: 8px 0; border: 1px solid var(--rule); border-radius: 6px; overflow: auto; max-height: 200px; font: 13px/1.5 var(--mono); }
 .bf-near > div { display: flex; gap: 12px; padding: 0 10px; white-space: pre; }
 .bf-near > div > i { flex: none; width: 4ch; text-align: right; color: var(--muted); font-style: normal; }
@@ -2074,9 +2083,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-fixit > * { min-width: 0; }
 .ts-do { margin: 0; padding-left: 24px; display: grid; gap: 5px; }
 .ts-lost { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 2px; }
-/* The problems close to this one sit in a row that wraps, right under what it looks like: seven of
-   them one to a line pushed the rest of the first page out of a laptop's window. */
-.ts-near ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 18px; }
+/* The problems close to this one sit in a row that wraps, on the first page and the last: seven of them
+   one to a line pushed the rest of the first page out of a laptop's window. Decision 696: their lead is
+   the first thing in that row, not a line over it, so the row never takes more lines than it did and
+   often one fewer. By finger each link keeps a row's 44 px. */
+.ts-near { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
+:root[data-input="touch"] .ts-near .linkbtn { min-height: 44px; }
 .ts-answer kbd { font-size: 13px; color: var(--muted); margin-left: 4px; }
 .ts-note { display: grid; gap: 4px; padding: 7px 11px; border-radius: 6px; background: var(--bg);
   border: 1px solid color-mix(in srgb, var(--tone, var(--edge)) 55%, transparent); }
@@ -2372,12 +2384,16 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
   .ts-node .ts-note, .ts-node .callout { padding: 5px 10px; }
   .ts-fixit { font-size: 15px; }
   .ts-do { gap: 3px; }
-  .ts-near ul { gap: 4px 18px; }
+  .ts-near { gap: 4px 18px; }
   /* The first page: the rail beside the card names every check, so the sentence that sums them up gives way. */
   .ts-intro .ts-approach { display: none; }
   .ts-answer > .btn { min-height: 52px; }
   /* Decision 695: the settings to flip, a little closer together. */
   table.t.ts-flips th, table.t.ts-flips td { padding: 1px 8px; }
+  /* Decision 696: a finger's buttons are taller, and on four checks the button that runs the test was
+     cut off at the card's edge. The label over the answers gives way: the question is the card's
+     heading and each answer says what it does. */
+  :root[data-input="touch"] .ts-ask { display: none; }
 }
 @media (max-width: 1100px) {
   .ts-pick-grid, .ts-pick-grid.two { grid-template-columns: 1fr; }

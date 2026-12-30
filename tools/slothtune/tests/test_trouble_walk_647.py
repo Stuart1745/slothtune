@@ -131,19 +131,20 @@ class Page(unittest.TestCase):
         self.assertIn('<div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>', done)
         small = self.css[self.css.index("@media (max-height: 820px)"):]
         small = small[:small.index("@media (max-width: 1100px)")]
-        for rule in (".ts-fixit { font-size: 15px; }", ".ts-do { gap: 3px; }", ".ts-near ul { gap: 4px 18px; }"):
+        for rule in (".ts-fixit { font-size: 15px; }", ".ts-do { gap: 3px; }", ".ts-near { gap: 4px 18px; }"):
             self.assertIn(rule, small)
 
     def test_the_first_page_fits_a_laptop(self):
         # Decision 656: walking all 38 problems at 1536x740, 15 first pages scrolled inside their card.
-        # The problems close to this one come right under what it looks like, in a row that wraps, and
-        # "What comes next" keeps one sentence about the checks, not two.
+        # The problems close to this one come right under what it looks like, in a row that wraps (since
+        # decision 696 their lead is the first thing in that row), and "What comes next" keeps one
+        # sentence about the checks, not two.
         intro = self._fn("introHtml", "goneHtml")
         self.assertLess(intro.index("Close to it"), intro.index("What comes next"))
         self.assertIn("ts-near", self._fn("nearHtml", "introHtml"))
         self.assertIn("tip[0]", intro)
         self.assertNotIn("tip[1]", intro)
-        self.assertIn(".ts-near ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap;", self.css)
+        self.assertIn(".ts-near { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }", self.css)
         small = self.css[self.css.index("@media (max-height: 820px)"):]
         small = small[:small.index("@media (max-width: 1100px)")]
         for rule in (".ts-node, .ts-node-body { gap: 6px; }", ".ts-q { font-size: 18px; }", ".ts-answer > .btn { min-height: 52px; }"):

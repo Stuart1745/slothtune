@@ -17,6 +17,8 @@ const Trouble = (() => {
   let again = -1;            // the check being tested again after its fix
   let goneAsk = -1;          // the check whose fix held: is the problem itself gone?
   let solved = -1;           // the check whose fix ended it
+  let stepNow = null;        // the walk's page now, for the way back from another tab: [test|again|fix|gone|end, check]
+  let refocus = false;       // back from another tab: the question takes the focus once the page is redrawn
   let fixedSet = new Set();  // checks fixed that didn't end it
   let tries = {};            // check -> times its fix was tested again and it was still not fine
   let skips = {};            // decision 650: check -> 1 put off until the others are done, 2 couldn't tell
@@ -1346,10 +1348,13 @@ const Trouble = (() => {
            ${retest || skips[i] === 2 ? "" : `<div class="row"><button class="btn small" data-skip="${i}" data-tip="trouble.skip" data-quiet>${skips[i] ? "I still can't tell" : "I can't tell: come back to it"}</button></div>`}`}</div>`;
   }
   // The problems in the same group as this one: the nearest other guesses for what a person sees.
+  // Decision 696: a labelled group of links in one row that wraps, their lead first in it. A list under
+  // the lead took a line more, and that line put the last step of the last page, and the end of the first
+  // page, out of a laptop's window on a problem walked before (its header says what it found then).
   function nearHtml(c, lead) {
     const near = (entry.find(b => b.symptoms.includes(c.id)) || { symptoms: [] }).symptoms.filter(id => id !== c.id)
       .map(id => symptoms.find(s => s.id === id)).filter(Boolean);
-    return near.length ? `<div class="ts-near"><b>${lead}</b><ul>${near.map(s => `<li><button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button></li>`).join("")}</ul></div>` : "";
+    return near.length ? `<div class="ts-near" role="group" aria-labelledby="ts-near-h"><b id="ts-near-h">${lead}</b>${near.map(s => `<button class="linkbtn" data-open="${esc(s.id)}" data-tip="trouble.near" data-quiet>${esc(s.title)}</button>`).join("")}</div>` : "";
   }
   // Decision 647: a problem opens on what it looks like, so the checks start on the right problem.
   function introHtml(c) {
@@ -1459,6 +1464,11 @@ const Trouble = (() => {
     const walking = again >= 0 && answers[again] !== "yes";
     const at = solved >= 0 ? solved : goneAsk >= 0 ? goneAsk : walking ? again : said >= 0 ? said : failed >= 0 ? failed : firstOpen;
     const k = at >= 0 && seen ? c.checks[at] : null;
+    // Decision 697: what this page is, for the row that leads back to it from another tab. The first page
+    // and a solved problem send nobody anywhere.
+    stepNow = !seen || solved >= 0 ? null : goneAsk >= 0 ? ["gone", goneAsk]
+      : at >= 0 ? [answers[at] === "no" ? "fix" : again === at ? "again" : "test", at] : ["end", -1];
+    returnBar();
     // Its picture: the robot itself for a hand test (decision 116), else where to look on FIRST's drawing.
     const robotAt = k && k.handtest ? at : -1;
     const artAt = robotAt < 0 && k && k.figure ? at : -1;
@@ -1558,6 +1568,9 @@ const Trouble = (() => {
     $$("[data-last-run]", root).forEach(b => b.onclick = () => openRun(b.dataset.lastRun));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
     mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
+    // Decision 697: coming back asks the robot and the files again, and that redraws the page: the
+    // question keeps the focus through it, so Y and N are one key away.
+    if (refocus) { refocus = false; focusNow(); }
   }
   // A check's own drawing (decision 120). The troubleshooting drawings (img/ts/) go in as SVG, so
   // they take the page's paper colors and replay in place; a lesson's drawing stays an <img> and
@@ -2001,8 +2014,29 @@ const Trouble = (() => {
     }
   }
 
+  // Decision 697: a check's button opens another tab (a tuner, a Guide step, the Joysticks tab), and nothing
+  // there said which check sent the person, or how to get back to it. While a problem is being walked
+  // through, a row under the tabs keeps the thread on every other tab: the problem, the step and what it
+  // asks, and one press back to that step.
+  const STEP_WORD = { test: "Test", again: "Test again", fix: "Fix" };
+  function returnBar() {
+    const el = $("#tr-return"), c = current, on = !!(c && stepNow && !trShown);
+    el.hidden = !on;
+    if (!on) return;
+    const [step, at] = stepNow, k = at >= 0 ? c.checks[at] : null;
+    const what = step === "gone" ? "Now try the robot: is the problem gone?"
+      : step === "end" ? "Not found yet: what to do next is on its last page."
+      : `Check ${at + 1} of ${c.checks.length} \u00b7 ${STEP_WORD[step]}: ${step === "fix" ? k.fix : k.q}`;
+    const t = $("#tr-return-t");
+    t.innerHTML = `<b>Troubleshooting:</b> ${esc(c.title)} \u00b7 ${esc(what)}`;
+    t.dataset.tipText = `${c.title}. ${what}`;
+    $("#tr-return-b").textContent = step === "fix" ? "Back to the fix" : step === "gone" ? "Back to answer" : step === "end" ? "Back to the problem" : "Back to the check";
+  }
+  $("#tr-return-b").onclick = () => { refocus = true; App.show("trouble"); focusNow(); };
+
   App.on("tab", t => {
     trShown = t === "trouble";
+    returnBar();
     if (trShown && lc) lc.reset();   // logs pulled from the Checklist since: read them again
     if (trShown) sideAct = null;
     if (trShown) autoSteps = null;
