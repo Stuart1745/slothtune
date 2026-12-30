@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 677)
+## Through the night (2026-12-26 to 29, decisions 475 to 678)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1797,6 +1797,14 @@ they are seeing and walking them through testing and fixing the problem with del
   this laptop: the first wording, "it can answer all 5", was followed by no answer at all (no Driver Station
   log here), so it now says "it checks". Every first page still fits a laptop window, before and after a
   run. Recommendation: keep.
+- **678. "I did the fix" runs the network check again when the network check found the cause.** The walk
+  is: fix it, test it again. For a cause the tool finds, "I did the fix" says "The tool checks it again",
+  and it does for the robot's files, its live numbers, a new run and the last deploy. It did not for the
+  network check: its answer was kept from its last run, so after a firewall, an address or a team number
+  was put right, the tool read the answer from before the fix and said "Checked again, and the tool still
+  finds it", however well it had been fixed. Found while reading 677. Now that press runs the network
+  check again first (about 15 seconds, its findings shown as always), and the button says so.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

@@ -1285,7 +1285,7 @@ const Trouble = (() => {
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
           <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
           ${flipsHtml(k, i)}${go}` : ""}</div>
-      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${found ? "The tool checks it again." : "Test it again."}</span></button>
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
               : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
         : `<p class="ts-ask" id="ts-ask">What did you find?</p>
@@ -1480,7 +1480,7 @@ const Trouble = (() => {
     });
     $$("[data-yes]", root).forEach(b => b.onclick = () => answer(+b.dataset.yes, "yes"));
     $$("[data-no]", root).forEach(b => b.onclick = () => answer(+b.dataset.no, "no"));
-    $$("[data-redo]", root).forEach(b => b.onclick = () => recheck(+b.dataset.redo));
+    $$("[data-redo]", root).forEach(b => b.onclick = () => redoFix(+b.dataset.redo));
     $$("[data-over]", root).forEach(b => b.onclick = () => answer(+b.dataset.over, "yes", true));
     $$("[data-reopen]", root).forEach(b => b.onclick = () => reopen(+b.dataset.reopen));
     $$("[data-act]", root).forEach(b => b.onclick = () => act(JSON.parse(b.dataset.act)));
@@ -1793,6 +1793,14 @@ const Trouble = (() => {
   function focusNow() {
     const q = $("#ts-q", root);
     if (q) q.focus();
+  }
+  // Decision 678: what the network check said about a check is as old as its last run. "I did the fix" on
+  // such a check runs it again first: without that, "the tool checks it again" read the answer from before
+  // the fix and said the cause was still there, however well it had been fixed.
+  async function redoFix(i) {
+    const id = current.id;
+    if (current.checks[i].net === "said") await App.checkNetworks();
+    if (current && current.id === id) recheck(i);
   }
   // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not
   // what was found before the fix. Later answers depended on this one, so they are asked again too.

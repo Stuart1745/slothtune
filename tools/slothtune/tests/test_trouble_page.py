@@ -27,7 +27,8 @@ class TroublePageTest(unittest.TestCase):
         self.assertIsNone(re.search(r'class="btn small primary" data-yes', self.js), "Yes and No weigh the same")
 
     def test_check_again_asks_the_robot_again(self):
-        self.assertIn("recheck(+b.dataset.redo)", self.js)
+        self.assertIn("redoFix(+b.dataset.redo)", self.js)   # decision 678: the network check first, when it found the cause
+        self.assertIn("if (current && current.id === id) recheck(i);", self.js)
         body = self.js[self.js.index("async function recheck"):]
         self.assertIn('action: "recheck", symptom: current.id', body[:400])   # decision 464: through the case, which keeps it
 
