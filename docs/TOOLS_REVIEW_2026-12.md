@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 682)
+## Through the night (2026-12-26 to 29, decisions 475 to 683)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1832,8 +1832,14 @@ they are seeing and walking them through testing and fixing the problem with del
   Found while trying 678 in a browser. Now a session that ended more than 12 hours ago fails nothing and
   passes nothing: what failed then is a warning with its age in the line ("... (22 days ago)"), which the
   person answers, and what was fine then says nothing. In the walk such a check reads "22 days ago, the
-  Driver Station's log showed this. Is it still so?" in place of "Press No if you agree". A log a person
-  names on the command line is judged as it is. Recommendation: keep.
+  logs showed this. Is it still so?" in place of "Press No if you agree". A log a person names on the
+  command line is judged as it is. Recommendation: keep.
+- **683. The robot's last match log gets the same rule.** The network check also reads the newest match
+  log pulled off the robot (did the radio go quiet, did the roboRIO restart), and it too can be weeks
+  old: the same false "The tool found" and the same false "fine". Found reading 682's neighbors. Now a
+  match log from more than 12 hours ago is read the same way as an old Driver Station session. A log
+  stamped before 2017 comes from a robot whose clock was never set, so its age is unknown and it is
+  judged as before. Not tried on a real pulled log: this laptop has none. Recommendation: keep.
 
 ## When the robots are back, in order
 

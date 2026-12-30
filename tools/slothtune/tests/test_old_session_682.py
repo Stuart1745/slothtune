@@ -179,17 +179,17 @@ class Page(unittest.TestCase):
         k = {"suggest": "no", "suggest_by": "net", "suggest_old": "22 days ago", "net": "said", "auto": {"net": ["dslog-no-code"]},
              "evidence": [NEVER_STARTED + " (22 days ago)"]}
         asked, fixing = self.known([k, None], [k, "no"])
-        self.assertEqual(asked, '<div class="ts-note warn" data-tip="trouble.found-then" data-quiet><b>22 days ago, the Driver Station\'s log '
+        self.assertEqual(asked, '<div class="ts-note warn" data-tip="trouble.found-then" data-quiet><b>22 days ago, the logs '
                                 f'showed this. Is it still so?</b><span>{NEVER_STARTED}</span></div>')
         self.assertNotIn("if you agree", asked, "nobody can agree with a robot of three weeks ago")
-        self.assertIn("<b>22 days ago, the Driver Station's log showed this:</b>", fixing)
+        self.assertIn("<b>22 days ago, the logs showed this:</b>", fixing)
         self.assertNotIn("Is it still so", fixing, "on the fix step the answer is given")
 
     def test_hours_start_with_a_capital_and_today_keeps_its_words(self):
         old = {"suggest": "no", "suggest_by": "net", "suggest_old": "13 hours ago", "evidence": ["A (13 hours ago)", "B"]}
         today = {"suggest": "no", "suggest_by": "net", "evidence": ["A"]}
         then, now = self.known([old, None], [today, None])
-        self.assertIn("<b>13 hours ago, the Driver Station's log showed this. Is it still so?</b><span>A; B</span>", then)
+        self.assertIn("<b>13 hours ago, the logs showed this. Is it still so?</b><span>A; B</span>", then)
         self.assertIn("<b>The network check has a warning here:</b><span>A</span><span>Press No if you agree.</span>", now)
 
 

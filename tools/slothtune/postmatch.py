@@ -2090,7 +2090,11 @@ def fault_rows(reads, noun="match"):
 _TOLD_RANK = {"info": 1, "warn": 2, "fail": 3}
 
 
-def log_checks(read, have=None):
+MATCH_LOG = "the newest match log off this robot on this laptop"
+CLOCK_SET = 1.5e9               # a log stamped before 2017 was written by a robot whose clock was never set
+
+
+def log_checks(read, have=None, now=None):
     """Decision 320: the robot's newest match log, read (:func:`read_match`), as checks in the network
     check's shape for Troubleshoot: the radio going silent (``robotlog-radio``) and the log stopping while
     enabled, a roboRIO restart (``robotlog-restart``). Nothing for a log from before the robot logged its
@@ -2100,7 +2104,11 @@ def log_checks(read, have=None):
     under its own id: ``robotlog-can-gone`` for ``dslog-can-gone``, and so on. A controller off the CAN
     bus comes from the log's own motor rows, which see every drop; the rest from what the robot code
     printed. ``have``: the level of each check already made, by id; one the Driver Station's log
-    already made, as bad or worse, is not said again."""
+    already made, as bad or worse, is not said again.
+
+    Decision 683: ``now``, the time to judge the log's age against. A log from an earlier day (as the
+    Driver Station's session, decision 682) fails nothing and passes nothing: a failure then is a warning
+    with its age in the line, a pass then says nothing. With no ``now`` the log is judged as it is."""
     if not read or read.get("simulated"):
         return []
     group = "The robot's match log"
@@ -2175,7 +2183,9 @@ def log_checks(read, have=None):
                         "title": f["title"],
                         "why": f["why"] + " A match log keeps a printed line once when it repeats word for word, "
                                           "so it may have been said more often."})
-    return out
+    mtime = read.get("mtime") or 0
+    old = dslog.aged({"ended": mtime}, now) if now is not None and mtime > CLOCK_SET else ""
+    return [dslog.earlier(c, old, MATCH_LOG) for c in out] if old else out
 
 
 CHECKED = [("brownout", "Brownouts"), ("near_miss", f"Near brownouts (dips under {BATT.NEAR_MISS_V:.1f} V)"), ("busoff", "The CAN bus shutting down"), ("dropout", "Devices dropping off CAN"),

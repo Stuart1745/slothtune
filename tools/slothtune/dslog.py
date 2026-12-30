@@ -2505,24 +2505,25 @@ def aged(s, now=None):
 
 
 _THEN = {"fail": "warn", "ok": "info"}
+SESSION = "the newest Driver Station session on this laptop that reached a robot"
 
 
-def _then(c, old):
+def earlier(c, old, what=SESSION):
     """Decision 682: a check read from a session of an earlier day. What failed then is a warning to look at
     now, with its age in its title; what was fine then says nothing about now. ``then`` keeps the level it had,
-    ``old`` the age in words."""
+    ``old`` the age in words. ``what`` names the log it was read from (decision 683: the match log too)."""
     return dict(c, level=_THEN.get(c["level"], c["level"]), title=f"{c['title']} ({old})", then=c["level"], old=old,
-                why=c["why"] + f" This is from the newest Driver Station session on this laptop that reached a robot, {old}. "
+                why=c["why"] + f" This is from {what}, {old}. "
                 "It says what happened then: the robot may have been changed since.")
 
 
 def checks(s, now=None):
     """Checks from one session's summary, the network check's shape. A session from an earlier day (decision
-    682) fails nothing and passes nothing: see :func:`_then`."""
+    682) fails nothing and passes nothing: see :func:`earlier`."""
     if not s:
         return []
     old = aged(s, now)
-    return [_then(c, old) for c in _checks(s)] if old else _checks(s)
+    return [earlier(c, old) for c in _checks(s)] if old else _checks(s)
 
 
 def _checks(s):
