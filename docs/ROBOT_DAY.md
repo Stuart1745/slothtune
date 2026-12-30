@@ -146,6 +146,9 @@ with the walk before the cable is fixed. Don't help; what they ask is what to fi
 | ☐ | After a mechanism's step test (D or E): if a finding has the link Walk through it in Troubleshoot, press it. | It opens the mechanism problem the finding is about (700). A test with no such finding is fine too. |
 | ☐ | Open "An arm, elevator or shooter shakes or overshoots" and read its first three checks and its sixth. | Under each, the lines shown are that robot's own code, or it says no line was found (699, 701). A line that isn't the one that matters: write down which. |
 | ☐ | If the laptop has a touch screen, walk one problem by finger at the robot. | Every button can be pressed. A page may scroll inside its card on a small window (696): write down any button that is cut off. |
+| ☐ | Connected: on any Fix page, press I did the fix once and watch the button. | It says Checking again (or Checking the networks) until the next page shows, and a second press does nothing (712). Write down how long it took. |
+| ☐ | Connected: on All problems, press a problem and count how long it takes to open. | The card pressed is marked at once, then the problem opens (713). Write down any that takes longer than two seconds. |
+| ☐ | By finger: open All problems and try each of its three groupings. | Every card shows whole, and the three names over the groups are not cut (714). |
 
 ## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 

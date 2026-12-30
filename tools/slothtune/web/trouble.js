@@ -665,6 +665,7 @@ const Trouble = (() => {
         : homeView === "lights" ? lightsHtml()
         : `<div class="panel tr-msgs"><div id="tr-msgs-list" class="tr-msgs-list"></div></div>`}</div>`;
     $$(".symptom, [data-open]", root).forEach(b => b.onclick = () => open(b.dataset.id || b.dataset.open));
+    markOpening();
     $$("[data-by]", root).forEach(b => b.onclick = () => { groupBy = b.dataset.by; cat = "all"; saveGroups(); paintList(); });
     $$("[data-cat]", root).forEach(b => b.onclick = () => { cat = b.dataset.cat; saveGroups(); paintList(); });
     $("#tr-net", root).onclick = () => App.checkNetworks();
@@ -867,9 +868,31 @@ const Trouble = (() => {
   let opening = false;
   // ``log`` (decision 505): opened from a problem the match logs show, { check, said }.
   let logFirst = false;   // its check is asked first, until a person goes back to another
-  async function open(id, log) {
+  // Decision 713: a problem takes a third of a second to open, longer on a busy laptop: its checks are read
+  // against the robot's files and logs first. Until then the list looked as if the press had missed. A
+  // second press was a second open at the same moment: the server answers both at once, the page could end
+  // on one problem with the other's case the open one, and the next answer went into the wrong record. The
+  // problem pressed is marked at once, the tab waits, and problems open one at a time, in the order pressed.
+  let openLine = Promise.resolve(), openGuard = 0;
+  const openIds = [];     // the problems pressed and not open yet, in the order pressed
+  // The list is repainted while a problem opens (showing the tab does it): the mark is put back each time.
+  function markOpening() {
+    if (openIds.length) $$(".symptom, [data-open]", root).forEach(b => { if (openIds.includes(b.dataset.id || b.dataset.open)) b.setAttribute("aria-busy", "true"); });
+  }
+  function open(id, log) {
     opening = true;
-    try { await openNow(id, log); } finally { opening = false; }
+    openIds.push(id);
+    root.classList.add("ts-opening");
+    markOpening();
+    clearTimeout(openGuard);
+    openGuard = setTimeout(() => root.classList.remove("ts-opening"), 8000);   // a server that never answers locks nobody out
+    const run = async () => {
+      try { await openNow(id, log); } finally {
+        openIds.shift();
+        if (!openIds.length) { opening = false; clearTimeout(openGuard); root.classList.remove("ts-opening"); }
+      }
+    };
+    return (openLine = openLine.then(run, run));
   }
   async function openNow(id, log) {
     App.show("trouble");
@@ -1077,6 +1100,10 @@ const Trouble = (() => {
   async function caseSend(body, quiet) {
     if (!caseNow || caseNow.status !== "open" || !current) return null;
     const id = current.id;
+    // Decision 715: what a person did names the problem their page shows. With another problem's case the
+    // open one (a second window, or a problem that opened late), the server refuses it as it does with no
+    // case open: this problem's case is opened again just below and it is sent again.
+    body = { ...body, symptom: id };
     let r = await App.api("/api/trouble/case", body).catch(() => null);
     if (r && r.code === "NO_CASE") {
       const o = await App.api("/api/trouble/case", { action: "open", symptom: id }).catch(() => null);

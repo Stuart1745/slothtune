@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 712)
+## Through the night (2026-12-26 to 30, decisions 475 to 715)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2107,6 +2107,35 @@ they are seeing and walking them through testing and fixing the problem with del
   that lands after the person went on, to another step, another problem or the list, changes
   nothing. Tried in a browser with the answer held back two seconds, by mouse and by touch: one
   check asked, one fix on the record, and the list stayed the list.
+  Recommendation: keep.
+- **713. A problem being opened says so at once, and problems open one at a time.** A problem
+  takes about a third of a second to open, longer on a busy laptop: its checks are read against
+  the robot's files and logs first. Until then the list looked as if the press had missed. A
+  second press was a second open at the same moment, and the page could end on one problem while
+  the tool's open case was the other's. Shown in a browser by holding the first answer back: the
+  page showed the motor problem, and the "No" pressed there went into the record of the lights
+  problem. Now the card pressed is marked at once and the tab waits; the other cards dim if it
+  takes longer than a fifth of a second; and problems open in the order pressed, each after the
+  one before it is open. If the server never answers, the tab is live again after eight seconds.
+  Tried by mouse and by touch with the first answer held back: the page ended on the problem
+  pressed last, and its record took the answer.
+  Recommendation: keep.
+- **714. By finger, All problems shows every card whole.** By finger every button is at least
+  44 px tall. In the pane that scrolls, each row of cards took that floor as its whole height:
+  all 47 cards were cut to 44 px (70 px on the big screen), their words running on under the card
+  below, and the switch over the groups was squeezed to 30 px with its names cut. By mouse
+  nothing was cut, which is why no check had seen it. Found by measuring every button on
+  Troubleshoot's first page in each of its eight views. Now a row is as tall as its tallest card
+  and the switch keeps its height. Measured again at both screen sizes, by mouse and by touch:
+  nothing is cut in any view, and the page still does not scroll.
+  Recommendation: keep.
+- **715. An answer goes into the record of the problem the page shows.** The tool keeps one open
+  case. An answer, a note or "it's fixed" went into that case whichever problem the page that
+  sent it was showing. With the tool open in two browser windows, each on its own problem, what
+  was pressed in the first went into the second's record. Now what a person did names its
+  problem. The tool refuses it when another problem's case is the open one, and the page opens
+  its own case again and sends it again. Tried with two windows: the "No" pressed in the first
+  landed in the first's record, and the second's record did not change.
   Recommendation: keep.
 
 ## When the robots are back, in order

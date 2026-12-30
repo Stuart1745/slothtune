@@ -1890,6 +1890,8 @@ def api_trouble_case(body):
     - ``answer`` (check, a): a person's Yes or No; with no ``a`` the check is asked again (``after``: and
       every check behind it; ``why``: "fixed" after a fix).
     - ``note`` (text); ``close`` (result: fixed or not_fixed, text); ``reopen`` (id); ``leave``.
+      ``answer``, ``note``, ``pickup`` and ``close`` may name their problem (``symptom``): with another
+      problem's case the open one they are refused with NO_CASE (decision 715).
     - ``pickup`` (how: carry or start): a case last worked hours or days ago (``picked_up`` in what
       ``open`` answers) is carried on, or started over with every answer asked again (decision 676).
     """
@@ -1965,6 +1967,14 @@ def api_trouble_case(body):
         _case_gains()
         return {"ok": True, "case": _case_view(caselog.case(c["id"]))}
     c = _case_live()
+    # Decision 715: what a person did names the problem their page shows (``symptom``). With another
+    # problem's case the open one (a second window on the tool, or a problem that opened late), it is
+    # refused as if no case were open: the page opens its own again and sends it again, and nothing lands
+    # in the other problem's record.
+    named = str(body.get("symptom") or "")
+    named = diagnose.MERGED.get(named, named)
+    if c and named and c.get("symptom") != named:
+        return {"ok": False, "code": "NO_CASE", "error": "Another problem's case is open: open this problem again."}
     if not c:
         return {"ok": False, "code": "NO_CASE", "error": "No case is open: open the problem again."}
     cid = c["id"]

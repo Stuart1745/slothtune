@@ -307,7 +307,7 @@ class AskedAgain(Case):
         js = (WEB / "trouble.js").read_text(encoding="utf-8")
         opens = js[js.index("let opening = false;"):js.index("async function openNow(id, log)")]
         self.assertIn("opening = true;", opens)
-        self.assertIn("finally { opening = false; }", opens)
+        self.assertIn("if (!openIds.length) { opening = false;", opens)   # decision 713: when the last one pressed is open
         self.assertIn("if (trShown && current && !opening) refreshEvidence();", js)
         body = js[js.index("async function refreshEvidence()"):js.index("async function openRun")]
         self.assertIn("r.stale || opening", body)
