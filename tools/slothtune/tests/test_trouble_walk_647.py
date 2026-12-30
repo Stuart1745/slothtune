@@ -157,7 +157,7 @@ class Page(unittest.TestCase):
         for words in ("How to fix it", "<b>Cause:</b>", "I did the fix", "It wasn't this", "What did you find?",
                       "Something changed, so test it again.", "Tested again, and it is still not fine."):
             self.assertIn(words, node)
-        self.assertLess(node.index("${look}${go}"), node.index('data-yes="${i}"'), "how to check comes before the answers")
+        self.assertLess(node.index("${look}${row(noRunHtml(k))}"), node.index('data-yes="${i}"'), "how to check comes before the answers")
         self.assertIn('<ol class="ts-do">', self.js)
 
     def test_the_fix_step_shows_what_was_found_not_what_could_be_checked(self):

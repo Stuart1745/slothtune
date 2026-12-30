@@ -83,7 +83,6 @@ OFFER = ("function offer(c) {\n  const n = c.checks.length;\n"
          + "  return first;\n}\n"
            "console.log(JSON.stringify(JSON.parse(process.argv[1]).map(checks => offer({ checks }))));")
 NET, BOTH = {"net": ["ds-version"]}, {"net": ["dslog-can-gone"], "monitor": ["can"]}
-CONNECT = "Connect to the robot to check this automatically."
 
 
 @unittest.skipIf(shutil.which("node") is None, "Node isn't installed")
@@ -99,11 +98,13 @@ class PageTest(unittest.TestCase):
                       """data-tip="net.check" data-quiet>Check the networks</button></span>""", own, "a check with no button for it gets one, in the line")
         self.assertIn("The network check has not run yet: press Check the networks.</span>", below)
         self.assertNotIn("<button", below, "its own button is under the question already")
-        for html in (own, below, both_on):
+        for html in (own, below, both, both_on):
             self.assertNotIn("Connect to the robot", html, "the network check needs no robot connected")
             self.assertIn('data-tip="trouble.net-first"', html)
             self.assertEqual(html.count("<span"), 1, "one line, as the hint it replaces was")
-        self.assertEqual(both, f'<div class="ts-note"><span>{CONNECT}</span></div>', "a check the robot answers too asks for the robot first")
+        # Decision 694: the box that said to connect first is gone (the Answer from row says it), so a check
+        # the robot answers too is offered the network check with no robot, as any other.
+        self.assertEqual(both, both_on)
         self.assertIn("The tool found: not fine.", found)
         self.assertNotIn("network check looks", found, "what was found comes first")
 
@@ -115,10 +116,10 @@ class PageTest(unittest.TestCase):
         for html in (quiet, quiet_on):
             self.assertIn("The network check ran and had nothing to say on this one: answer it by looking.", html)
             self.assertNotIn("Connect to the robot", html)
-        self.assertIn(CONNECT, both, "the robot can still answer this one")
+        self.assertEqual(both, "", "the robot can still answer this one: the Answer from row says so (decision 694)")
         self.assertEqual(both_on, "")
         self.assertEqual(said, "", "its word shows as the check's evidence; and connecting would add nothing")
-        self.assertIn(CONNECT, robot, "a check only the robot answers is as before")
+        self.assertEqual(robot, "", "a check only the robot answers: the Answer from row says so (decision 694)")
 
     def test_the_first_page_offers_it_once_and_then_says_what_came_of_it(self):
         u, q, s, plain = {"net": "unrun"}, {"net": "quiet"}, {"net": "said"}, {}
@@ -146,7 +147,8 @@ class WiringTest(unittest.TestCase):
     def test_the_old_hint_no_longer_counts_the_network_check(self):
         known = cut("  function knownHtml(k, i) {", "  // Decision 394: what the test this check asks for said")
         self.assertNotIn("auto.monitor || auto.net || auto.live", known)
-        self.assertIn("if ((auto.monitor || auto.live) && !App.connected())", known)
+        # Decision 694: the hint itself is gone from the box: the Answer from row says it.
+        self.assertNotIn("!App.connected()", known)
 
     def test_the_tips(self):
         tips = (WEB / "tips.js").read_text(encoding="utf-8")

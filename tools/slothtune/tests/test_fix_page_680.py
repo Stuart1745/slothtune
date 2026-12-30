@@ -50,7 +50,8 @@ class PageTest(unittest.TestCase):
             self.assertIn("<b>The network check has a warning here:</b><span>No adapter on the robot's network yet</span>", html, "what was found stays")
 
     def test_the_fix_step_shows_only_what_was_found(self):
-        hints = [{"net": "unrun", "auto": NET}, {"net": "quiet", "auto": NET}, {"auto": {"monitor": ["can"]}},
+        # Decision 694: a check only the robot answers has no box of its own any more (the Answer from row says it).
+        hints = [{"net": "unrun", "auto": NET}, {"net": "quiet", "auto": NET},
                  {"not_judged": "no swerve folder"}, {"suggest": "yes", "suggest_by": "net"}, {"suggest": "yes", "suggest_by": "files"}]
         asked = node(KNOWN, json.dumps([[k, None] for k in hints]))
         fixing = node(KNOWN, json.dumps([[k, "no"] for k in hints]))
@@ -73,7 +74,7 @@ class WiringTest(unittest.TestCase):
         self.assertIn('const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;', self.node)
         self.assertIn("${flipsHtml(k, i)}${goFix}`", self.node, "the fix step")
         self.assertNotIn("${flipsHtml(k, i)}${go}`", self.node)
-        self.assertIn('${fixing ? "" : `${look}${go}`}', self.node, "the question and the test again keep the check's own button")
+        self.assertIn('${fixing ? "" : `${look}${row(noRunHtml(k))}`}', self.node, "the question and the test again keep the check's own button")
 
     def test_i_did_the_fix_runs_it_exactly_where_the_button_is_dropped(self):
         self.assertIn('if (current.checks[i].net === "said") await netQuietly(true);', JS)   # decision 684: with no window

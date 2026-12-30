@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 693)
+## Through the night (2026-12-26 to 29, decisions 475 to 694)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1907,6 +1907,16 @@ they are seeing and walking them through testing and fixing the problem with del
   Checks saved before the fix now suggest nothing: the page says "The last joystick check was made
   before the fix", what it measured, and to run it again. One saved since the fix answers by itself.
   Recommendation: keep.
+- **694. A check's button and its robot-moves warning stay in view.** On a laptop, a check the robot
+  can answer, with a test to run and the robot on the floor, had two gray boxes over "How to check"
+  ("Connect to the robot to check this automatically", "No saved run of this test yet: run it"), and
+  they pushed the test's button and "The robot moves here" out of the card. The first is now said in
+  the "Answer from" row ("The robot, once connected"), the second beside the button that opens the
+  test. With the first box gone, a check both the robot and the network check answer is offered the
+  network check without a robot, as the others are. Three more things give the step its room: the
+  Test again note is one line; "This problem before" shows on a problem's first and last page, not
+  over every check; and "The robot moves here" sits with the answer buttons, which never scroll, so
+  no check is long enough to push it out of sight. Recommendation: keep.
 
 ## When the robots are back, in order
 

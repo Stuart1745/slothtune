@@ -255,7 +255,8 @@ const Trouble = (() => {
     log: ["A match log", "M3.5 1.5h9v13h-9zM6 5h4.5M6 7.5h4.5M6 10h3", "The robot's live checks played back after a match."],
     runs: ["Saved test runs", "M2.5 3h11v2.5h-11zM2.5 7h11v2.5h-11zM2.5 11h11v2.5h-11z", "The tests saved on this laptop, session after session: the steering's and the gearboxes' slack, each battery's sag."],
   };
-  const srcChip = k => `<span class="ts-src">${iconOf(SRC[k][1])}${esc(SRC[k][0])}</span>`;
+  // ``off``: the words for a source that can't answer yet (decision 694: "The robot, once connected").
+  const srcChip = (k, off) => `<span class="ts-src${off ? " off" : ""}">${iconOf(SRC[k][1])}${esc(off || SRC[k][0])}</span>`;
   function flowHtml() {
     const dots = n => n ? `<span class="ts-freq" role="img" aria-label="${FREQ[n]}">${[1, 2, 3].map(i => `<i${i <= n ? ' class="on"' : ""}></i>`).join("")}</span>` : "";
     return `<section class="ts-flow" aria-labelledby="ts-flow-h">
@@ -1210,13 +1211,15 @@ const Trouble = (() => {
     // Decision 677: a check the network check looks at, while that check has not run. It runs with no robot
     // connected: "connect to the robot" was the wrong thing to say to someone whose robot won't connect.
     // One line, as the hint it replaces was. A check with its own button for it is told to press that; one
-    // without gets the button in the line. A check the robot answers too still asks for the robot first.
+    // without gets the button in the line.
     const netGo = (k.action || {}).type === "netcheck";
     // Decision 687: after a fix, what the logs and the network check said before it is no evidence against it.
     // Said as what it is, so a drop from before the fix is not read as "the tool still finds it".
     if (k.net_before) return `<div class="ts-note" data-tip="trouble.net-before" data-quiet><b>${k.net_before_ran ? "The logs show nothing new since the fix." : "The network check has not run since the fix."}</b><span>Before the fix: ${esc(k.net_before.join("; "))}.</span>${
       k.net_before_ran ? "" : netGo ? "<span>Press Check the networks.</span>" : `<span class="ts-first"><button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks</button></span>`}</div>`;
-    if ((auto.monitor || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
+    // Decision 694: a check the robot answers, with no robot connected, had a box here saying to connect. The
+    // "Answer from" row above it says so now ("The robot, once connected"): the box pushed the check's own
+    // button and the robot-moves callout out of a laptop's window. What the network check can say comes next.
     // Decision 679: or it ran too long before this walk to answer for the robot as it is now.
     const netOld = current && current.net_ago ? agoShort(current.net_ago) : "";
     if (k.net === "unrun") return `<div class="ts-note" data-tip="trouble.net-first" data-quiet><span class="ts-first">The network check ${netOld ? `last ran ${netOld} ago` : "has not run yet"}${
@@ -1232,13 +1235,18 @@ const Trouble = (() => {
   function lastRunHtml(k) {
     const r = k.last_run;
     if (r === undefined) return "";
-    const env = (k.action || {}).env;
-    if (!r) return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><span>No saved run of this test ${env === "FIELD" ? "on the floor " : env === "BLOCKS" ? "on blocks " : ""}yet: run it.</span></div>`;
+    if (!r) return "";     // decision 694: said beside the button that opens the test (noRunHtml)
     return `<div class="ts-note" data-tip="trouble.last-run" data-quiet><b>Last run, ${esc(r.ago)} (${esc(whereWord(r.env).toLowerCase())})</b>
       <span>${esc(r.summary)}${r.missed.length ? ` It found: ${esc(r.missed.join("; "))}.` : ""}</span>
       ${(r.seen || []).map(s => `<span><span class="pm-trend t-${esc(s.word)}">${esc(s.label)}</span> ${esc(s.title)}. ${esc(s.text)}</span>`).join("")}
       ${r.doubts.length ? `<span class="warn-t">${esc(r.doubts.join(" "))} Run it again.</span>` : ""}
       <div class="row"><button class="btn small" data-last-run="${esc(r.file)}" data-tip="trouble.last-run" data-quiet>Open that run</button></div></div>`;
+  }
+  // Decision 694: no run of the test a check asks for yet. Beside the button that opens the test: in a box
+  // of its own it pushed that button, and the robot-moves callout under it, out of a laptop's window.
+  function noRunHtml(k) {
+    const env = (k.action || {}).env;
+    return k.last_run === null ? `<span class="small muted" data-tip="trouble.last-run" data-quiet>No saved run ${env === "FIELD" ? "on the floor " : env === "BLOCKS" ? "on blocks " : ""}yet.</span>` : "";
   }
   // Decision 467: what the tool can change for this cause, each through the usual preview. A config
   // finding's own fix sits with the finding, where it is in view at the small window; a true/false
@@ -1299,13 +1307,17 @@ const Trouble = (() => {
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
     const au = k.auto || {}, from = [(au.lint || k.code) && "files", (au.monitor || au.live) && "robot", au.net && "network"].filter(Boolean);
     const retest = again === i, fixing = a === "no";
+    // Decision 694: in the card's foot with the answer buttons, which never scroll: at the end of the text it
+    // was the first thing a long check pushed out of a laptop's window.
+    const safety = moves && !fixing ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : "";
     // On the Fix step only what was found is shown: not a hint to connect, or a "looks fine".
     const told = k.auto_answer === "no" || k.suggest === "no" || !!k.from_log;
     // A cause the tool itself finds: it checks again after the fix, and only "not the cause here" passes it.
     const found = k.auto_answer === "no";
     const code = codeBeside(k) ? `<p class="ts-code-at">The lines it asks about are under <b>This robot's code</b>, beside this question.</p>` : codeHtml(k);
     const look = `${howHtmlOf(k)}${code}${au.log ? `<div class="ts-note" id="ts-steps" data-log="${au.log}" ${au.log === "ends" ? 'data-tip="trouble.ends"' : 'data-tip="trouble.steps"'} data-quiet>${LOG_HTML[au.log](autoSteps)}</div>` : ""}`;
-    const go = k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}</div>` : "";
+    const row = more => k.action || lightsButton(k) ? `<div class="row">${actionButton(k.action)}${lightsButton(k)}${more}</div>` : "";
+    const go = row("");
     // Decision 680: where "I did the fix" runs the network check again (678), the Fix step has no second
     // button for it: one fix, then one press.
     const netAgain = k.net === "said";
@@ -1315,16 +1327,15 @@ const Trouble = (() => {
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
         : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>`}
-      ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Do the same check the same way: only what you find now counts.</span></div>` : ""}
+      ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Only what you find now counts.</span></div>` : ""}
       ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>${found ? "Checked again, and the tool still finds it." : "Tested again, and it is still not fine."}</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
-      ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(srcChip).join('<span class="small muted">or</span>')}</div>`}
+      ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(x => srcChip(x, x === "robot" && !App.connected() && "The robot, once connected")).join('<span class="small muted">or</span>')}</div>`}
       ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
-      ${fixing ? "" : `${look}${go}`}
-      ${moves && !fixing ? `<div class="callout safety"><b>The robot moves here.</b> ${k.where === "BLOCKS" ? "Wheels off the floor on blocks" : "Clear floor, bumpers on"}, deadman held, hands clear. Enter disables; the space bar is the emergency stop.</div>` : ""}
+      ${fixing ? "" : `${look}${row(noRunHtml(k))}`}
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><b>Cause:</b><span>${esc(k.if_no)}</span></div>
           <div class="ts-fixit"><b>How to fix it${sentences(k.fix).length > 1 ? ", one step at a time" : ""}:</b>${fixHtmlOf(k)}</div>
           ${flipsHtml(k, i)}${goFix}` : ""}</div>
-      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
+      <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${safety}${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet><span class="ts-a-t">I did the fix</span><span class="ts-a-d">${k.net === "said" ? "The network check runs again." : found ? "The tool checks it again." : "Test it again."}</span></button>
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
               : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
         : `<p class="ts-ask" id="ts-ask">What did you find?</p>
@@ -1487,10 +1498,10 @@ const Trouble = (() => {
           ${isSwerve(c.id) ? `<button class="btn" data-yagsl-discord data-tip="trouble.yagsl-discord" data-quiet>YAGSL Discord</button>` : ""}
           ${seen ? `<button class="btn" data-looks data-tip="trouble.looks" data-quiet>What it looks like</button>` : ""}
           <button class="btn" id="tr-back" data-tip="trouble.back" data-quiet>Back to the list</button></div></div>
-        ${(c.unasked || []).length || c.before ? `<div class="ts-head-body"><div class="ts-head-notes">
+        ${(c.unasked || []).length || (c.before && !k) ? `<div class="ts-head-body"><div class="ts-head-notes">
         ${(c.unasked || []).length ? `<div class="callout warn ts-unasked"><span><b>The robot's files have ${c.unasked.length === 1 ? "an error" : c.unasked.length + " errors"} these checks don't ask about:</b> ${esc(c.unasked.slice(0, 2).join("; "))}${c.unasked.length > 2 ? `; and ${c.unasked.length - 2} more` : ""}.</span>
           <button class="btn small" data-open-config data-tip="trouble.unasked" data-quiet>Open the Config tab</button></div>` : ""}
-        ${c.before ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div>` : ""}</div>
+        ${c.before && !k ? `<p class="small ts-before" data-tip="trouble.before" tabindex="0"><b>This problem before:</b> ${esc(c.before.text)}</p>` : ""}</div></div>` : ""}</div>
       <div class="ts-run">
         <nav class="panel ts-rail" aria-label="The checks, easiest first">${railHtml(c, seen ? at : -1)}</nav>
         <section class="panel ts-node">${!seen ? (pickup ? pickupHtml(c) : introHtml(c)) : solved >= 0 ? solvedHtml(c, solved) : goneAsk >= 0 ? goneHtml(c, goneAsk)
