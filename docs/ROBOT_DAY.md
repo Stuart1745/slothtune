@@ -127,6 +127,25 @@ from saved runs, none of them on the floor.
 | ☐ | One drive tune with "Fewer feedforward runs when they agree" ticked, then untick it. | How many runs a real robot's wheels take to settle (453). |
 | ☐ | After saving any mechanism table (Systems, Shape and limits), deploy. | The page says the robot has loaded the saved table. |
 
+### F. The Troubleshoot walk, with a student
+
+Any time a student is free. The walk was built for a student finding a fault alone, one step at a time, and
+nobody has watched one do it. The CAN break in A is a real fault: if a student is there, let them look for it
+with the walk before the cable is fixed. Don't help; what they ask is what to fix next.
+
+| ✓ | Do | What should come of it |
+|---|---|---|
+| ☐ | With a student who has not used Troubleshoot: tell them only what the robot does wrong (the roboRIO 1 robot before its cable is fixed, or unplug a joystick and say a button does nothing). They start from Troubleshoot's Start here. | They reach the problem by its two questions, and each check goes Test, Fix, Test again, then asks if the problem is gone (647 to 651). Write down every place they stop and ask what to do. |
+| ☐ | In that walk, when a check has a button that opens another tab, press it. | A row under the tabs names the step that was left, and its button goes back to that step (697). |
+| ☐ | Open "Code runs, but it won't enable", go to its second check and press its button. On the page that opens, answer No. | The button names the problem it opens. No goes back to the second check, with its answers as they were (698). |
+| ☐ | Leave a problem part way through, with one check answered. The next day, open it again. | It says when it was last worked on and what was answered then, and asks Carry on where this was left? before it skips any check (676). |
+| ☐ | Connected: open "The robot keeps losing communication" and press Check the networks first on its first page. | The checks the network check answers are marked on the page, with what it read (677, 684). |
+| ☐ | On a check the network check answered No (the page says so), do the fix and press I did the fix. | The network check runs again by itself and says what it found since the fix. What the logs said before the fix is not held against it (678, 687, 690). |
+| ☐ | Unplug a joystick, open "A button or stick does nothing, or does the wrong thing" and walk to the check that finds it. Plug it back in and press I did the fix. | The check is asked again, and reads the joysticks as they are now (693). |
+| ☐ | After a mechanism's step test (D or E): if a finding has the link Walk through it in Troubleshoot, press it. | It opens the mechanism problem the finding is about (700). A test with no such finding is fine too. |
+| ☐ | Open "An arm, elevator or shooter shakes or overshoots" and read its first three checks and its sixth. | Under each, the lines shown are that robot's own code, or it says no line was found (699, 701). A line that isn't the one that matters: write down which. |
+| ☐ | If the laptop has a touch screen, walk one problem by finger at the robot. | Every button can be pressed. A page may scroll inside its card on a small window (696): write down any button that is cut off. |
+
 ## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 
 Black team (team **9990**, 10.99.90.x) and Peashooter (team **1745**, 10.17.45.x) are the team's code

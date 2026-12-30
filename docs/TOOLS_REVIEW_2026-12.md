@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 701)
+## Through the night (2026-12-26 to 30, decisions 475 to 702)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1977,6 +1977,15 @@ they are seeing and walking them through testing and fixing the problem with del
   encoder's conversion factor is set, where a loop's gains are set, and where a move gets a motion
   profile. It gives no verdict. When no line does the thing it says so, which for a follower or
   a profile is the answer. Lines somebody turned off are never shown.
+  Recommendation: keep.
+- **702. The first day back has the walk on it.** Everything in the Troubleshoot walk since 647 was
+  tried in a browser, some of it with the simulator, none of it by a student at a robot, and the
+  first-day list had no line for it. [ROBOT_DAY.md](ROBOT_DAY.md) has a new part F, ten lines: a
+  student who has not seen it finds a real fault alone (the CAN break, before its cable is fixed),
+  then the way back from another tab, a hand-over and back, a problem picked up the next day, the
+  network check on the page and after a fix, a joystick check after a fix, the mechanism test's
+  link, the code lines, and the walk by finger. The Checklist tab's First day back reads them from
+  the page, as it does the rest.
   Recommendation: keep.
 
 ## When the robots are back, in order
