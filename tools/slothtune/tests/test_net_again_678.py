@@ -35,6 +35,7 @@ class EvaluateTest(unittest.TestCase):
 REDO = ("const did = [];\nlet current = { id: 'p', checks: JSON.parse(process.argv[1]) };\n"
         "const App = { checkNetworks: async () => { did.push('network check'); if (process.argv[2] === 'left') current = { id: 'other', checks: [] }; } };\n"
         "const recheck = i => did.push('check again ' + i);\n"
+        "const caseSend = async () => null;\n"     # decision 687: the fix goes on the record first (its own test)
         + cut("  async function redoFix(i) {", '  // "I fixed it, check again": ask the robot and the files again')
         + "redoFix(1).then(() => console.log(JSON.stringify(did)));")
 

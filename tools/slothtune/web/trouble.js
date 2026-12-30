@@ -908,11 +908,14 @@ const Trouble = (() => {
       text = e.ok && e.back ? "Put an earlier version of the robot code back." : e.ok ? `Deployed the robot code${(e.changed || []).length ? `, with new ${esc(e.changed.join(", "))}` : ""}.` : `${e.back ? "Putting an earlier version back" : "A deploy"} failed. ${esc(dot(e.said))}`;
       if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "netcheck") {
-      text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;
+      // Decision 687: a failure that says nothing newer than the fix is no mark against it.
+      const then = Math.min(e.before_fix || 0, e.fails || 0);
+      text = `Checked the networks: ${e.fails ? `${plural(e.fails, "check")} failed${e.found ? ` (${esc(e.found.join("; "))})` : ""}${
+        then && then === e.fails ? ", from before the fix" : then ? `, ${then} of them from before the fix` : ""}` : "nothing failed"}${e.warns ? `, ${plural(e.warns, "warning")}` : ""}.`;
       // Decision 684: the newest one's window, while this page still holds it.
       btn = live && App.netHeld() && caseNow && i === caseNow.entries.map(x => x.kind).lastIndexOf("netcheck")
         ? `<button class="btn small" data-net-all data-tip="net.window" data-quiet>See all it checked</button>` : "";
-      if (e.fails) { mark = "\u2715"; tone = "bad"; }
+      if (e.fails > then) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "faults") text = `Cleared the sticky faults. ${esc(dot(e.said))}`;
     else if (e.kind === "close") {
       const fixed = e.result === "fixed";
@@ -1202,6 +1205,10 @@ const Trouble = (() => {
     // One line, as the hint it replaces was. A check with its own button for it is told to press that; one
     // without gets the button in the line. A check the robot answers too still asks for the robot first.
     const netGo = (k.action || {}).type === "netcheck";
+    // Decision 687: after a fix, what the logs and the network check said before it is no evidence against it.
+    // Said as what it is, so a drop from before the fix is not read as "the tool still finds it".
+    if (k.net_before) return `<div class="ts-note" data-tip="trouble.net-before" data-quiet><b>${k.net_before_ran ? "The logs show nothing new since the fix." : "The network check has not run since the fix."}</b><span>Before the fix: ${esc(k.net_before.join("; "))}.</span>${
+      k.net_before_ran ? "" : netGo ? "<span>Press Check the networks.</span>" : `<span class="ts-first"><button class="btn small" data-act='{"type":"netcheck"}' data-tip="net.check" data-quiet>Check the networks</button></span>`}</div>`;
     if ((auto.monitor || auto.live) && !App.connected()) return `<div class="ts-note"><span>Connect to the robot to check this automatically.</span></div>`;
     // Decision 679: or it ran too long before this walk to answer for the robot as it is now.
     const netOld = current && current.net_ago ? agoShort(current.net_ago) : "";
@@ -1830,22 +1837,28 @@ const Trouble = (() => {
   // the fix and said the cause was still there, however well it had been fixed.
   async function redoFix(i) {
     const id = current.id;
+    // Decision 687: the fix goes on the record before anything is read again. What the logs and the network
+    // check said before this moment is then not held against it.
+    await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
+    if (!current || current.id !== id) return;
     if (current.checks[i].net === "said") await netQuietly(true);
-    if (current && current.id === id) recheck(i);
+    if (current && current.id === id) recheck(i, true);
   }
   // Decision 684: in the walk the network check answers on the page, on the check it belongs to. Its window of
   // every line (versions, the VPN, the internet) does not open between a person and their next step: the
   // toast says it ran and holds the window one press away, and so does its line in What we tried.
   async function netQuietly(again) {
     const r = await App.checkNetworks({ quiet: true });
-    if (r && !r.error) App.toast(`Checked the networks${again ? " again" : ""}. What it found is on each check it looks at.`, 9000,
-      { label: "See all it checked", tip: "net.window", go: () => App.netWindow() });
+    // Decision 688: under the header, not over the Yes and No a person is about to press; the page itself
+    // says what was found, so the note only says it ran.
+    if (r && !r.error) App.toast(`Checked the networks${again ? " again" : ""}.`, 9000,
+      { label: "See all it checked", tip: "net.window", go: () => App.netWindow(), top: true });
     return r;
   }
   // "I fixed it, check again": ask the robot and the files again, so the evidence is today's, not
   // what was found before the fix. Later answers depended on this one, so they are asked again too.
-  async function recheck(i) {
-    await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
+  async function recheck(i, stamped) {
+    if (!stamped) await caseSend({ action: "answer", check: i, after: true, why: "fixed" }, true);
     const r = await App.api("/api/trouble/case", { action: "recheck", symptom: current.id }).catch(() => null);
     const fresh = r && r.ev;
     if (!fresh || !Array.isArray(fresh.checks)) { App.toast((r && r.error) || "Couldn't check again.", 6000); return; }

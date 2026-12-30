@@ -172,6 +172,7 @@ class Session:
         self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
         self.netcheck_at = None     # when it ran (decision 679)
+        self.netcheck_match = None  # (the ids of its lines from the robot's newest match log, when that log was made): 687
         self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "symptom", "touched", "gains", "boot"})
         self.case_left = None       # the problem whose case the page just left: a late "check again" for it starts nothing
         self.case_since = None      # (problem, when its case was opened): what this walk found isn't "this problem before"
@@ -833,13 +834,16 @@ def api_netcheck(body=None):
                      versions=_version_checks())
     # Decision 320: the newest log off the robot (After the match keeps them): did its radio go quiet, did
     # the log stop while enabled (a roboRIO restart)? Troubleshoot's radio and power checks read these.
+    match = None
     if r.get("checks") is not None and S.project:
         try:
             from . import postmatch as PM
             newest = PM.local_logs(PM.cache_dir(S.project.name), 1)
-            mine = (PM.log_checks(PM.read_match(newest[0], _log_map()), {c.get("id"): c.get("level") for c in r["checks"]},
+            read = PM.read_match(newest[0], _log_map()) if newest else None
+            mine = (PM.log_checks(read, {c.get("id"): c.get("level") for c in r["checks"]},
                                   now=time.time())      # decision 683: a log from an earlier day says what was wrong then
                     if newest else [])
+            match = ({c.get("id") for c in mine}, read.get("mtime") or 0) if mine else None
         except Exception:  # noqa: BLE001 - a log this can't read leaves the rest of the check alone
             mine = []
         if mine:
@@ -859,10 +863,14 @@ def api_netcheck(body=None):
             r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
     S.netcheck_last = r
     S.netcheck_at = time.time()
+    S.netcheck_match = match
     try:   # decision 464: on the record of the problem being worked
         bad = [c for c in r.get("checks") or [] if c.get("level") == "fail"]
+        # Decision 687: how many of them say nothing newer than a fix marked done in this case.
+        old = {x for v in _net_before_fix(S.case.get("symptom"), r).values() for x in v["ids"]} if S.case else set()
         _case_add("netcheck", fails=len(bad), warns=sum(1 for c in r.get("checks") or [] if c.get("level") == "warn"),
-                  found=[str(c.get("title") or "")[:120] for c in bad][:5] or None)
+                  found=[str(c.get("title") or "")[:120] for c in bad][:5] or None,
+                  before_fix=sum(1 for c in bad if c.get("id") in old) or None)
     except Exception:  # noqa: BLE001 - the record never costs the check
         _trace()
     return r
@@ -5658,12 +5666,63 @@ def _net_evidence(sid):
     return None, now - S.netcheck_at
 
 
+def _plain_title(c):
+    """A network check line's title without the age decision 682 puts on a line from an earlier day."""
+    tail = f" ({c['old']})" if c.get("old") else ""
+    return c["title"][:-len(tail)] if tail and str(c.get("title") or "").endswith(tail) else c.get("title")
+
+
+def _net_before_fix(sid, net):
+    """Decision 687: ``{check: {"ids": [...], "ran": bool}}`` for diagnose.evaluate: for each check of this
+    problem's open case that a fix was marked done on, the network check's failures and warnings that say
+    nothing newer than that fix.
+
+    After "I did the fix" the tool reads the same Driver Station session again (the robot not yet back on, or
+    never off), and the drop from before the fix made it say the fix had not worked. Now a line counts
+    against a fix only when something was added to it after the fix:
+
+    * a network check that has not run since the fix: every line of it (``ran`` False);
+    * a Driver Station session's line that read the same when the fix was marked (dslog.checks_as_of);
+    * a line from the robot's match log, when that log was made before the fix.
+    """
+    robot = S.project.name if S.project else None
+    if not (net and robot and _keeps_cases()):
+        return {}
+    from . import caselog, dslog
+    try:
+        c, _ = caselog.open_case(robot, sid, None, create=False)
+        fixed = {e["check"]: e["t"] for e in (c or {}).get("entries") or []
+                 if e.get("kind") == "answer" and e.get("why") == "fixed" and isinstance(e.get("check"), int)}
+        if not fixed:
+            return {}
+        said = [x for x in net.get("checks") or [] if x.get("level") in ("fail", "warn")]
+        name = (net.get("ds_log") or {}).get("name")
+        match_ids, match_t = S.netcheck_match or ((), 0)
+        out = {}
+        for i, t in fixed.items():
+            ran = bool(S.netcheck_at and S.netcheck_at > t)
+            if not ran:
+                same = {x.get("id") for x in said}
+            else:
+                same = set(match_ids) if match_t and match_t <= t else set()
+                ours = [x for x in said if x.get("group") == dslog.GROUP]
+                if ours and name:
+                    then = {(x["id"], x["level"], x["title"]) for x in dslog.checks_as_of(name, t)}
+                    same |= {x["id"] for x in ours if (x["id"], x.get("then") or x["level"], _plain_title(x)) in then}
+            if same:
+                out[i] = {"ids": sorted(x for x in same if x), "ran": ran}
+        return out
+    except Exception:  # noqa: BLE001 - evidence only: without it the lines count as they did
+        _trace()
+        return {}
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     # Decision 601: a flag from before the robot went away is no answer about it now.
     flags = S.flags if S.link and S.link.is_connected() else []
     net, net_ago = _net_evidence(sid)
-    ev = diagnose.evaluate(sid, lint, flags, net, _live_evidence(), yagslcfg.not_judged(S.project))
+    ev = diagnose.evaluate(sid, lint, flags, net, _live_evidence(), yagslcfg.not_judged(S.project), _net_before_fix(sid, net))
     if net_ago:
         ev["net_ago"] = round(net_ago)   # decision 679: it ran, too long ago to answer: the page says how long
     # Decision 466: errors in the files that this problem's checks don't ask about.

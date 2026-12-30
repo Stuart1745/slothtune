@@ -694,6 +694,10 @@ pre.diff { background: var(--bg); border-radius: 6px; padding: 10px; overflow-x:
 pre.diff .add { color: var(--ok); } pre.diff .del { color: var(--bad); } pre.diff .hdr { color: var(--muted); }
 .toast { position: fixed; bottom: calc(20px + var(--explain-h)); left: 50%; transform: translateX(-50%); background: var(--ink); color: var(--bg);
   padding: 10px 16px; border-radius: 8px; z-index: 60; max-width: 90vw; }
+/* Decision 688: a note that would lie on the buttons a person presses next sits under the header instead
+   (below the e-stop note, when that is showing). */
+.toast.top { bottom: auto; top: calc(var(--top-h) + var(--bar-h) + 8px); }
+.estop-note:not([hidden]) ~ .toast.top { top: calc(var(--top-h) + var(--bar-h) + 76px); }
 /* Decision 202: while e-stopped, pinned under the header on every tab; it lies over the page rather than
    pushing it, so nothing below moves (the chip's own pair: --bad on --bad-bg). */
 .estop-note { position: fixed; top: calc(var(--top-h) + var(--bar-h) + 8px); left: 50%; transform: translateX(-50%);

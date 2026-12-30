@@ -3121,7 +3121,7 @@ def unasked(symptom_id, lint_findings=()):
     return [f.get("title") or f["id"] for f in lint_findings if f.get("level") == "error" and f["id"] not in asked]
 
 
-def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None, unread=None):
+def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None, unread=None, net_before=None):
     """Pre-answers what the evidence settles.
 
     Each check may get ``auto_answer = "no"`` when evidence shows the problem (the linter or the
@@ -3139,6 +3139,11 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
     ``evidence``. What the robot says now outranks a warning from an older log on the same check.
     Decision 601: ``unread`` is yagslcfg.not_judged: the config checks that had nothing to read. A question
     they were to settle gets no suggestion, and ``not_judged`` says why.
+    Decision 687: ``net_before`` is ``{check: {"ids": [...], "ran": bool}}``, for the checks a fix was marked
+    done on: the network check's lines that say nothing newer than that fix (a Driver Station session that
+    has added nothing to them since, a match log from before it, or a network check that has not run since:
+    ``ran`` False). They are no evidence against the fix. With nothing else found, the check gets
+    ``net_before`` (those lines) and ``net_before_ran``, and a person tests it again.
     """
     symptom_id = MERGED.get(symptom_id, symptom_id)   # an old link to a problem merged in decision 299
     sym = BY_ID[symptom_id]
@@ -3182,6 +3187,11 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         hits = [t for x in auto.get("lint", []) if x in lint_ids for t in lint_said[x]]
         hits += [t for x in auto.get("monitor", []) if x in flags for t in flag_said[x]]
         asks = [x for x in auto.get("net", []) if not auto.get("who") or x not in net_who or auto["who"] in net_who[x]]
+        # Decision 687: what the network check said before this check's fix is not held against the fix.
+        gone = (net_before or {}).get(i) or {}
+        was = [net_bad.get(x) or net_warn[x] for x in asks if x in (gone.get("ids") or ()) and (x in net_bad or x in net_warn)]
+        if was:
+            asks = [x for x in asks if x not in gone["ids"]]
         hits += [net_bad[x] for x in asks if x in net_bad]
         seen = [now[x] for x in auto.get("live", []) if x in now]
         hits += [x["title"] for x in seen if x["level"] == "fail"]
@@ -3218,9 +3228,15 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         # (it needs no robot connected, so the page offers it instead of asking a person to connect first);
         # "said": its last run has a line on this check; "quiet": it ran with nothing to read for it, which
         # is not the same as fine.
+        if was and c.get("auto_answer") != "no" and c.get("suggest") != "no":
+            c["net_before"] = was
+            if gone.get("ran"):
+                c["net_before_ran"] = True
+            if c.get("suggest_by") == "net":      # another of its lines was fine: not an answer for what was fixed
+                del c["suggest"], c["suggest_by"]
         if auto.get("net"):
             c["net"] = ("unrun" if not net_checks
-                        else "said" if any(x in net_bad or x in net_warn or x in net_ok for x in asks) else "quiet")
+                        else "said" if was or any(x in net_bad or x in net_warn or x in net_ok for x in asks) else "quiet")
             # Decision 685: it looked, and the session was too short or too quiet to say. The page says why.
             if c["net"] == "quiet" and any(x in net_thin for x in asks):
                 c["net_thin"] = [net_thin[x] for x in asks if x in net_thin]

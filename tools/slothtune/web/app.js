@@ -107,6 +107,7 @@ const App = {
   toast(msg, ms = 3200, act) {
     const t = $("#toast");
     t.textContent = msg; t.hidden = false;
+    t.classList.toggle("top", !!(act && act.top));   // decision 688: under the header, where the bottom holds the next press
     if (act) {   // one button, for the next step the words name
       const b = document.createElement("button");
       b.className = "btn small"; b.textContent = act.label; b.dataset.tip = act.tip;

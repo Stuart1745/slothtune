@@ -72,12 +72,12 @@ class WalkTest(unittest.TestCase):
     def test_the_walk_asks_quietly_and_says_it_ran(self):
         said, same = node(QUIET, GOOD, "")
         self.assertTrue(same, "what it found goes back to the caller")
-        self.assertEqual(said, [{"quiet": True}, ["Checked the networks. What it found is on each check it looks at.", 9000,
+        self.assertEqual(said, [{"quiet": True}, ["Checked the networks.", 9000,     # decision 688: the page says what it found
                                                  "See all it checked", "net.window", "function"]])
 
     def test_after_a_fix_it_says_again(self):
         said, _ = node(QUIET, GOOD, "again")
-        self.assertEqual(said[1][0], "Checked the networks again. What it found is on each check it looks at.")
+        self.assertEqual(said[1][0], "Checked the networks again.")
 
     def test_a_check_that_could_not_run_gets_no_such_message(self):
         said, _ = node(QUIET, json.dumps({"error": "PowerShell would not start."}), "")

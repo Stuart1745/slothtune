@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 686)
+## Through the night (2026-12-26 to 29, decisions 475 to 688)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1863,6 +1863,22 @@ they are seeing and walking them through testing and fixing the problem with del
   "no communications" with Yes on every check. Now that page says "Not found yet: look again at what the
   tool had" and lists those checks first, each one press from being asked again. With none of them it
   reads as before. Recommendation: keep.
+- **687. A fix is not blamed for what the logs said before it.** After "I did the fix" the tool read the
+  same Driver Station session again (the robot not back on yet, or never switched off), found the drop
+  from before the fix, and said "Checked again, and the tool still finds it" before anything had been
+  tested. Now the fix is put on the record first, and a line counts against it only when something was
+  added after it: the session is read again as it stood when the fix was marked, and a line that reads
+  the same is from before. So is a line from a match log made before the fix, and all of a network check
+  that has not run since. The Test again step then says "The logs show nothing new since the fix" with
+  what they showed before, and a person tests it. A new drop after the fix still counts. The record's
+  line for that network check says "from before the fix" and carries no mark against it. Not cut this
+  way: the FIRST Driver Station's logs, and lines that are a share of the whole session (trip time, lost
+  packets). Recommendation: keep.
+- **688. The network check's note is off the answer buttons.** Since 684 the walk says "Checked the
+  networks" in a note at the bottom of the screen for 9 s, which at 1536x740 lay over Yes and No: the
+  two buttons a person presses next. In the walk it now sits under the header, and says only that the
+  check ran, with its button for all it checked: what it found is on the page. Every other note stays
+  at the bottom. Recommendation: keep.
 
 ## When the robots are back, in order
 

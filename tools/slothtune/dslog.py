@@ -2007,6 +2007,51 @@ def _latest_dslog(found):
     return None
 
 
+_AS_OF = {}             # {(the session's file, the time): (what its files were or None, its lines)}: decision 687
+AS_OF_DONE_S = 2.0      # a log that runs on this long past a time has all of its records up to that time
+
+
+def checks_as_of(name, t, dirs=None):
+    """Decision 687: what the session ``name`` (a summary's ``name``) had to say by unix time ``t``: the lines
+    :func:`checks` gives, never aged, from its records and messages up to ``t`` alone.
+
+    A fix marked done at ``t`` is not blamed for a line that reads the same here as in the whole session:
+    nothing has been added to it since. [] when the session began after ``t``, had not reached a robot by
+    then, or can't be read. The FIRST Driver Station's logs are not cut this way yet: [] for those too, so
+    their lines count as they did."""
+    from . import dsjoin
+    path = next((f for f, _ in find_logs(dirs) if os.path.basename(f)[:-6] == name), None)
+    if not path:
+        return []
+    key = (path, round(t, 1))
+    hit = _AS_OF.get(key)
+    if hit and hit[0] is None:
+        return hit[1]        # the log ran on past that time when it was read: what it said by then is settled
+    try:
+        stamp = dsjoin.stamp(path)
+        if hit and hit[0] == stamp:
+            return hit[1]
+        log, events = dsjoin.read(path)
+        n = int((t - log["start"]) / PERIOD)
+        done = len(log["connected"]) * PERIOD >= t - log["start"] + AS_OF_DONE_S
+        out = []
+        if n > 0:
+            for k, vals in log.items():
+                if isinstance(vals, list) and k != "breaks":
+                    del vals[n:]
+            events = [(at, x) for at, x in events if at <= n * PERIOD]
+            log["breaks"] = [dict(b, to=b["to"] if b["to"] is not None and b["to"] < n else None)
+                             for b in log.get("breaks") or [] if b["at"] < n]
+            s = summary(log, events, name)
+            out = _checks(s) if s["heard_s"] or says_without_code(s) else []
+    except (OSError, ValueError, struct.error):
+        return []
+    if len(_AS_OF) >= 8:
+        _AS_OF.clear()
+    _AS_OF[key] = (None if done else stamp, out)
+    return out
+
+
 # ------------------------------------------------------------------ the FIRST Driver Station (2027)
 # The FIRST Driver Station (SystemCore, 2027) writes no .dslog: it logs to WPILOG files named
 # *FIRST_DS*.wpilog. Its docs (github.com/wpilibsuite/FirstDriverStation-Public, docs/Logging.md
