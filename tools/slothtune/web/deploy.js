@@ -144,6 +144,7 @@
     if (!r || !r.job) { timer = setTimeout(watch, 2000); return; }
     if (open()) paint(r);
     if (r.job.running) { timer = setTimeout(watch, 700); return; }
+    if (r.job.state !== "asks") App.emit("deployed", r.job);   // decision 672: Troubleshoot's walk of a deploy hears it end
     if (!open()) App.toast(r.job.state === "asks" ? "The deploy has a question: open Deploy again." : r.job.text || "The deploy ended.", 8000);
   }
 

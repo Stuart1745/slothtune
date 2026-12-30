@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 29, decisions 475 to 671)
+## Through the night (2026-12-26 to 29, decisions 475 to 672)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1752,6 +1752,15 @@ they are seeing and walking them through testing and fixing the problem with del
   came back to no error and no walk. The server had kept both. The first page now starts with "The last
   deploy from this page stopped at 5:12 PM", the same words and lines from the build, and the same button,
   until the next deploy starts. Recommendation: keep.
+- **672. The walk of a deploy follows the deploy.** Two gaps in the problem "The code won't build or
+  deploy". A deploy started from one of its checks ended, and the page behind the box still showed what was
+  known before it: the page now asks for the evidence again when a deploy ends. And a check a person had
+  answered fine stayed answered when a later deploy stopped at exactly that step, so "Walk through it" could
+  land three checks further on, or on "Every usual cause checked out". The case knows when each answer was
+  given and (since 671) the deploy says when it ended: an answer older than the deploy that contradicts it is
+  asked again, with the deploy's words on the check, a line in What we tried and a short message saying why
+  the walk went back. An answer given after the deploy stays: the code may have been fixed since.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

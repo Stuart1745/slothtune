@@ -1851,6 +1851,25 @@ def _case_tool_answers(c, ev):
     return n
 
 
+def _case_deploy_asks(c, ev):
+    """Decision 672: a deploy from this page that stopped at a step, after a person called that step's check
+    fine, asks the check again: the answer is older than what the deploy found. One answered since the deploy
+    ended stays (the code may have been fixed). Returns the checks it asked again."""
+    from . import caselog
+    job = _DEPLOY["job"].view() if _DEPLOY["job"] is not None else {}
+    ended = job.get("ended")
+    if ev.get("id") != "wont_deploy" or not ended or job.get("running"):
+        return []
+    asked = []
+    for i, k in enumerate(ev.get("checks") or []):
+        was = (c.get("answers") or {}).get(i)
+        if (k.get("suggest") == "no" and k.get("suggest_by") == "deploy" and was and was["a"] == "yes" and was["by"] == "you"
+                and was["short"] == caselog.short_of(k) and was["t"] < ended
+                and caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), why="deploy")):
+            asked.append(i)
+    return asked
+
+
 def api_trouble_case(body):
     """Decision 464: the case file of the problem open in Troubleshoot. ``action``:
 
@@ -1905,10 +1924,12 @@ def api_trouble_case(body):
         _case_gains()
         # Decision 468: a run made for this case suggests the answer of the check that asked for it.
         diagnose.fresh_runs(ev, {e.get("file") for e in c["entries"] if e.get("kind") == "run" and e.get("file")})
-        if _case_tool_answers(c, ev):
+        told = _case_tool_answers(c, ev)
+        asked = _case_deploy_asks(c, ev)
+        if told or asked:
             c = caselog.case(c["id"])
         return bound({"ok": True, "ev": ev, "case": _case_view(c), "restored": caselog.answers_for(c, ev.get("checks") or []),
-                      "resumed": resumed})
+                      "resumed": resumed, **({"asked_again": asked} if asked else {})})
     if action == "leave":
         S.case_left = S.case.get("symptom") if S.case else S.case_left
         S.case = None

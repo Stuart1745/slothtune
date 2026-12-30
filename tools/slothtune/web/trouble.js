@@ -29,7 +29,7 @@ const Trouble = (() => {
     for (const e of c.entries || []) {
       if (e.kind === "note" || e.kind === "close" || e.kind === "reopen") { moved(); continue; }
       if (e.kind !== "answer" || typeof e.check !== "number" || e.by === "tool") continue;
-      if (!e.a) { moved(); redo = e.why === "fixed" ? e.check : -1; }
+      if (!e.a) { moved(); redo = e.why === "fixed" ? e.check : -1; if (e.why === "deploy") fixedSet.delete(e.check); }
       else if (e.a === "yes" && e.check === redo) { held = redo; redo = -1; }
       else if (e.a === "no" && e.check === redo) tries[redo] = (tries[redo] || 0) + 1;
       else moved();
@@ -828,9 +828,12 @@ const Trouble = (() => {
     if (again >= 0 && answers[again] === "yes" && goneAsk < 0) again = -1;
     // Decision 647: a problem picked from the list opens on what it looks like. One the logs sent here, or
     // one already being worked, opens on its check.
-    seen = same || !!log || was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0;
+    // Decision 672: a deploy since then stopped at a step a person had called fine. That check is open again.
+    const asked = r.asked_again || [];
+    seen = same || !!log || was.some(x => x && x.by === "you") || again >= 0 || fixedSet.size > 0 || asked.length > 0;
     paint();
     focusNow();
+    if (asked.length) saysAgain(current.checks[asked[0]]);
   }
 
   // ---------------------------------------------------------------- the case file (decision 464)
@@ -871,7 +874,7 @@ const Trouble = (() => {
     } else if (e.kind === "answer") {
       mark = "\u21ba";
       text = e.by === "tool" ? `${s}: the tool no longer finds a problem here.`
-        : `${s}: asked again${e.why === "fixed" ? " after a fix" : ""}${e.after ? ", with the checks after it" : ""}.`;
+        : `${s}: asked again${e.why === "fixed" ? " after a fix" : e.why === "deploy" ? ": a deploy since then stopped at this step" : ""}${e.after ? ", with the checks after it" : ""}.`;
     } else if (e.kind === "note") text = `<span class="ts-log-note">${esc(e.text)}</span>`;
     else if (e.kind === "run") {
       const many = e.n > 1;
@@ -1743,12 +1746,34 @@ const Trouble = (() => {
     current = fresh;
     if (r.case) caseNow = r.case;
     for (let k = i; k < answers.length; k++) { overs.delete(k); answers[k] = fresh.checks[k].auto_answer || null; }
+    deployAsks(r, fresh);
     // Decision 648: the same check again, as "Test again". One the tool now finds fine goes on to trying the robot.
     again = i;
     goneAsk = answers[i] === "yes" ? i : -1;
     if (answers[i] === "no") tries[i] = (tries[i] || 0) + 1;
     paint();
     focusNow();
+  }
+
+  // Decision 672: a deploy since then stopped at a step a person had called fine. The server asked that check
+  // again on the case, where each answer has its time; the page follows, and says why it went back.
+  function saysAgain(k) {
+    App.toast(`The last deploy stopped at "${k.short || k.q}", which was answered fine before: it is asked again.`, 8000);
+  }
+  function deployAsks(r, fresh) {
+    if (!r.case) return;      // no case kept: nothing says when an answer was given
+    const was = r.restored || [];
+    let back = -1;
+    fresh.checks.forEach((k, i) => {
+      if (was[i] || answers[i] !== "yes" || overs.has(i) || k.suggest !== "no" || k.suggest_by !== "deploy") return;
+      answers[i] = null;
+      fixedSet.delete(i);
+      delete skips[i];
+      if (again === i) again = -1;
+      if (goneAsk === i) goneAsk = -1;
+      if (back < 0) back = i;
+    });
+    if (back >= 0) saysAgain(fresh.checks[back]);
   }
 
   // Decision 468: back on this tab after a test or a change made elsewhere, the evidence is asked
@@ -1763,6 +1788,7 @@ const Trouble = (() => {
     if (r.case) caseNow = r.case;
     const was = answers.indexOf("no");
     answers = answers.map((a, k) => overs.has(k) ? "yes" : fresh.checks[k].auto_answer || (a && a === old.checks[k].auto_answer ? null : a));
+    deployAsks(r, fresh);
     // Decision 648: a cause the tool had found, and no longer finds: something was fixed in another tab. That
     // check is tested again, or, where the tool now says it is fine, the robot is tried.
     if (was >= 0 && answers[was] !== "no" && again < 0 && solved < 0 && goneAsk < 0) {
@@ -1814,6 +1840,8 @@ const Trouble = (() => {
     if (trShown && current && !opening) refreshEvidence();   // decisions 464, 468: a run or a change made in another tab is on the case, and in the evidence
   });
   App.on("saved", () => { if (current) refreshCase(); });
+  // Decision 672: a deploy from the page ended while its problem is open: the checks carry what it said.
+  App.on("deployed", () => { if (trShown && current && current.id === "wont_deploy" && !opening) refreshEvidence(); });
   list();
   return { open, showLights };
 })();
