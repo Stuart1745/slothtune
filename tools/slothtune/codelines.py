@@ -60,6 +60,17 @@ ASKS = {
     # Decision 669: where the code makes each SPARK, with the CAN ID it names. One line to a controller.
     ("can_errors", "Each device its own ID"):
         {"find": r"\bnew\s+Spark(?:Max|Flex)\s*\(", "none": "makes a SPARK MAX or a SPARK Flex", "brief": True},
+    # Decision 701: the four checks of a mechanism that shakes which are answered by reading its code.
+    ("mechanism_shaky", "Second motor follows the first"):
+        {"find": r"\.follow\s*\(", "none": "makes one SPARK follow another"},
+    ("mechanism_shaky", "Gains tuned in today's units"):
+        {"find": r"ConversionFactor\s*\(", "none": "sets an encoder's conversion factor: its loops work in the SPARK's own turns and RPM"},
+    ("mechanism_shaky", "kI zero, or in an I-zone"):
+        {"find": r"\.pidf?\s*\(|\.i\s*\(|\.iZone\s*\(|\.setI\s*\(|\.setPID\s*\(|\bnew\s+(?:Profiled)?PIDController\s*\(",
+         "none": "sets a loop's gains", "brief": True},
+    ("mechanism_shaky", "Goal moves on a profile"):
+        {"find": r"(?i:maxmotion)|ProfiledPIDController|TrapezoidProfile|\.cruiseVelocity\s*\(|\.maxAcceleration\s*\(",
+         "none": "plans a move with a motion profile", "brief": True},
     ("creeps_when_idle", "Brake mode when enabled"):
         {"find": r"setMotorBrake\(|setMotorIdleMode\(|\bidleMode\(|setIdleMode\(", "only_drive": True,
          "none": "sets the drive motors' brake or coast",

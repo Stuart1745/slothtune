@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 700)
+## Through the night (2026-12-26 to 30, decisions 475 to 701)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -1970,6 +1970,13 @@ they are seeing and walking them through testing and fixing the problem with del
   told". A move that never settled could be either, so it names neither. The link was tried in
   the Systems tab by mouse and touch with a made-up finding, since no mechanism is registered
   without a robot: not tried on a real test.
+  Recommendation: keep.
+- **701. The mechanism walk shows the code's own lines.** Four of its checks are answered by
+  reading the robot code, and finding the line is the slow part. The page now shows it, as it
+  does for the joystick and limit-switch checks: where one SPARK follows another, where an
+  encoder's conversion factor is set, where a loop's gains are set, and where a move gets a motion
+  profile. It gives no verdict. When no line does the thing it says so, which for a follower or
+  a profile is the answer. Lines somebody turned off are never shown.
   Recommendation: keep.
 
 ## When the robots are back, in order
