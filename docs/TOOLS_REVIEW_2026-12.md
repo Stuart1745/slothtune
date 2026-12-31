@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 756)
+## Through the night (2026-12-26 to 31, decisions 475 to 758)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2665,6 +2665,27 @@ they are seeing and walking them through testing and fixing the problem with del
   deploy" that sends the student to the folder VS Code has open, where the tool's
   copy may be the wrong one. Not pressed with a robot connected: the first-day
   row asks for it. Recommendation: keep.
+- **757. A fix that changes the code in other words says to deploy too.** The
+  earlier pass looked for fixes that write a value. These fourteen change code or a
+  module's file in other words, so it missed them: "guard that code" after a crash, a limiter rate
+  lowered a step at a time, a command that never ends, a zero offset set in the
+  code, a module's inverted.drive matched to the rest, and five that send the
+  student to capture an offset again. Each now has the deploy as a step, and with
+  it the Deploy... button (96 checks in all). A rate lowered a step at a time says
+  "Deploy the code after each step". The three fixes about a mixed drive inversion
+  name the value (inverted.drive in that module's file) and put it first. "Guard
+  that code" became "Fix that line so the code handles the value the hit gave
+  it". No fix grew past four steps, and the tipping problem's stay at three. The
+  full walk by finger found one page the second step made 27 px too tall for its
+  card: the Fix page that also holds the tool's finding and its table of settings
+  to flip. A card that is still too tall now folds one level more: the line over
+  the steps goes, and the steps, the cause and the table stay.
+  Recommendation: keep.
+- **758. One more fix says where the drive current limit lives.** The last check of
+  "Dies or stops after hitting a wall" said to keep the limit near the slip
+  current, without where the limit is or what to do about it. It now says to
+  check it in physicalproperties.json, lower it if it is higher than the slip
+  test's number, and deploy if it changed. Recommendation: keep.
 
 ## When the robots are back, in order
 

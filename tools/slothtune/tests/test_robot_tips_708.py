@@ -84,7 +84,8 @@ class ProblemTest(unittest.TestCase):
         fix = self.by["Stops flat when stowed"]["fix"]
         self.assertIn("Lower the SlewRateLimiter's rate a step at a time", fix)
         self.assertIn("Leave the drive ramp short", fix)
-        self.assertIn("In autos, lower the path's max acceleration instead.", fix)
+        self.assertIn("(in autos, lower the path's max acceleration instead)", fix)
+        self.assertIn("Deploy the code after each step.", fix)      # decision 757: the rate lives in the code
         self.assertIn("The drive ramp in physicalproperties.json is not this, and stays short.", self.by[LIMITED]["how"])
         for c in self.s["checks"]:
             self.assertIsNone(re.search(r"(?i)(longer|lengthen|raise)[^.]*ramp", c["fix"]), c["short"])

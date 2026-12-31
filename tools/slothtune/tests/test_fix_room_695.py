@@ -37,7 +37,7 @@ class TheWords(unittest.TestCase):
             raise AssertionError(out.stderr)
         one, many = json.loads(out.stdout)
         self.assertEqual(one, '<div class="ts-fixit"><span><b>How to fix it:</b> Tighten the plug.</span></div>')
-        self.assertTrue(many.startswith('<div class="ts-fixit"><b>How to fix it, one step at a time:</b><ol class="ts-do"><li>Unplug it.</li>'), many)
+        self.assertTrue(many.startswith('<div class="ts-fixit"><b class="ts-fixhead">How to fix it, one step at a time:</b><ol class="ts-do"><li>Unplug it.</li>'), many)
         self.assertEqual(many.count("<li>"), 3)
 
 

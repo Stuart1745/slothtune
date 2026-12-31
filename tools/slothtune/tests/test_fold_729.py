@@ -22,7 +22,7 @@ class Fold(unittest.TestCase):
         cls.fn = cls.js[cls.js.index("  function fold() {"):cls.js.index("  // A check's own drawing (decision 120).")]
 
     def test_it_folds_a_level_at_a_time_and_only_while_the_card_is_too_tall(self):
-        self.assertIn('const FOLDS = ["ts-fold-1", "ts-fold-2", "ts-fold-3"];', self.fn)
+        self.assertIn('const FOLDS = ["ts-fold-1", "ts-fold-2", "ts-fold-3", "ts-fold-4"];', self.fn)
         self.assertIn("node.classList.remove(...FOLDS);", self.fn)
         loop = self.fn[self.fn.index("for (const f of levels) {"):]
         self.assertLess(loop.index("if (body.scrollHeight <= body.clientHeight) break;"), loop.index("node.classList.add(f);"))
@@ -44,11 +44,13 @@ class Fold(unittest.TestCase):
     def test_what_each_level_folds(self):
         rules = re.findall(r"^\.ts-node\.ts-fold-(\d) ([^{]+) \{ ([^}]+) \}$", self.css, re.M)
         self.assertEqual(rules, [("1", ".ts-node-body", "gap: 3px;"), ("2", ".ts-asked", "display: none;"),
-                                 ("3", ".ts-kicker", "display: none;")])
+                                 ("3", ".ts-kicker", "display: none;"),
+                                 # Decision 757: the line over the steps, on the one page that is still too tall.
+                                 ("4", ".ts-fixhead", "display: none;"), ("4", ".ts-node-body", "gap: 1px;")])
 
     def test_no_level_hides_the_cause_the_fix_or_the_answers(self):
         folds = [line for line in self.css.splitlines() if "ts-fold-" in line and "{" in line]
-        self.assertEqual(len(folds), 3)
+        self.assertEqual(len(folds), 5)
         for line in folds:
             for kept in (".ts-note", ".ts-fixit", ".ts-fixes", ".ts-answer", ".ts-q", ".ts-walk", ".row"):
                 self.assertNotIn(kept + " ", line.split("{")[0] + " ", line)

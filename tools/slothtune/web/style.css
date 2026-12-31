@@ -2079,10 +2079,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-more { display: none; }
 /* Decision 729: a card that would scroll inside folds what matters least first (fold() in trouble.js):
    closer rows, then the line that repeats the check's question, then on a Fix page the line that counts
-   the checks. */
+   the checks, and last (decision 757) the line over its steps. */
 .ts-node.ts-fold-1 .ts-node-body { gap: 3px; }
 .ts-node.ts-fold-2 .ts-asked { display: none; }
 .ts-node.ts-fold-3 .ts-kicker { display: none; }
+.ts-node.ts-fold-4 .ts-fixhead { display: none; }
+.ts-node.ts-fold-4 .ts-node-body { gap: 1px; }
 @supports (animation-timeline: scroll()) {
   @media (min-width: 901px) {
     .ts-run > .ts-node { timeline-scope: --ts-node; }

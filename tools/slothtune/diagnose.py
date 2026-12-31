@@ -309,8 +309,8 @@ SYMPTOMS = [
                   "identical here.",
                   DISABLED,
                   "One module's drive was inverted to hide an offset that is 180° out.",
-                  "Recapture that module's offset with its bevel gear facing LEFT like the others, "
-                  "then set its drive inversion to match the rest.",
+                  "Set inverted.drive in that module's file to match the rest. Recapture its offset with its bevel gear "
+                  "facing LEFT like the others. Deploy the code.",
                   {"type": "guide", "step": "offsets"},
                   {"lint": ["drive_inversion_mixed"]}, tier=1, short="Same drive inversion, all four"),
             check("On blocks, with all wheels pointed forward and driving slowly forward, does the "
@@ -357,8 +357,8 @@ SYMPTOMS = [
                   "Open the Config tab and compare the four modules' drive inversion. Identical modules "
                   "should be identical here.", DISABLED,
                   "One module's drive was inverted to hide an offset 180° out.",
-                  "Capture that module's offset again, bevel gear LEFT, and match its drive inversion "
-                  "to the rest.", {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
+                  "Set inverted.drive in that module's file to match the rest. Capture its offset again, bevel gear "
+                  "LEFT. Deploy the code.", {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
                   tier=1, short="Same drive inversion, all four"),
             check("Does every module file's location match its name?",
                   "Open the Config tab and read each module's location. It is +front toward the robot's "
@@ -565,7 +565,7 @@ SYMPTOMS = [
                   "Run the Guide's hand checks, with the motors coasting.",
                   DISABLED,
                   "An inversion the simulator can't see.",
-                  "Flip the setting the hand check names, for that module only.",
+                  "Flip the setting the hand check names, for that module only. Deploy the code.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["drive_inversion_mixed", "abs_inversion_mixed", "angle_inversion_mixed"]}, tier=2, short="Hand checks count right"),
             check("Were the offsets captured on this robot?",
@@ -748,7 +748,7 @@ SYMPTOMS = [
                   "Set the wheels straight with a straight-edge along each side, robot disabled. Then "
                   "read each module's angle.", DISABLED,
                   "A module's offset is off (180° out is the worst): it pushes the robot round.",
-                  "Capture that module's offset again.", {"type": "guide", "step": "offsets"},
+                  "Capture that module's offset again. Deploy the code.", {"type": "guide", "step": "offsets"},
                   {"lint": ["offsets_duplicate", "offsets_round"]}, handtest="straight",
                   tier=2, short="Wheels straight read 0°"),
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
@@ -1109,9 +1109,9 @@ SYMPTOMS = [
                   "backward and to each side. Live view: Pitch and Roll stay within a few degrees.", FIELD,
                   "The stop is harder than the robot's shape allows. It tips when it slows faster than g times "
                   "half the wheelbase over the height of its center of mass: low and wide is stable.",
-                  "Lower the SlewRateLimiter's rate a step at a time until the wheels stay down. Leave the drive "
-                  "ramp short: a long one slows every correction the drive makes. In autos, lower the path's max "
-                  "acceleration instead.",
+                  "Lower the SlewRateLimiter's rate a step at a time until the wheels stay down (in autos, lower the "
+                  "path's max acceleration instead). Deploy the code after each step. Leave the drive ramp short: a long "
+                  "one slows every correction the drive makes.",
                   {"type": "tab", "tab": "live", "why": "Pitch and Roll, while the robot stops"}, tier=3,
                   short="Stops flat when stowed"),
             check("From full speed one way straight to full speed sideways, do all four wheels stay down?",
@@ -1119,8 +1119,9 @@ SYMPTOMS = [
                   "the other. In the Live view, Roll stays within a few degrees.", FIELD,
                   "A quick change of direction moves the load to the outside wheels, the way a stop moves it "
                   "forward. A robot that is narrower one way than the other tips sooner that way.",
-                  "Lower the SlewRateLimiter's rate on both sticks a step at a time until the wheels stay down. "
-                  "Use the rate its narrower way needs: driving field-relative, either stick can push it that way.",
+                  "Lower the SlewRateLimiter's rate on both sticks a step at a time until the wheels stay down. Deploy the "
+                  "code after each step. Use the rate its narrower way needs: driving field-relative, either stick can push "
+                  "it that way.",
                   {"type": "tab", "tab": "live", "why": "Roll, while the robot changes direction"}, tier=3,
                   short="Stays flat changing direction"),
             check("With the arm or elevator up, at the speed the code allows there, does it stop and change "
@@ -1130,7 +1131,7 @@ SYMPTOMS = [
                   "Raised, the center of mass is higher, so the robot tips at a gentler stop than it does stowed: "
                   "the limit that is fine stowed is too much here.",
                   "Lower the speed the code allows with it raised, and use a lower limiter rate there. In autos, "
-                  "raise it only near the end of a path.",
+                  "raise it only near the end of a path. Deploy the code.",
                   None, tier=3, short="Stops flat when raised"),
         ],
     },
@@ -1320,7 +1321,7 @@ SYMPTOMS = [
                   "A motor pushing into a hard stop draws its full limit and does nothing; the "
                   "stall timer derates it and then cuts it.",
                   "Add a soft limit or a limit switch, hold with less current, or end the command "
-                  "at the target instead of pushing on.",
+                  "at the target instead of pushing on. Deploy the code.",
                   None,
                   {"monitor": ["motor_hot"]}, tier=2, short="No jams, stall time 0"),
             check("Does it stay under 70 °C through a full, hard practice match?",
@@ -1514,7 +1515,7 @@ SYMPTOMS = [
                   "The encoder's zero is wrong. The encoder was swapped, remounted or slipped on its shaft. Or the zero was "
                   "set only in REV Hardware Client, and the code resets the SPARK's settings as it starts.",
                   "Check its hex shaft or magnet is tight first. Then set the zero offset in the robot code, in turns "
-                  "from 0 to 1, so every start sends it again. Don't move the limits to fit a wrong zero.",
+                  "from 0 to 1, so every start sends it again. Deploy the code. Don't move the limits to fit a wrong zero.",
                   tier=1, short="Absolute encoder's zero is right"),
             check("Robot disabled and in coast, does it move freely by hand through all its travel?",
                   "Feel for a tight spot: a rubbing belt, a bent shaft, a cable caught in it.",
@@ -1541,7 +1542,7 @@ SYMPTOMS = [
                   "The two can meet, or it can reach into the frame or out past where the robot may reach.",
                   "Hold its goal inside what the saved limits allow (the mechanism's clampAllowed in the robot "
                   "code), or move the other mechanism first. If the drawing is wrong, fix its shape and save "
-                  "it again.",
+                  "it again. Deploy the code if you changed it.",
                   None,
                   {"monitor": ["system_keep_out"]}, tier=2, short="Clear of the keep-out zones"),
             check("On a charged battery, does a shooter or roller reach its speed? (An arm or elevator: yes.)",
@@ -2000,7 +2001,7 @@ SYMPTOMS = [
                   "together can be any number of degrees out, often 180.",
                   DISABLED,
                   "The offset no longer describes that module.",
-                  "Capture that module's offset again, bevel gear to the LEFT.",
+                  "Capture that module's offset again, bevel gear to the LEFT. Deploy the code.",
                   {"type": "guide", "step": "offsets"}, tier=2, short="Offsets still match modules"),
         ],
     },
@@ -2529,8 +2530,8 @@ SYMPTOMS = [
                   "read each drive motor's speed.", BLOCKS,
                   "A module is still told to drive: another command (an aim or auto command) never "
                   "ended, or a controller answers on another module's CAN ID.",
-                  "Check that command's isFinished and its button binding (onTrue, not toggleOnTrue); "
-                  "then see 'A motor does nothing' for the CAN ID.",
+                  "Check that command's isFinished and its button binding (onTrue, not toggleOnTrue). Fix the one that "
+                  "is wrong. Deploy the code. If no command is still running, see 'A motor does nothing' for the CAN ID.",
                   {"type": "tab", "tab": "live", "why": "each motor's speed with the sticks let go"},
                   tier=2, short="Every wheel stops let go"),
             check("Sticks let go, does it hold its heading without turning?",
@@ -2733,14 +2734,16 @@ SYMPTOMS = [
                   "goes red, then green as the code restarts.", FIELD,
                   "The hit made the code throw: a mechanism past a limit, a divide by a near-zero speed, or "
                   "a sensor reading that jumped.",
-                  "Read the exception's first lines for the file and line; guard that code.", None, None,
+                  "Read the exception's first lines for the file and line. Fix that line so the code handles the value "
+                  "the hit gave it. Deploy the code.", None, None,
                   None, tier=3, short="Code keeps running after a hit"),
             check("Pushing against a wall, do the drive motors stay under 70 °C, with no long stall?",
                   "Read the temperatures and the stall time in the Motors panel.", FIELD,
                   "Holding the stick into a wall stalls the drive motors; they heat, and the motor guard "
                   "cuts them back, so the robot feels dead.",
-                  "Tell the drivers to back off a wall instead of pushing it. Keep the drive current limit near "
-                  "the slip current.", {"type": "troubleshoot", "symptom": "motor_hot"},
+                  "Tell the drivers to back off a wall instead of pushing it. Check the drive current limit " + LIMIT_AT + ": "
+                  "it belongs near the slip current the slip test measures. Lower it if it is higher. Deploy the code if "
+                  "you changed it.", {"type": "troubleshoot", "symptom": "motor_hot"},
                   {"monitor": ["stall", "motor_hot", "hot"]}, tier=3, short="Motors cool against a wall"),
         ],
     },
@@ -2859,7 +2862,8 @@ SYMPTOMS = [
             check("Do all four modules have the same drive inversion in their files?",
                   "Open the Config tab and compare the four modules' drive inversion.", DISABLED,
                   "One module's drive was inverted to hide an offset 180° out.",
-                  "Capture that module's offset again, bevel gear LEFT, and match its drive inversion.",
+                  "Set inverted.drive in that module's file to match the rest. Capture its offset again, bevel gear "
+                  "LEFT. Deploy the code.",
                   {"type": "guide", "step": "offsets"}, {"lint": ["drive_inversion_mixed"]},
                   tier=1, short="Same drive inversion, all four"),
             check("Rolling each wheel forward by hand, does only its own drive distance count up?",

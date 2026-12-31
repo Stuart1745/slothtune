@@ -1546,7 +1546,7 @@ const Trouble = (() => {
       ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
       ${fixing ? "" : `${look}${row(noRunHtml(k))}`}
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><span><b>Cause:</b> ${esc(k.if_no)}</span></div>
-          <div class="ts-fixit">${sentences(k.fix).length > 1 ? `<b>How to fix it, one step at a time:</b>${fixHtmlOf(k)}` : `<span><b>How to fix it:</b> ${esc(k.fix)}</span>`}</div>
+          <div class="ts-fixit">${sentences(k.fix).length > 1 ? `<b class="ts-fixhead">How to fix it, one step at a time:</b>${fixHtmlOf(k)}` : `<span><b>How to fix it:</b> ${esc(k.fix)}</span>`}</div>
           ${flipsHtml(k, i)}${goFix}` : ""}</div>
       <div class="ts-node-foot"><div class="ts-more" aria-hidden="true">More below</div>${safety}${fixing ? `<div class="ts-answer"><button class="btn" data-redo="${i}" data-tip="trouble.redo" data-quiet${busy ? ' disabled aria-busy="true"' : ""}><span class="ts-a-t">${redoSays[0]}</span><span class="ts-a-d">${redoSays[1]}</span></button>
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet${busy ? " disabled" : ""}><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
@@ -1819,7 +1819,9 @@ const Trouble = (() => {
   // least, a level at a time, until it fits: its rows sit closer; then the line that repeats the check's
   // question goes; then, on a Fix page only, the line that counts the checks. A card that fits is left alone.
   function fold() {
-    const FOLDS = ["ts-fold-1", "ts-fold-2", "ts-fold-3"];
+    // Decision 757: a fourth level, for the Fix page that holds the tool's finding, two steps and its table of
+    // settings: the line over the steps goes. The steps, the cause and the table stay.
+    const FOLDS = ["ts-fold-1", "ts-fold-2", "ts-fold-3", "ts-fold-4"];
     const node = $(".ts-node", root), body = node && $(".ts-node-body", node);
     if (!body) return;
     node.classList.remove(...FOLDS);

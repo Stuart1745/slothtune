@@ -50,8 +50,8 @@ class WhichFixes(unittest.TestCase):
 
     def test_how_many_get_it(self):
         got = [(s["id"], c["short"]) for s in D.SYMPTOMS for c in s["checks"] if has_button(c)]
-        self.assertEqual(len(got), 81)
-        self.assertEqual(len({sid for sid, _ in got}), 38)
+        self.assertEqual(len(got), 96)                          # 81 in 38 problems, until decision 757 added fifteen
+        self.assertEqual(len({sid for sid, _ in got}), 39)
 
     def test_every_fix_that_says_to_deploy_has_a_way_to_from_the_page(self):
         left = [(s["id"], c["short"]) for s in D.SYMPTOMS for c in s["checks"]
