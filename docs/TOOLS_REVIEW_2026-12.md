@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 753)
+## Through the night (2026-12-26 to 31, decisions 475 to 754)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2631,6 +2631,17 @@ they are seeing and walking them through testing and fixing the problem with del
   name two settings that the second step and the table under it name as well: it
   is "Flip the setting the hand check names, for that module." now, and the page
   fits. Recommendation: keep.
+- **754. No sentence of a check runs past 30 words.** After the causes (748), one
+  question, five how-tos and eight fixes still had a sentence of 31 to 46 words.
+  Thirteen are split or trimmed: each thing to look for or do is its own sentence,
+  and no fact went. Two fixes changed past their length. The loop-overrun fix moves
+  work out of the loop, which is a change to the code, and now ends "Deploy the
+  code". The frame-isolation fix said "insulate it" in the middle of a sentence;
+  it is a step of its own, "Put insulation between it and the frame". One sentence
+  stays long: the fix that counts gear teeth carries a table of eight MAXSwerve
+  ratios in brackets, and outside the brackets it is 13 words. A test holds the
+  rule for questions, how-tos and fixes, with that one table named. Not tried with
+  a student. Recommendation: keep.
 
 ## When the robots are back, in order
 

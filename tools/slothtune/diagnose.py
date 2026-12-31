@@ -982,7 +982,7 @@ SYMPTOMS = [
                   "Never there: the auto didn't reach it. There for an instant: its command says it is finished as "
                   "soon as it starts. There, but short: something stopped it.",
                   "For an instant one, give the command an end that waits for the job: until(...) with the sensor "
-                  "or the speed it needs, and a withTimeout(...) so it can't hang the auto. Deploy the code.", None,
+                  "or the speed it needs. Add a withTimeout(...) so it can't hang the auto. Deploy the code.", None,
                   {"log": "steps"}, tier=1, short="The log shows the step running"),
             check("In teleop, does the same command do its job from a button?",
                   "Bind it to a spare button, robot on blocks or clear all round, and press it once.", BLOCKS,
@@ -1015,8 +1015,8 @@ SYMPTOMS = [
                   "code has finished starting; the warmup and the gyro's calibration run just after.", DISABLED,
                   "Practice runs its countdown and auto on a timer, ready or not. A robot still starting "
                   "up when auto begins can miss all of it; by the second run it has long been ready.",
-                  "After a boot, wait for a green Robot Code light, then about 10 s more, before you press Enable "
-                  "in Practice: at an event the robot has minutes on the field before auto.", None,
+                  "After a boot, wait for a green Robot Code light and about 10 s more before pressing Enable "
+                  "in Practice: an event gives it minutes on the field before auto.", None,
                   tier=1, short="Code ready before Practice"),
             check("Does the robot code build the auto at startup, not when auto starts?",
                   "Open the Config tab, or look at autonomousInit in the code. It should only schedule the "
@@ -1043,8 +1043,8 @@ SYMPTOMS = [
                   {"lint": ["auto_no_reset_odom"]}, tier=1, short="Every auto resets odometry"),
             check("Was the robot kept still after it was turned on, until its gyro finished calibrating?",
                   "Ask whoever turned it on whether the robot was touched in its first seconds. Both robots' navX "
-                  "calibrates its gyro as it powers up and must be held still while it does: about 15 s on an "
-                  "original navX-MXP, about 1 s on a navX2 (Kauai Labs). Next year's Canandgyro takes about 7 s "
+                  "calibrates its gyro as it powers up and must be held still while it does. That takes about 15 s "
+                  "on an original navX-MXP and about 1 s on a navX2 (Kauai Labs). Next year's Canandgyro takes about 7 s "
                   "(docs/GYRO_CANANDGYRO.md).", DISABLED,
                   "A gyro moved while it calibrates drifts more, so the heading wanders through the auto.",
                   "Turn the robot on where it sits and touch nothing for 15 seconds. Then check its drift: "
@@ -1211,9 +1211,9 @@ SYMPTOMS = [
                   "them live.", FIELD,
                   "A loop that runs late sends the motors their commands late: the robot hesitates, then "
                   "catches up.",
-                  "Find the slow work (the message's list says which part took the time): a print or a log "
-                  "line every loop, a camera or file read, a motor or an auto set up while enabled. Move it "
-                  "out of the loop or to startup.", NETCHECK, {"net": ["dslog-overrun", "dslog-cpu"]},
+                  "Find the slow work: the message's list says which part took the time. Look for a print or a log "
+                  "line every loop, a camera or file read, or a motor or an auto set up while enabled. Move it "
+                  "out of the loop or to startup. Deploy the code.", NETCHECK, {"net": ["dslog-overrun", "dslog-cpu"]},
                   tier=3, short="No loop overruns"),
             check("Is the CAN bus under 70% busy?",
                   "Run the network check after a hard drive or a match: it reads it from the newest Driver Station log.", FIELD,
@@ -1324,7 +1324,7 @@ SYMPTOMS = [
                   {"monitor": ["motor_hot"]}, tier=2, short="No jams, stall time 0"),
             check("Does it stay under 70 °C through a full, hard practice match?",
                   "Watch the heat estimate across a practice match. A NEO 550 has very little "
-                  "metal to soak up heat; its windings heat in seconds and its sensor lags by tens "
+                  "metal to soak up heat. Its windings heat in seconds and its sensor lags by tens "
                   "of seconds, which is why the guard trusts its heat estimate first.",
                   FIELD,
                   "The motor is too small or geared too fast for the job.",
@@ -1776,8 +1776,8 @@ SYMPTOMS = [
                   None, tier=1, short="Runs until the piece is in"),
             check("Robot disabled: are the rollers and their shafts clear, with nothing wound round them or "
                   "wedged between them?",
-                  "Look along each roller and at both ends of each shaft: string, tape, a zip-tie tail, carpet "
-                  "fuzz or hair wound round it, or a broken bit of a game piece wedged in.", DISABLED,
+                  "Look along each roller and at both ends of each shaft for string, tape, a zip-tie tail, carpet "
+                  "fuzz or hair wound round it. A broken bit of a game piece can be wedged in too.", DISABLED,
                   "Anything wound on a shaft works like a brake, and pulls tighter as the roller turns. It "
                   "works its way into the gap beside the bearing, where it is hard to see.",
                   "Cut it away and pull it out of the gap beside each bearing. Turn the roller by hand "
@@ -2685,7 +2685,7 @@ SYMPTOMS = [
             check("Robot off, are the roboRIO's and the radio's power and Ethernet held tight, with strain "
                   "relief?",
                   "Tug each; tie the cables down a few inches from each plug. The network check reads the "
-                  "robot's last match log: the radio quiet for a minute while the log runs on is the radio; "
+                  "robot's last match log. In it, the radio quiet for a minute while the log runs on is the radio; "
                   "a log that stops while enabled is the roboRIO.", DISABLED,
                   "A hit that moves one reboots it: the roboRIO comes back in about 30 s, the radio in "
                   "about a minute. Back by itself after a minute points at the radio.",
@@ -2705,8 +2705,9 @@ SYMPTOMS = [
                   "from its - terminal. A good robot reads no connection at all.", DISABLED,
                   "A wire or a device case touching the frame lets a hit's static discharge, or a short, "
                   "reach the electronics: the roboRIO or the radio resets.",
-                  "Find the touch (a nicked wire on a frame edge, or a camera, light or sensor with a grounded "
-                  "case) and insulate it: the Game Manual requires the isolation (R611 in 2026: more than 120 ohms). "
+                  "Find the touch: a nicked wire on a frame edge, or a camera, light or sensor with a grounded "
+                  "case. Put insulation between it and the frame: the Game Manual requires the isolation (R611 in 2026: "
+                  "more than 120 ohms). "
                   "Leave motor controllers with metal cases on the frame: they are isolated inside and may sit "
                   "there.", None, None, None, tier=2,
                   short="Frame isolated, over 120 ohms"),
@@ -3022,7 +3023,7 @@ SYMPTOMS = [
                   "reads another one.",
                   "Give the command its end: .until(...) with that sensor's reading. For an end a mechanism must "
                   "never pass, use the SPARK itself, which is safer: wire the switch to its limit input and turn "
-                  "that limit on in the SPARK's settings. Deploy. Test slowly.",
+                  "that limit on in its settings. Deploy. Test slowly.",
                   None, tier=3, short="Code acts on the sensor"),
         ],
     },
@@ -3042,14 +3043,14 @@ SYMPTOMS = [
                   "Check its power and Ethernet. Give it the team's static address.", None,
                   tier=1, short="PhotonVision page opens"),
             check("Is a Luma P2 powered the way Luma allows: PoE with its PoE module fitted, or its "
-                  "Weidmuller connector on a 5 or 10 A fuse, and never from a VRM?",
+                  "Weidmuller connector on a 5 or 10 A fuse, never from a VRM?",
                   "Follow its power back. On PoE: an Ethernet cable to a LumaSwitch 2 PoE port (1 to 4), whose red "
-                  "PoE light is on; the switch fed from the PDH through a Wago on a 15 to 20 A fuse. On its "
+                  "PoE light is on. The switch is fed from the PDH through a Wago on a 15 to 20 A fuse. On its "
                   "Weidmuller connector: two wires to a PDH port with a 5 or 10 A fuse. Wiring: Cameras, power and "
                   "Ethernet draws what the design file says.", DISABLED,
                   "A VRM can't supply a P2 enough, passive 12 V PoE can't power it at all, and PoE without the "
                   "module gives it nothing: it stays dark, or keeps restarting.",
-                  "Robot off: wire it as Luma says, with PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
+                  "Robot off: wire it as Luma says. Use PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
                   "connector from a PDH port with a 5 or 10 A fuse. If the PoE light on the switch blinks, that port "
                   "has a fault: plug it in again with a store-bought cable.",
                   {"type": "tab", "tab": "wiring", "panel": "w-net", "name": "Cameras: power and Ethernet",
@@ -3172,8 +3173,8 @@ SYMPTOMS = [
                   "Look at the PDH's switchable channel, its fuse, and the strip's label.", DISABLED,
                   "The switchable channel gives 12 V and at most 15 A (REV's PDH specs). A 5 V strip "
                   "on it is ruined, and a blown fuse leaves it dark however the switch reports.",
-                  "Robot off: put a 12 V strip on it (a 5 V addressable strip needs a Blinkin or a 5 V supply), "
-                  "replace the fuse, and keep the strip's draw under 15 A.", None,
+                  "Robot off: put a 12 V strip on it and replace the fuse. Give a 5 V addressable strip a Blinkin "
+                  "or a 5 V supply instead. Keep the strip's draw under 15 A.", None,
                   diagram={"view": "power", "lights": [],
                            "focus": [_spot("breaker", "The PDH: its switchable channel and fuse")]},
                   tier=2, short="PDH switch: 12 V strip, fuse"),

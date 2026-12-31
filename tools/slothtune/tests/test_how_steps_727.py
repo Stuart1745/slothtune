@@ -118,7 +118,7 @@ class Samples(unittest.TestCase):
         self.assertEqual(self.lines("pod_oscillates", "Drive kP gentle, kD 0")[1],
                          ("Too much drive kP, or any drive kD, is almost always what makes a drive buzz.", False))
         how = self.check("hit_wall", "roboRIO, radio power held")["how"]
-        self.assertIn(" The network check reads the robot's last match log: ", how)
+        self.assertIn(" The network check reads the robot's last match log. ", how)
         self.assertNotIn("how_do", self.check("hit_wall", "roboRIO, radio power held"))
 
     def test_a_step_that_began_with_a_place_now_begins_with_what_to_do(self):
