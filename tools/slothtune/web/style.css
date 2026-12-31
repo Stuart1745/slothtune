@@ -500,6 +500,9 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 /* Decision 734: the network report shows what to fix and what to look at first, each with the part of the
    check it came from at the right; every line it read is folded under them. */
 .nc-where { margin-left: auto; }
+.nc-walk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }   /* decision 735: whole links wrap */
+.nc-walk .linkbtn { text-align: left; }
+:root[data-input="touch"] .nc-walk .linkbtn { min-height: 44px; }
 .nc-all { border-top: 1px solid var(--rule); margin-top: 6px; }
 .nc-all > summary { cursor: pointer; padding: 8px 0; font-weight: 600; }
 /* Decisions 418 and 420: a problem's history under it, and what changed since it was last clean. */

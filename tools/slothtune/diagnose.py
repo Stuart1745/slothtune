@@ -3667,6 +3667,37 @@ def sweep(lint_findings=(), monitor_flags=(), net=None, live=None):
     return out
 
 
+NET_WALKS_MOST = 3     # a line names this many problems at most: the report is a way in, not a second list
+
+
+def net_walks(net_checks):
+    """Decision 735: for each line of the network check that is not fine, the problems whose walk reads it:
+    ``{line id: [{"id", "title", "check", "short"}]}``. The report showed such a line with a paragraph on
+    what to look at, and left a person to guess which problem to open; the walk that asks its checks one at
+    a time was a list away. A problem is named once, for its easiest check that reads the line; the easiest
+    such checks first, then the order of the problems' own list. A line about one kind of controller
+    (decision 619) names only the checks about that kind, as :func:`evaluate` reads it. A line no check
+    reads, and a line that is fine, are not in it."""
+    out = {}
+    for x in net_checks or []:
+        lid = x.get("id")
+        if not lid or lid in out or x.get("level") not in ("fail", "warn"):
+            continue
+        who = dslog.reboot_kinds(x["devices"]) if x.get("devices") else None
+        found = []
+        for order, s in enumerate(SYMPTOMS):
+            reads = [(c.get("tier", 1), i) for i, c in enumerate(s["checks"])
+                     if lid in (c.get("auto") or {}).get("net", ())
+                     and (not c["auto"].get("who") or who is None or c["auto"]["who"] in who)]
+            if reads:
+                tier, i = min(reads)
+                found.append((tier, order, {"id": s["id"], "title": s["title"], "check": i,
+                                            "short": s["checks"][i].get("short")}))
+        if found:
+            out[lid] = [p for _tier, _order, p in sorted(found, key=lambda f: f[:2])[:NET_WALKS_MOST]]
+    return out
+
+
 OLD_DAYS = 7           # a result older than this was a different robot, near enough
 # Which gains a test's result depends on: changed since, the result is of another tune.
 TEST_GAINS = {"steer_step": ("Steer/",), "drive_step": ("Drive/", "FF/"), "straight": ("Drive/", "FF/"),

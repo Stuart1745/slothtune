@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 734)
+## Through the night (2026-12-26 to 30, decisions 475 to 735)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2341,6 +2341,21 @@ they are seeing and walking them through testing and fixing the problem with del
   too. Tried by finger at the small size and by mouse at the large one: nothing cut,
   nothing wider than the window, no errors. Not tried on a robot's own network: a row for
   the first day back.
+  Recommendation: keep.
+- **735. A line the network report says to fix or to look at leads into its walk.** The
+  report showed such a line with a paragraph on what it means (up to eleven sentences for
+  a line from the Driver Station's log) and left a person to guess which problem to open.
+  The walk that asks its checks one at a time, and already has the line as evidence on
+  the check it belongs to, was a list away. Under each such line the window now says
+  "Walk through it in Troubleshoot" and names the problems whose checks read that line:
+  three at most, the easiest check first, each problem once. Pressing one closes the
+  window and opens that problem. All 63 kinds of line that a check reads name at least
+  one problem; a line about one kind of controller names only the checks about that kind.
+  A line no check reads (a library a version behind) says nothing more than before, and
+  the folded list of every line is unchanged. Tried with the real check and with made-up
+  lines, by finger at the small size and by mouse at the large one: each link is a full
+  finger target, nothing is cut, the problem opens on its first page with no tip card over
+  it. Not tried on a robot's own network, where the lines to fix are the real ones.
   Recommendation: keep.
 
 ## When the robots are back, in order

@@ -599,8 +599,13 @@ function netWindow(r, all) {
     groups[groups.length - 1].checks.push(c);
   }
   const NET_LESSONS = { learn: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] };
+  // Decision 735: a line to fix or to look at names the problems whose walk reads it (the reply's ``walks``).
+  // The report is a way into the checks, asked one at a time; it is not the place to stop and guess.
+  const walks = r.walks || {};
+  const walk = c => ((walks[c.id] || []).length ? `<div class="small nc-walk"><span>Walk through it in Troubleshoot:</span>${walks[c.id].map(p =>
+    `<button class="linkbtn" data-net-walk="${esc(p.id)}" data-tip="net.walk" data-quiet>${esc(p.title)}</button>`).join("")}</div>` : "");
   const row = (c, where) => `<div class="finding"><div class="head"><span class="level ${word[c.level] || ""}">${esc(c.level)}</span>
-      <span class="title">${esc(c.title)}</span>${where && c.group ? `<span class="small muted nc-where">${esc(c.group)}</span>` : ""}</div><div class="why">${esc(c.why)}</div></div>`;
+      <span class="title">${esc(c.title)}</span>${where && c.group ? `<span class="small muted nc-where">${esc(c.group)}</span>` : ""}</div><div class="why">${esc(c.why)}</div>${where ? walk(c) : ""}</div>`;
   const fails = checks.filter(c => c.level === "fail"), warns = checks.filter(c => c.level === "warn");
   const lines = n => `${n} ${n === 1 ? "line" : "lines"}`;
   const first = (name, list) => (list.length ? `<h3>${name}</h3>${list.map(c => row(c, true)).join("")}` : "");
@@ -619,6 +624,7 @@ function netWindow(r, all) {
       <button class="btn" onclick="App.closeModal()">Close</button></div>`, root => {
     $("#modal .modal-box").scrollTop = 0;   // the box is every window's: it kept where the last one was scrolled to
     $("#nc-again", root).onclick = checkNetworks;
+    $$("[data-net-walk]", root).forEach(b => b.onclick = () => { App.closeModal(); Trouble.open(b.dataset.netWalk); });
     const sv = $("#nc-save", root);
     if (sv) sv.onclick = async () => {
       const s = await App.api("/api/netcheck/save", {});

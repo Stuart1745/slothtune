@@ -861,6 +861,12 @@ def api_netcheck(body=None):
             order = station.ORDER
             r["checks"] = sorted(r["checks"] + cams, key=lambda c: order.index(c["group"]) if c.get("group") in order else len(order))
             r["ok"] = not any(c.get("level") == "fail" for c in r["checks"])
+    # Decision 735: the problems whose walk reads each line that is not fine: the report's way into them.
+    if r.get("checks") is not None:
+        try:
+            r["walks"] = diagnose.net_walks(r["checks"])
+        except Exception:  # noqa: BLE001 - the links never cost the check
+            _trace()
     S.netcheck_last = r
     S.netcheck_at = time.time()
     S.netcheck_match = match

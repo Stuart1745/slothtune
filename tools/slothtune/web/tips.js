@@ -271,6 +271,7 @@ const TIPS = {
   "net.learn": ["Short lessons on how the robot's network and NetworkTables work.",
     "The robot code publishes named values; dashboards on the Driver Station laptop, coprocessors and this tool subscribe to them.", "networktables"],
   "net.window": ["Opens everything the last network check looked at: the Driver Station, this laptop, the firewall, the radios and the versions.", "The walk shows only what it found for the check in front of you. The window has the rest, and saves a copy to send to whoever is helping.", null],
+  "net.walk": ["Opens this problem in Troubleshoot, which asks one check at a time and has what this line found on the check it belongs to.", "This window closes. Check the networks opens it again.", null],
   "net.all": ["Every line the check read, in the order it read them: the Driver Station, this laptop, the firewall, the log, the versions, the internet.", "The lines to fix and to look at are above it. The rest are fine, or are only for information.", null],
   "net.save": ["Saves this check to a file, to send to whoever is helping.", "Every result, and what it read: no passwords. It goes in tools/slothtune/reports/.", null],
   "net.check": ["Checks the Driver Station, this laptop's address, the firewall and the radios, and that this laptop reaches the robot and the internet at the same time.",
