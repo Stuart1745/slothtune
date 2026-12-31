@@ -231,17 +231,26 @@ MEND_FROM = 5
 REAL_WORDS_IN = ("lessons.json", "courses.json", "web/tips.js", "web/manual.html")
 
 
-def _one_slip(a, b):
-    """True when ``b`` is ``a`` with two neighbors swapped, or with one letter dropped, added or changed."""
+def _slip(a, b):
+    """How ``b`` is one slip away from ``a``: 3 two neighbors swapped, 2 one letter dropped or added, 1 one
+    letter changed. 0 when it is not one slip away. The higher the number, the less likely it is that
+    another word was meant (decision 741)."""
     if a == b or abs(len(a) - len(b)) > 1:
-        return False
+        return 0
     if len(a) == len(b):
         d = [i for i in range(len(a)) if a[i] != b[i]]
-        return len(d) == 1 or (len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]])
+        if len(d) == 1:
+            return 1
+        return 3 if len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]] else 0
     if len(a) > len(b):
         a, b = b, a
     i = next((i for i in range(len(a)) if a[i] != b[i]), len(a))
-    return a[i:] == b[i + 1:]
+    return 2 if a[i:] == b[i + 1:] else 0
+
+
+def _one_slip(a, b):
+    """True when ``b`` is ``a`` with two neighbors swapped, or with one letter dropped, added or changed."""
+    return bool(_slip(a, b))
 
 
 @functools.lru_cache(maxsize=1)
@@ -270,6 +279,9 @@ def _vocabulary():
     for find, _put in PHRASES:      # the words the phrases are made of, without their endings ("turn(?:s|ed|ing)?")
         add(" ".join(re.findall(r"[a-z]{4,}", re.sub(r"\(\?:[a-z|]*\)\??", " ", find.pattern))), 5)
     add(" ".join(STOP), 3)
+    # Decision 741: the lookups' own words, as strong as a problem's: "magneta" is magenta, not magnets.
+    add(" ".join(sorted(_LIGHT | _LIT | _STRIP) + [w for w, _name in LIGHT_DEVICES] + ["status"]), 7)
+    add(" ".join(re.findall(r"[a-z]{4,}", _LOOSE.pattern.replace("?", ""))), 7)
     real = set()
     here = os.path.dirname(os.path.abspath(__file__))
     for name in REAL_WORDS_IN:
@@ -292,13 +304,13 @@ def mend(word):
     if word in written or word in real or s in stems:
         return word      # a word
     if len(word) < MEND_FROM:     # four letters: only two letters swapped
-        near = [(weight, w) for w, weight in written.items()
-                if len(w) == len(word) and w[0] == word[0] and sorted(w) == sorted(word) and _one_slip(word, w)]
+        near = [(weight, w) for w, weight in written.items() if w[0] == word[0] and _slip(word, w) == 3]
         return max(near)[1] if near else word
-    near = [(weight, w) for w, weight in written.items() if len(w) >= 4 and w[0] == word[0] and _one_slip(word, w)]
+    # The strongest word wins; of two as strong, the likelier slip (decision 741): "staus" is status, not stays.
+    near = [(weight, kind, w) for w, weight in written.items() if len(w) >= 4 and w[0] == word[0] and (kind := _slip(word, w))]
     if not near and len(s) >= 5:      # the slip is in a word whose ending the problems don't write: "restrting"
-        near = [(weight, w) for k, (weight, w) in stems.items() if len(k) >= 4 and k[0] == s[0] and _one_slip(s, k)]
-    return max(near)[1] if near else word      # no word near it: left as typed, and still read by how it starts
+        near = [(weight, kind, w) for k, (weight, w) in stems.items() if len(k) >= 4 and k[0] == s[0] and (kind := _slip(s, k))]
+    return max(near)[2] if near else word      # no word near it: left as typed, and still read by how it starts
 
 
 def mended(query):
@@ -356,7 +368,7 @@ def lookups(query):
 
     A status light: a light word with a color, a blink, a device or "status"; or a device with a color or a
     blink ("spark blinking red"). Words about the robot's own LED strips are the LEDs problem, not this."""
-    raw = _raw(str(query or "")[:LONGEST])
+    raw = [mend(w) for w in _raw(str(query or "")[:LONGEST])]      # a slip is read here too (decision 741)
     words = set(raw)
     out = []
     device = next((name for w, name in LIGHT_DEVICES if w in words), "")

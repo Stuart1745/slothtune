@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 740)
+## Through the night (2026-12-26 to 31, decisions 475 to 741)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2460,6 +2460,20 @@ they are seeing and walking them through testing and fixing the problem with del
   three slips: the line stays one line, nothing is cut, no errors. The slips were made
   by a program, not by students' thumbs: the first-day row asks for the real ones.
   Recommendation: keep.
+- **741. The lookups read a slip too.** Words about a status light, or about parts
+  coming loose, are answered by a lookup before the problems. The lookups read the
+  words as typed, so 740's mending did not reach them: "sprak blinking red" offered no
+  status-light lookup, "roboiro status light orange" offered it without its device, and
+  "screws came losoe" did not offer Build quality. Their own words (the colors, the
+  blinks, the devices) were not among the words a slip could be read as either:
+  "magneta" was read as magnets and "staus" as stays. Now the lookups read the mended
+  words, their words count as strongly as a problem's own, and of two words as strong
+  the likelier slip wins: two letters swapped, then a letter dropped or added, then a
+  letter changed. Twelve phrasings about a light or loose parts, each with a slip, all
+  offer their lookup, with the device where one is named. The slips of 740 score the
+  same (430 of 489 first), nothing typed right changes, and 53 of 3,800 ordinary words
+  are misread (one in 72: three more than before, because there are more words to be
+  read as). Recommendation: keep.
 
 ## When the robots are back, in order
 
