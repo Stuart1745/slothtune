@@ -2151,6 +2151,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-code-at { margin: 0; font-size: 14px; }
 /* Decision 677: the network check offered on the first page: a button in a line of text, the line no taller for it. */
 .ts-note .ts-first .btn { margin: -4px 4px -4px 0; }
+/* Decision 761: the note that no deploy has reached the robot: its words, and Deploy beside them. */
+#ts-same { grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
 /* Decision 698: a problem opened from another problem's check: over its own checks, where it was opened
    from, and one press back. By finger the way back is a row's height. */
 .ts-came { display: grid; gap: 2px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }

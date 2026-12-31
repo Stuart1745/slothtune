@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 760)
+## Through the night (2026-12-26 to 31, decisions 475 to 761)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2706,6 +2706,27 @@ they are seeing and walking them through testing and fixing the problem with del
   look, and each look gets copies of its own. On the 59,000-line file a look is
   0.13 to 0.22 s after the first. Each look still builds every case to find one:
   not changed here. Recommendation: keep.
+- **761. A fix done without its deploy says so before the robot is tested again.**
+  Of the fixes, 82 have a deploy step of their own, and the walk took "I did the
+  fix" at its word. Without the deploy the robot was tested as it was: the check
+  failed again, or the tool read the corrected file, called it fine, and the
+  problem was still there, so the walk moved on with the real cause marked fixed.
+  The robot code picks a new number each time it starts, and a deploy restarts
+  it. Each No in a case (a person's or the tool's) now carries that number. While
+  it has not changed, the Test again page and the page that says to try the robot
+  say that no deploy has reached the robot, with Deploy beside it. The note goes
+  when the code restarts, without the page being redrawn, so a note being typed
+  stays.
+  Nothing is said with no robot connected at either moment, for a robot without
+  the library, for a fix whose deploy depends on something ("if you changed it"),
+  or in the problem about deploys that fail, where the deploy is the test. Tried
+  against the simulator: the note showed on both pages, went when the code was
+  stopped, and stayed gone when new code connected. A walk of every page by
+  finger with the simulator connected, the note on wherever it can be, found three
+  Test again pages a few pixels too tall with the first wording: the note is now
+  two short sentences with the button beside them. Not covered: the Fix page that
+  comes back when the tool checks again and still finds the cause.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

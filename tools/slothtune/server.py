@@ -1754,6 +1754,15 @@ def _case_add(kind, only=None, **fields):
         return False
 
 
+def _boot_now():
+    """Decision 761: the number the robot code picked when it started (a new one at every start, so at
+    every deploy), or None: no robot connected, or one without Sloth Tune's library."""
+    try:
+        return (S.link.get("int", C.BOOT_ID) or None) if (S.link is not None and S.link.is_connected()) else None
+    except Exception:  # noqa: BLE001 - the record never costs the work
+        return None
+
+
 def _case_gains(why=None):
     """The gains the robot runs now against the case's last look at them: what changed is one entry,
     whoever changed it (a slider, an auto-tune, a restart that went back to the saved values)."""
@@ -1865,8 +1874,9 @@ def _case_tool_answers(c, ev):
         # Decision 472: a person said this finding is not the cause here. It is not found again.
         over = bool(was and was.get("over") and was["short"] == caselog.short_of(k))
         if k.get("auto_answer") == "no" and not tool_no and not over:
+            # Decision 761: with the robot code's start number, so the page can say it is still the same code.
             n += caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), a="no", by="tool",
-                             said="; ".join(str(x) for x in k.get("evidence") or [])[:300] or None)
+                             said="; ".join(str(x) for x in k.get("evidence") or [])[:300] or None, boot=_boot_now())
         elif k.get("auto_answer") != "no" and tool_no:
             n += caselog.add(c["id"], "answer", check=i, short=caselog.short_of(k), by="tool")
     return n
@@ -2005,7 +2015,8 @@ def api_trouble_case(body):
         lost = add("answer", check=i, short=caselog.short_of(checks[i]), a=a, by="you",
                    over=True if (a == "yes" and body.get("over")) else None,
                    after=True if (a is None and body.get("after")) else None,
-                   why="fixed" if (a is None and body.get("why") == "fixed") else None)
+                   why="fixed" if (a is None and body.get("why") == "fixed") else None,
+                   boot=_boot_now() if a == "no" else None)   # decision 761
     elif action == "note":
         text = caselog.clip(body.get("text"))
         if not text:

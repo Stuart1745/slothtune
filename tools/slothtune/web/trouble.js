@@ -1294,6 +1294,31 @@ const Trouble = (() => {
   const DEPLOY_STEP = /^(?:then )?(?:re)?deploy\b|^if [^,]*, (?:.*\band )?(?:re)?deploy\b/i;
   const deployButton = k => (k.action || {}).type !== "deploy" && sentences(k.fix).some(x => DEPLOY_STEP.test(x))
     ? `<button class="btn small" data-deploy data-tip="util.code-deploy" data-quiet>Deploy\u2026</button>` : "";
+  // Decision 761: a fix that ends in a deploy was "done" without one, and the same robot was tested again.
+  // The robot code picks a new number at every start, and a deploy restarts it. The case keeps that number
+  // with each No (a person's or the tool's). Where the fix has a deploy step of its own (not "if you changed
+  // it"), and the number now is the one the No was given under, no deploy has reached the robot: the Test
+  // again page and the page that says to try the robot say so, with the button that deploys. With no robot
+  // connected at either moment, or one without the library, nothing is known and nothing is said. Not in
+  // "Code won't deploy": there the deploy is the test.
+  const MUST_DEPLOY = /^(?:then )?(?:re)?deploy\b(?!.*\bif\b)/i;
+  const mustDeploy = (c, k) => c.id !== "wont_deploy" && sentences(k.fix).some(x => MUST_DEPLOY.test(x));
+  const bootNow = () => { const st = App.state || {}; return (st.connected && st.robot && st.robot.boot_id) || 0; };
+  // The newest No on this check in the case's record.
+  function lastNo(i) {
+    const es = (caseNow && caseNow.entries) || [];
+    for (let j = es.length - 1; j >= 0; j--) if (es[j].kind === "answer" && es[j].check === i && es[j].a === "no") return es[j];
+    return null;
+  }
+  const sameCode = i => { const e = lastNo(i), b = bootNow(); return !!(e && e.boot && b && e.boot === b); };
+  // The note, on the page whenever it could come true, and hidden until it does: the robot's state turns it
+  // on and off without redrawing the page (a note being typed beside it stays).
+  function sameHtml(c, k, i, then) {
+    const e = mustDeploy(c, k) && lastNo(i);
+    if (!e || !e.boot) return "";
+    return `<div class="ts-note warn" id="ts-same" data-same="${i}" data-tip="trouble.same-code" data-quiet${sameCode(i) ? "" : " hidden"}><span><b>No deploy has reached the robot since ${
+      e.by === "tool" ? "the tool found this" : "you answered No here"}.</b> Deploy, ${then}</span><button class="btn small" data-deploy data-tip="util.code-deploy" data-quiet>Deploy\u2026</button></div>`;
+  }
   // A check whose drawing shows a status light: what that light's colors mean.
   const lightsButton = k => k.lights ? `<button class="btn small" data-lights='${esc(JSON.stringify(k.lights))}' data-tip="trouble.check-lights" data-quiet>${
     k.lights.length > 1 ? "What their lights mean" : "What its lights mean"}</button>` : "";
@@ -1540,7 +1565,8 @@ const Trouble = (() => {
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(k.off ? "Robot off" : whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
         : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.ask ? k.ask.q : k.q)}</h2>${askHtml(k)}`}
-      ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Only what you find now counts.</span></div>` : ""}
+      ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet data-same-not${mustDeploy(c, k) && sameCode(i) ? " hidden" : ""}><span><b>Something changed, so test it again.</b> Only what you find now counts.</span></div>${
+        sameHtml(c, k, i, "then test again.")}` : ""}
       ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>${found ? "Checked again, and the tool still finds it." : "Tested again, and it is still not fine."}</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
       ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(x => srcChip(x, x === "robot" && !App.connected() && "The robot, once connected")).join('<span class="small muted">or</span>')}</div>`}
       ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
@@ -1635,7 +1661,7 @@ const Trouble = (() => {
     return `<div class="ts-node-body">${walkHtml("gone")}
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · fixed: ${esc(k.short || k.q)}</div>
       <h2 class="ts-q" id="ts-q" tabindex="-1">Now try the robot. Is the problem gone?</h2>
-      <div class="ts-note"><b>The problem was:</b><span>${esc(c.title)}. ${esc(c.looks_like)}</span></div>
+      <div class="ts-note"><b>The problem was:</b><span>${esc(c.title)}. ${esc(c.looks_like)}</span></div>${sameHtml(c, k, i, "then try the robot.")}
       <p class="ts-look">Do what made it happen before, the same way, and watch for it. Change nothing else first: one fix, then one test.</p></div>
       <div class="ts-node-foot"><div class="ts-answer"><button class="btn" data-gone="yes" data-tip="trouble.gone-yes" data-quiet><span class="ts-a-t">Yes, it's gone <kbd>Y</kbd></span><span class="ts-a-d">Solved. Close it as fixed.</span></button>
         <button class="btn" data-gone="no" data-tip="trouble.gone-no" data-quiet><span class="ts-a-t">No, it still happens <kbd>N</kbd></span><span class="ts-a-d">There is more. Next check.</span></button></div></div>`;
@@ -2381,6 +2407,18 @@ const Trouble = (() => {
     if (trShown && current && !opening) refreshEvidence();   // decisions 464, 468: a run or a change made in another tab is on the case, and in the evidence
   });
   App.on("saved", () => { if (current) refreshCase(); });
+  // Decision 761: the robot code restarted (a deploy), or the robot went, while the note about it is on the
+  // page: the note goes and the usual line is back, and the other way round. Only those two lines change.
+  App.on("state", () => {
+    const el = trShown && current && $("#ts-same", root);
+    if (!el) return;
+    const same = sameCode(+el.dataset.same);
+    if (same === !el.hidden) return;
+    el.hidden = !same;
+    const usual = $("[data-same-not]", root);
+    if (usual) usual.hidden = same;
+    fold();
+  });
   // Decision 672: a deploy from the page ended while its problem is open: the checks carry what it said.
   App.on("deployed", () => { if (trShown && current && current.id === "wont_deploy" && !opening) refreshEvidence(); });
   list();
