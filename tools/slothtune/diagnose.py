@@ -155,6 +155,8 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
 SYSTEMS_TAB = {"type": "tab", "tab": "systems",
                "why": "Test it runs a step and says if it buzzes, overshoots or never settles"}
 STEER_LOST = "The controller started again with its encoder at zero, so its pod points off by wherever it was."
+# Decision 751: where a swerve module's current limit lives, for a fix that changes one.
+LIMIT_AT = "in physicalproperties.json (currentLimit, or statorCurrentLimit on 2027 code)"
 # Decision 742: the PDH clamps a wire under a lever, so nothing on it is tightened: a loose wire is seated again.
 PDH_SEAT = "Seat a loose one again at the PDH: lever up, wire in fully, lever down."
 STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug that controller's power wires at both ends. "
@@ -664,7 +666,7 @@ SYMPTOMS = [
             check("Is the steering current limit 15 A or more?", "Open the Config tab and read its check. "
                                                                  "It names a steering current limit under that.", DISABLED,
                   "Below about 15 A the steering motor runs out of push on carpet: the wheel turns, slowly.",
-                  "Raise the steering current limit, up to the team's limit for the motor.", None,
+                  "Raise the steering current limit " + LIMIT_AT + ", up to the team's limit for the motor. Deploy the code.", None,
                   {"lint": ["steer_current"]}, tier=1, short="Steering limit 15 A or more"),
             check("Does the Steering test show both directions equally fast?",
                   "Run the Steering test on blocks and read its result. The tuner reports direction "
@@ -922,7 +924,8 @@ SYMPTOMS = [
                                                                           "what it says about the drive current "
                                                                           "limit.", DISABLED,
                   "Slipping wheels lose distance odometry never sees.",
-                  "Lower the drive current limit.", None, {"lint": ["drive_current_over_traction"]}, tier=1, short="Current limit under traction"),
+                  "Run the slip test (the Guide's 'Find where the wheels slip') and use the limit it recommends. Deploy the code.",
+                  None, {"lint": ["drive_current_over_traction"]}, tier=1, short="Current limit under traction"),
             _powered("drive", "Did every drive controller keep its power during the auto?",
                      "The controller started again with its encoder at zero, so the robot thought it had jumped across the field and "
                      "drove the rest of the auto from there.",
@@ -2551,7 +2554,7 @@ SYMPTOMS = [
                   "Open the Config tab and read its check. It estimates where the wheels slip, and the "
                   "lowest voltage these limits allow.", DISABLED,
                   "Four drive motors at a high limit draw far more than the breaker and the battery sustain.",
-                  "Lower the drive current limit: the check's line gives a number.", None,
+                  "Lower the drive current limit " + LIMIT_AT + ": the check's line gives a number. Deploy the code.", None,
                   {"lint": ["drive_current_over_traction", "brownout_budget"]}, tier=1, short="Drive limits fit 120 A breaker"),
             check("Did the robot code keep running: no crash in the Driver Station's last log?",
                   "Run the network check. It reads the Driver Station's last log; a crash is listed with "
@@ -2665,7 +2668,7 @@ SYMPTOMS = [
                   "A hit can press the breaker's red trip button, and pushing against a wall draws enough "
                   "current to trip it.",
                   "Reset it (press the lever back in). Mount it where a bumper, a game piece or a hand "
-                  "can't press the button, and cap the drive current limits.", None,
+                  "can't press the button. Lower the drive current limit " + LIMIT_AT + " to near the slip current, and deploy.", None,
                   {"lint": ["drive_current_over_traction"]}, SEE_POWER, tier=1, short="Main breaker still on"),
             check("Is the battery strapped down so it can't slide, with slack in its leads?",
                   "Push the battery hard by hand in each direction.", DISABLED,
@@ -2717,7 +2720,8 @@ SYMPTOMS = [
                   "Pushing against a wall stalls all four drive motors. At a high current limit they pull "
                   "the battery below the brownout voltage, and the roboRIO cuts the motors. That voltage is 6.3 V on a "
                   "roboRIO 1 and about 6.75 V on a roboRIO 2.",
-                  "Lower the drive current limit to near the slip current. Charge or swap the battery.",
+                  "Lower the drive current limit " + LIMIT_AT + " to near the slip current the slip test measures, and deploy. "
+                  "Charge or swap the battery.",
                   NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="No brownout at the hit",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the robot code keep running after the hit: Robot Code stays green, no crash in the "

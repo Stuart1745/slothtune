@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 750)
+## Through the night (2026-12-26 to 31, decisions 475 to 751)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2601,6 +2601,14 @@ they are seeing and walking them through testing and fixing the problem with del
   there, and the row under the tabs leads back to the check. A how-to that opens
   another program's window (the Driver Station, Device Manager, PathPlanner,
   PhotonVision) has no button. A test holds the rule. Recommendation: keep.
+- **751. A fix that changes a swerve current limit says where it lives.** Five fixes
+  said to raise, lower or cap a drive or steering current limit and nothing more.
+  The limit is in physicalproperties.json (currentLimit, or statorCurrentLimit on
+  2027 code), and a change there needs a deploy: four of the five say both now. The
+  fifth, the auto check that the limit is under traction, said "Lower the drive
+  current limit" where the Config tab's own line says not to change it from its
+  estimate: the fix is to run the slip test and use the limit it recommends. Not
+  tried on a robot. Recommendation: keep.
 
 ## When the robots are back, in order
 
