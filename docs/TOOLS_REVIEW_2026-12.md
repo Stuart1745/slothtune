@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 737)
+## Through the night (2026-12-26 to 30, decisions 475 to 738)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2392,6 +2392,22 @@ they are seeing and walking them through testing and fixing the problem with del
   reader hears the new lines with the Yes and No buttons. Every problem was walked by
   finger at the small size afterwards: 1,399 pages, 102 of them with a split question,
   none cut, none scrolling. Not read by a student yet: a row for the first day back.
+  Recommendation: keep.
+- **738. A long line of the network report leads with what was found; the rest is a
+  fold.** A line read from the Driver Station's log explains itself in up to eleven
+  sentences, and the report printed them as one paragraph. On the laptop it was tried
+  on, three of the five lines to look at ran five to eleven sentences, and the last of
+  the five was about two windows down. A line of more than three sentences now
+  shows its first two, which say what was found and where to look first. The way into
+  the walk comes next. The other sentences are under "More about this line", one to a
+  line, closed until it is pressed. Nothing is left out or reworded, and a line of three
+  sentences or fewer is the paragraph it was. The list of every line folds a long one the
+  same way. With those five lines the window had 910 px to scroll by finger at the small
+  size and now has 634 px; by mouse at the large size 549 px became 213 px. Each fold is
+  a full finger target. Tried with the real check (counts only) and with made-up lines,
+  by mouse and by finger: nothing cut, nothing wider than
+  the window, no errors. Not tried on a robot's own network, where the lines are about
+  today's session: the first-day row for the report asks about it.
   Recommendation: keep.
 
 ## When the robots are back, in order

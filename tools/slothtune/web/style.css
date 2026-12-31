@@ -502,6 +502,8 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
 .nc-where { margin-left: auto; }
 .nc-walk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }   /* decision 735: whole links wrap */
 .nc-walk .linkbtn { text-align: left; }
+.nc-says > summary { font-weight: 400; color: var(--muted); width: fit-content; }   /* decision 738: the rest of a long line */
+.nc-says > ul { margin: 0 0 4px; padding-left: 20px; display: grid; gap: 3px; color: var(--muted); }
 :root[data-input="touch"] .nc-walk .linkbtn { min-height: 44px; }
 .nc-all { border-top: 1px solid var(--rule); margin-top: 6px; }
 .nc-all > summary { cursor: pointer; padding: 8px 0; font-weight: 600; }

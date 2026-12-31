@@ -2357,5 +2357,5 @@ const Trouble = (() => {
   // Decision 672: a deploy from the page ended while its problem is open: the checks carry what it said.
   App.on("deployed", () => { if (trShown && current && current.id === "wont_deploy" && !opening) refreshEvidence(); });
   list();
-  return { open, showLights };
+  return { open, showLights, sentences };
 })();

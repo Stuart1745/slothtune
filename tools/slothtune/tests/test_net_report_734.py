@@ -14,11 +14,15 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[1] / "web"
 APP = (WEB / "app.js").read_text(encoding="utf-8")
+TROUBLE = (WEB / "trouble.js").read_text(encoding="utf-8")
+# Decision 738: the window splits a long explanation with the walk's own splitter, so that runs here too.
+SENTENCES = TROUBLE[TROUBLE.index("  function sentences(text) {"):TROUBLE.index("  // How to check: what to do first, on a line of its own")]
 
 SCRIPT = ("let html = '';\n"
           "const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n"
           "const App = { modal: h => { html = h; } };\n"
           "const Learn = { chips: () => '' };\n"
+          "const Trouble = (() => {\n" + SENTENCES + "  return { sentences };\n})();\n"
           + APP[APP.index("function netWindow(r, all) {"):APP.index("App.checkNetworks = checkNetworks;")]
           + "const [reply, all] = JSON.parse(process.argv[1]);\nnetWindow(reply, all);\nconsole.log(html);")
 

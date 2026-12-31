@@ -604,8 +604,16 @@ function netWindow(r, all) {
   const walks = r.walks || {};
   const walk = c => ((walks[c.id] || []).length ? `<div class="small nc-walk"><span>Walk through it in Troubleshoot:</span>${walks[c.id].map(p =>
     `<button class="linkbtn" data-net-walk="${esc(p.id)}" data-tip="net.walk" data-quiet>${esc(p.title)}</button>`).join("")}</div>` : "");
-  const row = (c, where) => `<div class="finding"><div class="head"><span class="level ${word[c.level] || ""}">${esc(c.level)}</span>
-      <span class="title">${esc(c.title)}</span>${where && c.group ? `<span class="small muted nc-where">${esc(c.group)}</span>` : ""}</div><div class="why">${esc(c.why)}</div>${where ? walk(c) : ""}</div>`;
+  // Decision 738: a line from the Driver Station's log explains itself in up to eleven sentences, which were one
+  // paragraph: five such lines filled two windows before the first link into a walk. Past NET_SAYS_WHOLE
+  // sentences the first NET_SAYS_FIRST lead (what was found, and where to look), the way into the walk follows,
+  // and the others are a fold of one-sentence lines. The words are the line's own, split as a check's are.
+  const NET_SAYS_WHOLE = 3, NET_SAYS_FIRST = 2;
+  const said = c => { const p = Trouble.sentences(c.why); return p.length > NET_SAYS_WHOLE ? [p.slice(0, NET_SAYS_FIRST).join(" "), p.slice(NET_SAYS_FIRST)] : [c.why, []]; };
+  const more = rest => (rest.length ? `<details class="nc-says"><summary data-tip="net.more">More about this line: ${rest.length} more sentences</summary>
+    <ul>${rest.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details>` : "");
+  const row = (c, where) => { const [lead, rest] = said(c); return `<div class="finding"><div class="head"><span class="level ${word[c.level] || ""}">${esc(c.level)}</span>
+      <span class="title">${esc(c.title)}</span>${where && c.group ? `<span class="small muted nc-where">${esc(c.group)}</span>` : ""}</div><div class="why">${esc(lead)}</div>${where ? walk(c) : ""}${more(rest)}</div>`; };
   const fails = checks.filter(c => c.level === "fail"), warns = checks.filter(c => c.level === "warn");
   const lines = n => `${n} ${n === 1 ? "line" : "lines"}`;
   const first = (name, list) => (list.length ? `<h3>${name}</h3>${list.map(c => row(c, true)).join("")}` : "");
