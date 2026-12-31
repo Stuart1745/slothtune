@@ -19,13 +19,13 @@ WEB = Path(__file__).resolve().parents[1] / "web"
 NUMBERED = {
     "pod_wrong_direction": {"Steering test moves that module": "SS"},
     "robot_wrong_direction": {"Wheels count up rolled forward": "SS", "Wheels straight read 0\u00b0": "SS",
-                              "Stick forward drives away": "SS", "Stick left turns CCW": "SS", "Spin test agrees": "SS"},
+                              "Stick forward drives away": "SSS", "Stick left turns CCW": "SS", "Spin test agrees": "SS"},
     "drives_sideways": {"Spins in place on the floor": "SS"},
     "field_relative_wrong": {"Spin test agrees": "SS"},
     "wont_drive_straight": {"Wheels straight read 0\u00b0": "SS"},
     "skew_when_rotating": {"Angular velocity compensation": "SSn"},
     "robot_slow": {"Wheels reach the speed told": "SSn"},
-    "auto_inaccurate": {"Set down where the auto starts": "SS"},
+    "auto_inaccurate": {"Set down where the auto starts": "SS", "Odometry runs the right way": "SSn"},      # decision 745: on Blue
     "robot_tips": {"All four wheels touch": "SS", "Stops flat when stowed": "SSSn", "Stops flat when raised": "SSS"},
     "jerky": {"Wheels turn freely by hand": "SS"},
     "new_noise": {"Turns smoothly by hand": "SS", "Chains and belts tight, in line": "SnS", "Nothing slips on its shaft": "SSn",
@@ -65,7 +65,7 @@ class Data(unittest.TestCase):
             if c.get("how_do"):
                 got.setdefault(sid, {})[c["short"]] = pattern(c["how_do"])
         self.assertEqual(got, NUMBERED)
-        self.assertEqual(sum(len(v) for v in NUMBERED.values()), 50)
+        self.assertEqual(sum(len(v) for v in NUMBERED.values()), 51)
 
     def test_a_check_is_numbered_only_when_it_has_more_than_one_thing_to_do(self):
         for sid, c in checks():

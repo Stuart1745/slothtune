@@ -72,8 +72,11 @@ class Samples(unittest.TestCase):
                          "They should show a film of grease, no metal dust, and no chipped or pointed teeth.")
 
     def test_on_the_floor_became_a_step(self):
+        # Decision 745 put a step before it: away from the driver is x going up on Blue only.
         self.assertEqual(self.line("robot_wrong_direction", "Stick forward drives away"),
-                         "Drive slowly on the floor, field-relative, with the robot facing away from the driver station.")
+                         "Set the Driver Station to a Blue station (Team Station): on Red, away from you is x going down.")
+        self.assertIn(" Drive slowly on the floor, field-relative, with the robot facing away from the driver station. ",
+                      self.how("robot_wrong_direction", "Stick forward drives away"))
         self.assertEqual(self.how("robot_wrong_direction", "Stick left turns CCW"),
                          "Push the stick slowly, with the robot on the floor. Watch the heading in the Live view.")
         self.assertEqual(self.line("robot_tips", "Stops flat when stowed"), "Clear the floor: nobody stands beside the robot.")

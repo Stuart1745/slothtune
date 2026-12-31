@@ -53,7 +53,7 @@ class ProblemTest(unittest.TestCase):
 
     def test_the_checks_follow_the_chain(self):
         self.assertEqual([c["short"] for c in self.s["checks"]],
-                         ["Silent ones have power", HEARD, IDS, "CAN reads 60 ohms, robot off", "CAN plugs latched",
+                         ["Every controller has power", HEARD, IDS, "CAN reads 60 ohms, robot off", "CAN plugs latched",
                           "Wiggle test finds no blink", "Bus error counts at zero", LOG, "CAN bus under 70%"])
         self.assertEqual([c["tier"] for c in self.s["checks"]], [1, 1, 1, 2, 2, 2, 3, 3, 3])
         # Nothing has to move: seven checks with the robot disabled or off, two read from a log at the laptop.

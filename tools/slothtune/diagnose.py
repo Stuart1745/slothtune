@@ -243,7 +243,7 @@ SYMPTOMS = [
                   "the robot's LEFT. Capture offsets: the tool writes the numbers.",
                   {"type": "guide", "step": "offsets"},
                   {"lint": ["offsets_duplicate", "offsets_round"]}, tier=2, short="Offsets captured on this robot"),
-            check("With every wheel set straight by hand, does each module read close to 0° in the "
+            check("With every wheel set straight by hand, does each module read 0° within a degree in the "
                   "Live view?",
                   "Disable the robot, square each wheel to the frame, look at the four pods.",
                   DISABLED,
@@ -272,14 +272,15 @@ SYMPTOMS = [
                   {"type": "guide", "step": "hand"},
                   {"lint": ["angle_inversion_mixed"]}, tier=2, short="Steering motor turns x1.00"),
             _powered("steer", "Did that wheel's steering controller keep its power the whole time?", STEER_LOST, STEER_BACK, 2),
-            check("Does the Steering test on blocks move the RIGHT module, and does it reach each target?",
+            check("Does the Steering test on blocks move the module you picked, and does it reach each target?",
                   "Open Tune drive train, Steering, pick FL only and run it on blocks. Watch which physical module "
                   "turns.",
                   BLOCKS,
                   "Another module turned (CAN IDs swapped between module files), or it ran away "
                   "(motor and encoder disagree on direction), or it barely moved.",
                   "If another module moved, swap the drive/angle IDs between the two module JSON files and deploy. If it ran "
-                  "away, go back to the inversion checks above. If it barely moved, see 'A module won't steer'.",
+                  "away, go back to this problem's two hand checks: its motor and encoder disagree. If it barely moved, see 'A module "
+                  "won't steer'.",
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steering test moves that module"),
             check("After a few minutes of driving, does the motor encoder still agree with the "
                   "absolute encoder within 2°?",
@@ -394,6 +395,7 @@ SYMPTOMS = [
                   {"type": "troubleshoot", "symptom": "wheel_backwards"}, tier=2, short="Wheel and offset checks pass"),
             check("Pushing the left stick FORWARD, does the robot drive away from you AND does the "
                   "Live view's pose x go UP?",
+                  "Set the Driver Station to a Blue station (Team Station): on Red, away from you is x going down. "
                   "Drive slowly on the floor, field-relative, with the robot facing away from the driver "
                   "station. Watch both the robot and the Pose readout.",
                   FIELD,
@@ -884,15 +886,15 @@ SYMPTOMS = [
                   "Mark the start, or push the bumpers against something on the field, and set the robot down there "
                   "each time.", None, tier=1, short="Set down where the auto starts"),
             # Decision 567: the two faults behind this problem, told apart by the robot's own pose.
-            check("In the newest log, did the robot think it ended each path where it should?",
+            check("In the newest log, did the robot think it ended each path near its end: none marked off its end? "
+                  "(All near, yet it stood in the wrong place: yes.)",
                   "Read the list on this page. Each path of the last auto is there, with how far off its end the "
-                  "robot's own position was.",
+                  "robot's own position was: within 6 in and 5° is near.",
                   LAPTOP,
                   "The robot knew it was off, so it didn't follow the path: PathPlanner ends a path when its time is up, "
-                  "wherever the robot is. (All near, and still in the wrong place on the floor: it was lost. Answer yes "
-                  "and go on.)",
-                  "Measure the feedforward (below), start on a fresh battery, and lower the path's speed and acceleration "
-                  "limits to what the robot can do.", None,
+                  "wherever the robot is.",
+                  "Measure the feedforward (the Feedforward test in Tune drive train), start on a fresh battery, and lower "
+                  "the path's speed and acceleration limits in PathPlanner to what the robot can do. Deploy the code.", None,
                   {"log": "ends"}, tier=1, short="It followed the path"),
             check("Does the code mirror its paths for red, and only for red?",
                   "Open the Config tab, or read the seventh argument of AutoBuilder.configure in the drive code. "
@@ -926,9 +928,9 @@ SYMPTOMS = [
                      "Sloth Tune library from 2026-12-29 or later: it puts the place back by itself. Until then, let "
                      "the auto set its starting pose: the next enable then starts from the right place.", 1),
             _gyro_powered(),
-            check("Does odometry go the right way (robot forward = pose x up)?",
-                  "Push the stick forward and watch the robot's pose: its x should go up. 'Goes the wrong "
-                  "way for the stick' walks this.", FIELD,
+            check("On Blue, does odometry go the right way: forward is pose x going up?",
+                  "Set the Driver Station to a Blue station (Team Station). Push the stick forward and watch the robot's "
+                  "pose: its x should go up. 'Goes the wrong way for the stick' walks this.", FIELD,
                   "Odometry runs backwards, so every path is mirrored.",
                   "See 'Goes the wrong way for the stick'.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Odometry runs the right way"),
@@ -936,9 +938,10 @@ SYMPTOMS = [
                   "Run the Straight test, then enter the tape distance.", FIELD,
                   "The wheel diameter in the config is not the real one.",
                   "Apply the measured wheel scale.", {"type": "run", "test": "straight", "env": FIELD}, tier=3, short="Straight test matches the tape"),
-            check("Is the drive feedforward measured?", "Run the Feedforward test on the floor.", FIELD,
+            check("Has the Feedforward test been run on the floor, and its result saved?",
+                  "Recall the last Feedforward test: on the floor, not on blocks, and saved. If nobody knows, the answer is No.", FIELD,
                   "PathPlanner's velocity requests are reached late or not at all.",
-                  "Measure and save the feedforward.", {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="Feedforward measured"),
+                  "Run the Feedforward test on the floor and save what it finds.", {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="Feedforward measured"),
         ],
     },
     # Decision 563: each cause read from PathPlannerLib 2026.1.2 or WPILib's groups, not from a robot.
@@ -1193,7 +1196,7 @@ SYMPTOMS = [
                   "See 'Steering is slow to line up'.", {"type": "troubleshoot", "symptom": "pod_slow"},
                   {"monitor": ["steer_not_reaching"]}, tier=3, short="Modules line up in time"),
             check("Does the Driver Station log show the link steady: under 5% of packets lost, and a trip time under 20 ms?",
-                  "Run the network check. It reads the newest Driver Station log.", FIELD,
+                  "Run the network check after a hard drive or a match: it reads the newest Driver Station log.", FIELD,
                   "Lost or late packets: the robot keeps the last stick command, then jumps to the new one.",
                   "Use a cable to the access point radio, and see 'The robot keeps losing communication'.",
                   NETCHECK, {"net": ["dslog-loss", "dslog-trip"]}, SEE_RADIO, tier=3,
@@ -1208,7 +1211,7 @@ SYMPTOMS = [
                   "out of the loop or to startup.", NETCHECK, {"net": ["dslog-overrun", "dslog-cpu"]},
                   tier=3, short="No loop overruns"),
             check("Is the CAN bus under 70% busy?",
-                  "Run the network check. It reads it from the newest Driver Station log.", FIELD,
+                  "Run the network check after a hard drive or a match: it reads it from the newest Driver Station log.", FIELD,
                   "A busy bus delivers commands and readings late, so motors act late.",
                   "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
                   "CAN joint that makes devices resend.", NETCHECK, {"net": ["dslog-can"]}, SEE_CAN,
@@ -1678,7 +1681,7 @@ SYMPTOMS = [
                   "Give the subsystem a default command that holds its last goal, so something always holds it. "
                   "Take any stop out of the end of the move command. Deploy.",
                   None, tier=1, short="Holds after a move ends"),
-            check("Robot disabled: pushed down by hand, does it stay put, with nothing slipping on a shaft?",
+            check("Robot disabled: when you lean on it, does every hub stay lined up with its shaft?",
                   "Mark the motor's pinion or first pulley across onto its shaft with a paint pen, and each hub "
                   "after it. Lean on the arm or carriage about as hard as its load pulls. The marks still line up.",
                   DISABLED,
@@ -2038,9 +2041,9 @@ SYMPTOMS = [
                   "none at all (169.254.x) can't reach the robot.",
                   "Set the adapter to automatic: Settings, Network, the adapter, IP assignment: Automatic (DHCP).",
                   NETCHECK, {"net": ["ip-config", "ip-none", "ip-setup", "ip-other-team", "ip-factory"]}, tier=1, short="Laptop address right"),
-            check("Is the robot radio on and linked: PWR solid, SYS solid?",
+            check("Is the robot radio on and linked: PWR solid, SYS solid? (Laptop on a cable into the radio, PWR solid: yes.)",
                   "Look at the radio's PWR and SYS lights. SYS blinking once a second: it can't reach the access "
-                  "point (10.TE.AM.4). SYS off with PWR on: still booting, about a minute.", DISABLED,
+                  "point (10.TE.AM.4), which only matters over Wi-Fi. SYS off with PWR on: still booting, about a minute.", DISABLED,
                   "The robot radio isn't linked. After an event it usually still has the kiosk's settings; "
                   "otherwise its team number, suffix or key differs from the access point's.",
                   "Set it again: Ethernet into its DS port, http://radio.local/, Robot Radio Mode, and the team "
@@ -2343,7 +2346,7 @@ SYMPTOMS = [
                   tier=2, short="Every SPARK on CAN",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
-                  "Unplug the battery. Measure at a SPARK's CAN plug or the PDH's CAN terminals.", DISABLED,
+                  "Unplug the battery. Set the meter to ohms and put one probe on CAN High (yellow), the other on CAN Low (green), at a SPARK's CAN plug or the PDH's CAN terminals.", DISABLED,
                   "About 120 ohms: the meter sees only one end (the PDH's TERM switch is off, or the chain is broken between "
                   "the meter and an end). About 40: one "
                   "terminator too many. No reading: the meter reaches neither end.",
@@ -2626,19 +2629,20 @@ SYMPTOMS = [
                   {"monitor": ["faults"]}, SEE_CAN, tier=2, short="Wiggle test clean",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Does the Driver Station log show no brownouts while driving hard?",
-                  "Run the network check. It reads the newest Driver Station log.", FIELD,
+                  "Run the network check after a hard drive or a match: it reads the newest Driver Station log.", FIELD,
                   "The battery or its wiring can't hold the voltage under load.",
                   "Charge or swap the battery, then work back up this list: its leads, the main breaker, "
                   "the current limits.", NETCHECK, {"net": ["dslog-brownout"]},
                   tier=3, short="No brownouts under load",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the Driver Station log show the link steady: under 5% of packets lost, and a trip time under 20 ms?",
-                  "Run the network check. It reads the newest Driver Station log.", FIELD,
+                  "Run the network check after a hard drive or a match: it reads the newest Driver Station log.", FIELD,
                   "The radio link drops or lags.",
                   "See 'The robot keeps losing communication'.", NETCHECK,
                   {"net": ["dslog-loss", "dslog-trip"]}, tier=3, short="Link steady in the log"),
             check("Do the motors stay under 70 °C, with no stalls?",
-                  "Read the temperatures and the stall time in the Motors panel.", FIELD,
+                  "Read the temperatures and the stall time in the Motors panel, right after a hard drive: they "
+                  "fall within minutes.", FIELD,
                   "A hot or stalled motor is cut back by the motor guard: it feels like the robot cutting out.",
                   "See 'A motor gets hot, goes weak or cuts out'.",
                   {"type": "troubleshoot", "symptom": "motor_hot"},
@@ -2706,7 +2710,7 @@ SYMPTOMS = [
                   "Robot off: blow out the chips, cover the vents while drilling or cutting, mount each part firm.",
                   None, None, None, tier=2, short="Parts firm, no metal chips"),
             check("Does the Driver Station log show no brownout at the hit?",
-                  "Run the network check. It reads the newest Driver Station log.", FIELD,
+                  "Run the network check after a hard drive or a match: it reads the newest Driver Station log.", FIELD,
                   "Pushing against a wall stalls all four drive motors; at a high current limit they pull "
                   "the battery below the brownout voltage (6.3 V on a roboRIO 1, about 6.75 V on a roboRIO 2) and the "
                   "roboRIO cuts the motors.",
@@ -2742,13 +2746,13 @@ SYMPTOMS = [
         "note": "The CAN bus is one chain, from the roboRIO to the PDH. The roboRIO hears nothing past a break, so "
                 "the first silent controller says where to look. Each check is one step along that chain.",
         "checks": [
-            check("Is every silent controller powered: its light on?",
-                  "Look at each silent controller's light; the Wiring tab says which PDH port feeds it. A "
-                  "controller with no power is as silent as one with a broken CAN wire.", DISABLED,
+            check("Is every motor controller powered: its light on?",
+                  "Look at every controller's status light. A dark one has no power: the Wiring tab says which PDH port "
+                  "feeds it. A controller with no power is as silent as one with a broken CAN wire.", DISABLED,
                   "No power reaches it: a breaker not seated, or a Powerpole pair not clicked together.",
                   "Robot off: reseat its breaker and push the Powerpoles together until they click. Power up "
                   "and see whether the robot hears it.",
-                  None, None, SEE_FEED, tier=1, short="Silent ones have power",
+                  None, None, SEE_FEED, tier=1, short="Every controller has power",
                   figure={"src": "img/ts/pdh-channel.svg", "alt": "A REV PDH channel with its breaker lifted and the light red, beside a seated breaker with the light off."}),
             check("Robot on and disabled: does the robot hear every controller on the chain?",
                   "Open the Wiring tab: it draws the chain in cable order and marks each controller the robot "
@@ -2771,7 +2775,7 @@ SYMPTOMS = [
                   "REV Hardware Client. Label it if it has none.",
                   None, {"lint": ["can_duplicate"]}, None, tier=1, short="Each device its own ID"),
             check("Robot off, does a meter across CAN High and CAN Low read about 60 ohms?",
-                  "Unplug the battery. Measure at a SPARK's CAN plug or the PDH's CAN terminals. The Wiring tab's "
+                  "Unplug the battery. Set the meter to ohms and put one probe on CAN High (yellow), the other on CAN Low (green), at a SPARK's CAN plug or the PDH's CAN terminals. The Wiring tab's "
                   "Termination check takes your reading with the far terminator in and out, and names the end that "
                   "is missing.", DISABLED,
                   "About 120 ohms: the meter sees only one end (the PDH's TERM switch is off, or the chain is "

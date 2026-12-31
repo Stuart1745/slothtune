@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 744)
+## Through the night (2026-12-26 to 31, decisions 475 to 745)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2521,6 +2521,26 @@ they are seeing and walking them through testing and fixing the problem with del
   for every fix from here on. It finds a fix by the words it uses for code and files,
   so a fix that changes code in words it does not know would slip past it.
   Recommendation: keep.
+- **745. A check can be answered as it is asked.** From the same read, checked
+  against the checks: nine could not be answered as written, or gave the wrong answer
+  when done as written. The radio check wanted SYS solid, and on a cable into the
+  radio with no access point near SYS blinks: a tethered team answered No and was
+  sent to set the radio up again. It now says on a cable, with PWR solid, the answer
+  is Yes. The path check said what to answer when every path is near only in its
+  cause, which shows after a No: that is with the question now, with what near means
+  (6 in and 5 degrees, the numbers the list uses). "Is every silent controller
+  powered" came before the check that finds which are silent: it asks about every
+  controller's light. "Pushed down by hand, does it stay put" asked the wrong thing
+  of a disabled mechanism, which gives when leaned on: it asks whether every hub
+  stays lined up with its shaft. "Does the pose x go up" holds on Blue only, so both
+  checks that ask it set the Driver Station to Blue first. "Is the drive feedforward
+  measured" said to run the test, which is the fix: it asks whether the test has been
+  run on the floor and saved. "Move the RIGHT module" read as the right-hand side:
+  the module you picked. The 60-ohm check names the meter's setting and the two
+  wires by color. The five checks that read the newest log ask for a hard drive or a
+  match first, and the motor temperatures are read right after one. Not tried on a
+  robot: that SYS blinks on a cable, and that x falls on Red, are in the first-day
+  rows. Recommendation: keep.
 
 ## When the robots are back, in order
 
