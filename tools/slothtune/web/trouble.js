@@ -339,9 +339,18 @@ const Trouble = (() => {
     $$("[data-cd-q]", scope).forEach(b => b.onclick = () => window.open(CD_URL(b.dataset.cdQ + " FRC"), "_blank", "noopener"));
     $$("[data-discord]", scope).forEach(b => b.onclick = () => window.open(DISCORD_URL, "_blank", "noopener"));
     $$("[data-yagsl-discord]", scope).forEach(b => b.onclick = () => window.open(YAGSL_DISCORD_URL, "_blank", "noopener"));
-    $$(".ts-how", scope).forEach(d => d.onkeydown = ev => {
-      if (ev.key === "Escape" && d.open) { ev.stopPropagation(); d.open = false; $("summary", d).focus(); }
+    $$(".ts-how", scope).forEach(d => {
+      d.onkeydown = ev => {
+        if (ev.key === "Escape" && d.open) { ev.stopPropagation(); d.open = false; $("summary", d).focus(); }
+      };
+      $("summary", d).onclick = () => howRoom(d);   // as it is pressed, before it opens: never drawn too tall
+      d.ontoggle = () => howRoom(d);                  // and however else it opens
     });
+  }
+  // Decision 731: the pop-up is only as tall as the room under its link, and scrolls inside past that. It
+  // was 13 px taller than the room at 1536x740 (69 by finger), and scrolled the whole page.
+  function howRoom(d) {
+    d.style.setProperty("--how-room", Math.max(120, innerHeight - $("summary", d).getBoundingClientRect().bottom - 18) + "px");
   }
 
   // Build quality (decision 284, Stuart 12-08: help students find the quality problems already showing
@@ -1431,7 +1440,7 @@ const Trouble = (() => {
     if (!d || d.length !== p.length) return `<div class="ts-look"><b>How to check:</b>${p.map(line).join("")}</div>`;
     const steps = [];
     p.forEach((x, n) => { if (d[n] || !steps.length) steps.push([x]); else steps[steps.length - 1].push(x); });
-    return `<div class="ts-look"><b>How to check, one step at a time:</b><ol class="ts-do ts-how">${steps.map(s => `<li>${s.map(line).join("")}</li>`).join("")}</ol></div>`;
+    return `<div class="ts-look"><b>How to check, one step at a time:</b><ol class="ts-do ts-look-do">${steps.map(s => `<li>${s.map(line).join("")}</li>`).join("")}</ol></div>`;
   };
   // The fix, a step a line when it has more than one.
   const fixHtmlOf = k => { const p = sentences(k.fix); return p.length > 1 ? `<ol class="ts-do">${p.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<span>${esc(k.fix)}</span>`; };
@@ -1755,7 +1764,10 @@ const Trouble = (() => {
       node.classList.add(f);
     }
   }
-  window.addEventListener("resize", () => { cancelAnimationFrame(fold.at); fold.at = requestAnimationFrame(fold); });
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(fold.at);
+    fold.at = requestAnimationFrame(() => { fold(); $$(".ts-how[open]", root).forEach(howRoom); });
+  });
   // A check's own drawing (decision 120). The troubleshooting drawings (img/ts/) go in as SVG, so
   // they take the page's paper colors and replay in place; a lesson's drawing stays an <img> and
   // replays by loading afresh. Each plays once and holds still on what to look for.

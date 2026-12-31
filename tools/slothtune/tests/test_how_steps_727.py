@@ -147,9 +147,9 @@ class Page(unittest.TestCase):
 
     def test_the_page_numbers_the_steps_and_keeps_what_they_show_under_them(self):
         fn = self.js[self.js.index("  const howHtmlOf = k => {"):self.js.index("  // The fix, a step a line")]
-        self.assertIn("<b>How to check, one step at a time:</b><ol class=\"ts-do ts-how\">", fn)
+        self.assertIn("<b>How to check, one step at a time:</b><ol class=\"ts-do ts-look-do\">", fn)
         self.assertIn("if (d[n] || !steps.length) steps.push([x]); else steps[steps.length - 1].push(x);", fn)
-        self.assertIn(".ts-how li > span { display: block; }", self.css)
+        self.assertIn(".ts-look-do li > span { display: block; }", self.css)
 
     def test_a_check_with_one_thing_to_do_prints_as_before(self):
         fn = self.js[self.js.index("  const howHtmlOf = k => {"):self.js.index("  // The fix, a step a line")]

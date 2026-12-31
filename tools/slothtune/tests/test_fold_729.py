@@ -36,8 +36,8 @@ class Fold(unittest.TestCase):
         self.assertIn("    fold();\n", paint)
         self.assertLess(paint.index("mountRobot("), paint.index("    fold();\n"))
         self.assertIn("box.innerHTML = LOG_HTML[box.dataset.log](autoSteps); fold();", self.js)
-        self.assertIn('window.addEventListener("resize", () => { cancelAnimationFrame(fold.at); fold.at = requestAnimationFrame(fold); });',
-                      self.js)
+        self.assertIn('  window.addEventListener("resize", () => {\n    cancelAnimationFrame(fold.at);\n'
+                      '    fold.at = requestAnimationFrame(() => { fold();', self.js)
         # Older tests run the script from doneHtml to paint in node, where there is no window: the pass sits below paint.
         self.assertLess(self.js.index("  function paint() {"), self.js.index("  function fold() {"))
 

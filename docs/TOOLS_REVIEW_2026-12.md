@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 729)
+## Through the night (2026-12-26 to 30, decisions 475 to 731)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2285,6 +2285,24 @@ they are seeing and walking them through testing and fixing the problem with del
   big screen nothing changes. A card that still did not fit would say "More below" as before.
   All 48 problems walked at the small size, 1,399 pages each way: by finger and by mouse no
   page scrolls inside its card, and no errors.
+  Recommendation: keep.
+- **731. By finger no button loses its words, and the first page's pop-up never scrolls the
+  page.** Every tab was swept at both sizes, by finger and by mouse: each view that a rail, a
+  row of segments or the lesson list opens, about 325 views a mode, looking for a control
+  whose words are bigger than its box or that something hides, and for a page that scrolls.
+  At 1920 by 940 there was nothing. At 1536 by 740 there were two. On Troubleshoot's first
+  page, "How to think it through, step by step" opens a pop-up that was taller than the room
+  under its link, so the whole page scrolled: by 26 px by mouse and 82 by finger. Half of
+  that was decision 727's doing: its numbered list took a class name the pop-up already had,
+  so the list's two rules restyled the pop-up (a larger font, each source on two lines). The
+  list has a name of its own now, and a test keeps a pop-up and a list from sharing one. The
+  rest was older: the pop-up took its link to be in the top third of the window. It is now
+  only as tall as the room under the link, measured as the link is pressed; past that it
+  scrolls inside and fades at its bottom edge while more is below, like every other region
+  that scrolls. In Match checks, Post-flight, by finger the "Compare autos" button lost its
+  last letter: the six view buttons shared the row equally, and the 44 px floor a finger gets
+  had replaced the words' own floor. Each button now starts from its words' width and shares
+  what is left.
   Recommendation: keep.
 
 ## When the robots are back, in order

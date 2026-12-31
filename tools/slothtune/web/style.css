@@ -462,7 +462,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
   .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
   .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
-  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
+  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer, .ts-how-body) {
   scrollbar-width: thin; scrollbar-color: var(--rule) transparent;
   mask-size: 100% 100%, 14px 100%; mask-position: 0 0, 100% 0; mask-repeat: no-repeat;
 }
@@ -470,7 +470,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
   .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
   #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
   .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
-  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer):is(:hover, :focus-within) {
+  .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer, .ts-how-body):is(:hover, :focus-within) {
   scrollbar-color: var(--edge) transparent;
 }
 @supports (animation-timeline: scroll()) {
@@ -478,7 +478,7 @@ table.t tbody th[scope=row] { color: var(--ink); font-size: 13px; }
     .sys-cols > .panel, #tab-live > .grid2 > .stack, #tab-live .live-views,
     #motors-live > .motors-side, #cfg-findings .cfg-list, .pp-cols > *, #inv-body .tblwrap, .schematic-wrap, .br-motors,
     .tr-msgs, .lights-box, .ts-run > *, .ts-node-body, .ts-finds, .ts-board, .ts-lane, .sym-cats, .sym-pane .symptoms,
-    .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer) {
+    .runs2 > .runs-saved > .tblwrap, .runs2 > .runs-logs, #lg-list, .parts-split > .panel, .learn-drawer, .ts-how-body) {
     animation: more-below linear both; animation-timeline: scroll(self);
   }
 }
@@ -2084,9 +2084,10 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-look { font-size: 16px; display: grid; gap: 4px; margin: 0; }
 .ts-look-more { font-size: 14px; }
 /* Decision 727: a check with several things to do numbers them, like a fix. What a step shows is the
-   smaller line under it. */
-.ts-how { font-size: 15px; }
-.ts-how li > span { display: block; }
+   smaller line under it. (Decision 731: a name of its own. It was .ts-how, which is the first page's
+   pop-up, and these two rules restyled that pop-up until it scrolled the page.) */
+.ts-look-do { font-size: 15px; }
+.ts-look-do li > span { display: block; }
 .ts-answer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ts-answer > .btn { display: grid; gap: 1px; justify-items: center; align-content: center; min-height: 56px; padding: 6px 10px; }
 /* Decision 648: the walk. A check's four steps as a strip, the one on the page marked; each answer says what it does. */
@@ -2349,9 +2350,11 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .ts-freq i.on { background: var(--ink); border-color: var(--ink); }
 .ts-how { position: relative; }
 .ts-how summary { cursor: pointer; color: var(--link); font-size: 14px; }
-/* Opens over the board rather than pushing it down, so a 740 px screen never scrolls; Esc closes it. */
+/* Opens over the board rather than pushing it down, so a 740 px screen never scrolls; Esc closes it.
+   Decision 731: --how-room is the room under its link, set when it opens (trouble.js). 70vh alone took the
+   link to be in the window's top third: at 1536x740 it is lower, and the pop-up scrolled the whole page. */
 .ts-how-body { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; width: min(960px, calc(100vw - 96px));
-  max-height: min(560px, 70vh); overflow-y: auto; display: grid; gap: 8px; padding: 12px 16px;
+  max-height: min(560px, 70vh, var(--how-room, 70vh)); overflow-y: auto; display: grid; gap: 8px; padding: 12px 16px;
   border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); box-shadow: var(--shadow-2); }
 .ts-how-steps { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
 .ts-how-steps li { max-width: 100ch; }
@@ -2722,7 +2725,10 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .pm-ftimes ul { margin: 2px 0 0; padding-left: 18px; }
 .pm .pm-ftimes li { max-width: none; }
 .pm-views { display: flex; }
-.pm-views button { flex: 1; white-space: nowrap; }
+/* Decision 731: each button starts from its words' width and shares what is left. From 0 (flex: 1), the
+   44 px floor a finger gets replaced the words' own floor, and the longest name lost its last letter.
+   Said twice: Match checks sets its segments' flex itself (.mc .seg button). */
+.pm-views button, .mc .pm-views button { flex: 1 0 auto; white-space: nowrap; }
 .pm-vn { font: 700 12px/1 var(--mono); opacity: .8; }
 .pm-tcols, .pm-trow { display: grid; grid-template-columns: minmax(0, 1fr) 62px repeat(var(--n), 40px); gap: 6px; align-items: center; }
 .pm-tcols > span:first-child { display: none; }
