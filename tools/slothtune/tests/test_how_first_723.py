@@ -63,14 +63,16 @@ class Samples(unittest.TestCase):
         self.assertEqual(self.how("nothing_moves", "Battery 12.5 V at rest"), "Read the Driver Station's voltage with the robot disabled.")
 
     def test_a_fact_comes_after_what_to_do(self):
-        self.assertEqual(self.how("no_comms", "Robot answers at 10.TE.AM.2"),
+        self.assertEqual(self.how("no_comms", "Robot answers"),
                          "Run the network check, once the robot has been on for half a minute. The roboRIO takes about 30 seconds to boot.")
 
     def test_the_shared_checks_say_it_too(self):
         self.assertEqual(self.how("gyro", "Gyro kept its power"),
-                         "Run the network check. It reads the last log for a gyro that restarted. After the match lists it too.")
+                         "Run the network check. It reads the last log for a gyro that restarted. "
+                         "The From the logs view, on Troubleshoot's first page, lists it too.")
         self.assertEqual(self.how("pod_drifts", "Controller kept its power"),
-                         "Run the network check. It reads the last log for a controller that rebooted. After the match lists them too.")
+                         "Run the network check. It reads the last log for a controller that rebooted. "
+                         "The From the logs view, on Troubleshoot's first page, lists them too.")
         self.assertTrue(self.how("pod_slow", "Every SPARK took its settings").startswith("Connect to the robot: the tool compares "))
 
     def test_robot_off_is_still_said_where_it_was(self):

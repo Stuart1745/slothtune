@@ -14,7 +14,7 @@ from slothtune import diagnose as D
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 JS = (WEB / "trouble.js").read_text(encoding="utf-8")
-PING = "Robot answers at 10.TE.AM.2"
+PING = "Robot answers"
 
 
 def cut(start, end):

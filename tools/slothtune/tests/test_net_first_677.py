@@ -48,7 +48,7 @@ class EvaluateTest(unittest.TestCase):
                           {"id": "ds-team", "level": "warn", "title": "The Driver Station's team number is 0"},
                           {"id": "robot-ping", "level": "fail", "title": "No answer from the robot"}]}
         got = by_short(D.evaluate("no_comms", net=net))
-        year, team, ping = got["Driver Station this season's"], got["Driver Station team number"], got["Robot answers at 10.TE.AM.2"]
+        year, team, ping = got["Driver Station this season's"], got["Driver Station team number"], got["Robot answers"]
         self.assertEqual((year["net"], year.get("suggest"), year.get("suggest_by")), ("said", "yes", "net"))
         self.assertEqual((team["net"], team.get("suggest"), team.get("suggest_by")), ("said", "no", "net"))
         self.assertEqual((ping["net"], ping.get("auto_answer")), ("said", "no"))

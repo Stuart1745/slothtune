@@ -55,7 +55,7 @@ class First(unittest.TestCase):
 
     def test_the_other_checks_are_as_they_were(self):
         self.assertEqual([c["short"] for c in self.checks][5:],
-                         ["Radio PWR and SYS solid", "Radio set up, firmware current", "Robot answers at 10.TE.AM.2", "Firewall lets the DS in"])
+                         ["Radio PWR and SYS solid", "Radio set up, firmware current", "Robot answers", "Firewall lets the DS in"])
         for c in self.checks[1:5]:
             self.assertEqual(c["where"], D.LAPTOP, c["short"])
 

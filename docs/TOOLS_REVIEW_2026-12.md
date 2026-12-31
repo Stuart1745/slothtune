@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 745)
+## Through the night (2026-12-26 to 31, decisions 475 to 746)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2541,6 +2541,22 @@ they are seeing and walking them through testing and fixing the problem with del
   match first, and the motor temperatures are read right after one. Not tried on a
   robot: that SYS blinks on a cable, and that x falls on Red, are in the first-day
   rows. Recommendation: keep.
+- **746. A check names this robot's own address.** Eight checks wrote an address as
+  10.TE.AM.2 and left a student to work the numbers out of the team number: the
+  robot's, the laptop's static one, the access point's, the camera's. With the team
+  known (the number typed at the top while that robot is wanted, else the project's)
+  the page says 10.17.45.2 for team 1745, in the question, how to look, the cause and
+  the fix, and in the cause and fix a sweep shows. With no team known the text stays
+  as written. The Driver Station team check's cause read "another team's address
+  (10.TE.AM.2)", which would have called this robot's address another team's: it now
+  ends "this robot's is" and the address. The robot-answers check's short name held
+  the address, and an answer is filed under that name, so the name is "Robot answers"
+  now: an open case asks that one check again. Three checks ended "After the match
+  lists them too", a view on the Checklist tab: they name the From the logs view on
+  Troubleshoot's first page, which is the same checker. Not done: the status-light
+  lookup's sentence with the access point's address, the tips and the lessons still
+  write 10.TE.AM. Not tried on a robot: a first-day row pings the address the page
+  names. Recommendation: keep.
 
 ## When the robots are back, in order
 

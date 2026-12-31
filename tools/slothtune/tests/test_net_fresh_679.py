@@ -21,7 +21,7 @@ from slothtune.robotrepo import ROBOTS, needs_robots
 WEB = Path(__file__).resolve().parent.parent / "web"
 JS = (WEB / "trouble.js").read_text(encoding="utf-8")
 SID = "no_comms"
-PING = "Robot answers at 10.TE.AM.2"
+PING = "Robot answers"
 NET = {"checks": [{"id": "robot-ping", "level": "ok", "title": "The robot answers"}]}
 MIN = 60.0
 

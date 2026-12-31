@@ -21,7 +21,7 @@ WIRED = re.compile(r"\b(reseat|recrimp|re-crimp|crimp|strain-relieve|seat or rep
                    r"cut out|rewire|strip to length|replace the (?:motor|fuse|cable|wire|plug|controller)|"
                    r"replace it with the gauge|tighten the (?:loose )?nut)", re.I)
 # A network cable between the roboRIO and the radio carries no power worth the name; "Don't rewire" touches nothing.
-NOT_POWER = {("no_comms", "Robot answers at 10.TE.AM.2"), ("switch_wrong", "Reads the right way round")}
+NOT_POWER = {("no_comms", "Robot answers"), ("switch_wrong", "Reads the right way round")}
 
 
 def checks():

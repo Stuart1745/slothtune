@@ -173,7 +173,8 @@ LUGS_FIX = ("Unplug the battery at the SB50 first: turning the main breaker off 
 def _powered(who, q, if_no, fix, tier):
     """Decision 619: a controller of this kind ("steer", "drive" or "mechanism") that lost power for a moment, as
     the last logs say. ``who`` keeps another kind's restart from answering it (:func:`evaluate`)."""
-    return check(q, "Run the network check. It reads the last log for a controller that rebooted. After the match lists them too.",
+    return check(q, "Run the network check. It reads the last log for a controller that rebooted. "
+                 "The From the logs view, on Troubleshoot's first page, lists them too.",
                  DISABLED, if_no, fix, NETCHECK, {"net": ["dslog-rebooted", "robotlog-rebooted"], "who": who}, SEE_FEED,
                  tier=tier, short="Controller kept its power")
 
@@ -181,7 +182,7 @@ def _powered(who, q, if_no, fix, tier):
 def _gyro_powered():
     """Decision 621: a gyro that lost power for a moment, as the robot library said in the last logs."""
     return check("Did the gyro keep its power the whole time?",
-                 "Run the network check. It reads the last log for a gyro that restarted. After the match lists it too.", DISABLED,
+                 "Run the network check. It reads the last log for a gyro that restarted. The From the logs view, on Troubleshoot's first page, lists it too.", DISABLED,
                  "It started and calibrated again in the middle of the run, so its heading can start over.",
                  "Zero the gyro with the robot facing straight away from the driver station. Then, robot off: tug its power and "
                  "CAN wires at both ends.", NETCHECK, None, SEE_FEED, tier=1, short="Gyro kept its power")
@@ -190,7 +191,7 @@ def _gyro_powered():
 def _code_kept_running():
     """Decision 623: the robot code starting again mid-run, which starts the heading over."""
     return check("Did the robot code run the whole time, with no restart after the heading was zeroed?",
-                 "Run the network check. It reads the Driver Station's last log for a crash or a restart. After the match lists it too.", DISABLED,
+                 "Run the network check. It reads the Driver Station's last log for a crash or a restart. The From the logs view, on Troubleshoot's first page, lists it too.", DISABLED,
                  "The code started again in the middle of the run. Its heading starts at whichever way the robot faced then.",
                  "Face the robot straight away from the driver station and press the zero-gyro button. Then find why it restarted: "
                  "see 'Stutters, browns out or reboots'.", NETCHECK,
@@ -2026,7 +2027,7 @@ SYMPTOMS = [
             check("Is the Driver Station set to this robot's team number?",
                   "Open the Driver Station's Setup tab (the gear) and read Team Number; on the 2027 FIRST Driver "
                   "Station, its Settings tab. Test robots have their own (17451, 17452).", LAPTOP,
-                  "It looks for the robot at another team's address (10.TE.AM.2).",
+                  "It looks for the robot at another team's address: this robot's is 10.TE.AM.2.",
                   "Set Team Number to this robot's.", NETCHECK, {"net": ["ds-team"]}, tier=1, short="Driver Station team number"),
             check("Is this laptop on the robot's network?",
                   "Look at how the laptop is joined: a cable into the radio's DS port, or Wi-Fi on the "
@@ -2062,7 +2063,7 @@ SYMPTOMS = [
                   "The radio is up but the roboRIO isn't reachable: still booting, or the Ethernet cable between "
                   "the radio's RIO port and the roboRIO is loose.",
                   "Give it time to boot; reseat that cable at both ends.", NETCHECK, {"net": ["robot-ping"]},
-                  diagram=SEE_RIO_LINK, tier=1, short="Robot answers at 10.TE.AM.2",
+                  diagram=SEE_RIO_LINK, tier=1, short="Robot answers",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the firewall let the Driver Station in?",
                   "Run the network check and read what it says about the firewall. Windows Firewall needs a rule "
@@ -3913,6 +3914,54 @@ def from_log(ev, log, before=()):
             if i in (before or ()):
                 c["from_log_before"] = True
     return ev
+
+
+TEAM_NET = "10.TE.AM"       # how a check writes an address on a robot's network, for any team
+
+
+def team_net(team):
+    """``"10.17.45"`` for team 1745: how every address on its robot's network starts (254 is 10.2.54, 17451 is
+    10.174.51). None when there is no team to name."""
+    try:
+        t = int(team)
+    except (TypeError, ValueError):
+        return None
+    return f"10.{t // 100}.{t % 100}" if 0 < t <= 25599 else None
+
+
+def _ours(text, net3):
+    return text.replace(TEAM_NET, net3) if isinstance(text, str) else text
+
+
+def own_address(ev, team):
+    """Decision 746: a check that names an address names this robot's. "Does the robot (10.TE.AM.2) answer?" left a
+    student to work the numbers out of the team number; with the team known the page says 10.17.45.2. Only what a
+    person reads changes: the question, how to look, the cause and the fix. ``short`` is what an answer is filed
+    under (caselog.short_of) and stays as written. Each check is copied first, so SYMPTOMS is not touched."""
+    net3 = team_net(team)
+    if not net3 or "checks" not in ev:
+        return ev
+    out = []
+    for c in ev["checks"]:
+        c = dict(c)
+        for f in ("q", "how", "if_no", "fix"):
+            if f in c:
+                c[f] = _ours(c[f], net3)
+        if c.get("ask"):
+            c["ask"] = {k: _ours(v, net3) for k, v in c["ask"].items()}
+        out.append(c)
+    ev["checks"] = out
+    return ev
+
+
+def own_findings(findings, team):
+    """The same for what a sweep found (decision 746): the cause and the fix it shows are a check's."""
+    net3 = team_net(team)
+    for f in findings if net3 else ():
+        for k in ("cause", "fix"):
+            if k in f:
+                f[k] = _ours(f[k], net3)
+    return findings
 
 
 def unasked(symptom_id, lint_findings=()):

@@ -5665,7 +5665,7 @@ def api_diagnostics(body=None):
     lint = yagslcfg.lint(S.project) if S.project else []
     connected = bool(S.link and S.link.is_connected())
     flags = list(S.flags) if connected else []
-    findings = diagnose.sweep(lint, flags, net, _live_evidence())
+    findings = diagnose.own_findings(diagnose.sweep(lint, flags, net, _live_evidence()), _robot_team())   # decision 746
     return {"ok": True, "findings": findings, "connected": connected,
             "readonly": connected and standardnt.is_readonly(S.link),
             "net_error": (net or {}).get("error"), "project": S.project.name if S.project else None,
@@ -5785,6 +5785,18 @@ def _net_before_fix(sid, net):
         return {}
 
 
+def _robot_team():
+    """The team of the robot being worked on: the number typed at the top while that robot is wanted, else the
+    project's. None when neither says."""
+    from . import link as L
+
+    try:
+        typed = int((S.wanted or {}).get("team") or 0)
+    except (TypeError, ValueError):
+        typed = 0
+    return typed or (L.team_from_project(S.project.path) if S.project else None)
+
+
 def api_diagnose(sid):
     lint = yagslcfg.lint(S.project) if S.project else []
     # Decision 601: a flag from before the robot went away is no answer about it now.
@@ -5835,7 +5847,7 @@ def api_diagnose(sid):
         ev["before"] = flaglog.outcomes_for(robot, ev.get("id") or diagnose.MERGED.get(sid, sid))   # decision 424
     except Exception:  # noqa: BLE001
         _trace()
-    return ev
+    return diagnose.own_address(ev, _robot_team())      # decision 746: 10.TE.AM.2 reads as this robot's address
 
 
 def _last_runs_seen(ev):
