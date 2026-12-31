@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 751)
+## Through the night (2026-12-26 to 31, decisions 475 to 752)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2609,6 +2609,20 @@ they are seeing and walking them through testing and fixing the problem with del
   current limit" where the Config tab's own line says not to change it from its
   estimate: the fix is to run the slip test and use the limit it recommends. Not
   tried on a robot. Recommendation: keep.
+- **752. A problem opens whatever its saved case holds.** Two page walks run at
+  once against one copy of the tool, by mistake, showed both halves of a fault. The
+  server checked an answer against the open case and then wrote it in "the open
+  case", which another request had changed in between: the answer landed in another
+  problem's record, under a check number that problem may not have. The page took
+  the walk's place from the record's check numbers as they stood, read a check that
+  isn't there, and the problem would not open at all for as long as that case was
+  the one carried on (up to fourteen days). A record kept by an older version of
+  the tool, from before a check was moved or taken out, could do the same after an
+  update. Now the server writes an answer, a note or "it's fixed" in the case it
+  checked, or refuses it and the page opens its own problem again and sends it
+  again; and the page walks only the answers that fit the checks the problem has
+  today, by number and by name. A stray answer already in a record still shows in
+  What we tried. Recommendation: keep.
 
 ## When the robots are back, in order
 

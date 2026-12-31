@@ -31,6 +31,12 @@ const Trouble = (() => {
   let pickup = null;         // decision 676: { t, mine } the case was last worked hours or days ago: ask before carrying on
   let redoing = null;        // decision 712: { id, i } the check whose fix is being checked again: its buttons wait
   function resetWalk() { again = -1; goneAsk = -1; solved = -1; fixedSet = new Set(); tries = {}; skips = {}; }
+  // Decision 752: the case's record as far as it is about the checks this problem has today. An answer
+  // filed under a check that has since moved or gone (a newer version of the tool), or that was never
+  // this problem's, is left out of the walk: the page read a check that isn't there, and the problem
+  // would not open at all.
+  const caseFits = (c, checks) => c && { ...c, entries: (c.entries || []).filter(e => e.kind !== "answer" || typeof e.check !== "number"
+    || (!!checks[e.check] && (e.short == null || e.short === String(checks[e.check].short || checks[e.check].q || "").slice(0, 80)))) };
   // What the case's record says of the walk, so a problem opened again carries on at the same step.
   function walkFromCase(c) {
     if (!c || c.status !== "open") return;
@@ -997,7 +1003,7 @@ const Trouble = (() => {
     overs = new Set(was.map((x, i) => x && x.over ? i : -1).filter(i => i >= 0));   // decision 472
     answers = current.checks.map((c, i) => overs.has(i) ? "yes" : c.auto_answer || (was[i] && was[i].by === "you" ? was[i].a : null));
     resetWalk();
-    walkFromCase(caseNow);
+    walkFromCase(caseFits(caseNow, current.checks));
     if (again >= 0 && answers[again] === "yes" && goneAsk < 0) again = -1;
     // Decision 647: a problem picked from the list opens on what it looks like. One the logs sent here, or
     // one already being worked, opens on its check.

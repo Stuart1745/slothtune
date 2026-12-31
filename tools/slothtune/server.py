@@ -1732,13 +1732,14 @@ def _case_live():
     return c
 
 
-def _case_add(kind, **fields):
+def _case_add(kind, only=None, **fields):
     """Adds what just happened to the case being worked (True when it was). It never costs the thing it
-    records."""
+    records. ``only`` (decision 752): the id of the case it was checked against; with another case the
+    open one by now, nothing is written."""
     from . import caselog
     try:
         c = _case_live()
-        if not c:
+        if not c or (only is not None and c["id"] != only):
             return False
         if fields.get("diff"):
             fields["diff"] = str(fields["diff"])[:caselog.DIFF_MAX]
@@ -1984,6 +1985,13 @@ def api_trouble_case(body):
     if not c:
         return {"ok": False, "code": "NO_CASE", "error": "No case is open: open the problem again."}
     cid = c["id"]
+
+    def add(kind, **fields):
+        # Decision 752: written in the case it was checked against, or not at all. A problem opened while
+        # this ran (its request runs beside this one) used to get the answer, under a check number it may
+        # not have: its page then read a check that isn't there and would not open. True: that happened,
+        # and it is refused below the way decision 715 refuses another problem's answer.
+        return not _case_add(kind, only=cid, **fields) and (S.case or {}).get("id") != cid
     if action == "answer":
         sym = diagnose.BY_ID.get((caselog.case(cid) or {}).get("symptom")) or {}
         checks, i = sym.get("checks") or [], body.get("check")
@@ -1991,25 +1999,28 @@ def api_trouble_case(body):
             return {"ok": False, "error": "No such check."}
         a = body.get("a") if body.get("a") in ("yes", "no") else None
         _case_gains()
-        _case_add("answer", check=i, short=caselog.short_of(checks[i]), a=a, by="you",
-                  over=True if (a == "yes" and body.get("over")) else None,
-                  after=True if (a is None and body.get("after")) else None,
-                  why="fixed" if (a is None and body.get("why") == "fixed") else None)
+        lost = add("answer", check=i, short=caselog.short_of(checks[i]), a=a, by="you",
+                   over=True if (a == "yes" and body.get("over")) else None,
+                   after=True if (a is None and body.get("after")) else None,
+                   why="fixed" if (a is None and body.get("why") == "fixed") else None)
     elif action == "note":
         text = caselog.clip(body.get("text"))
         if not text:
             return {"ok": False, "error": "Type the note first."}
         _case_gains()
-        _case_add("note", text=text)
+        lost = add("note", text=text)
     elif action == "pickup":
-        _case_add("pickup", how="start" if body.get("how") == "start" else "carry", since=caselog.last_worked(caselog.case(cid)))
+        lost = add("pickup", how="start" if body.get("how") == "start" else "carry", since=caselog.last_worked(caselog.case(cid)))
     elif action == "close":
         result = body.get("result") if body.get("result") in caselog.RESULTS else "not_fixed"
         _case_gains()
-        _case_add("close", result=result, text=caselog.clip(body.get("text")) or None)
-        S.case = None
+        lost = add("close", result=result, text=caselog.clip(body.get("text")) or None)
+        if not lost:
+            S.case = None
     else:
         return {"ok": False, "error": "Unknown case action."}
+    if lost:
+        return {"ok": False, "code": "NO_CASE", "error": "Another problem's case is open: open this problem again."}
     return {"ok": True, "case": _case_view(caselog.case(cid))}
 
 
