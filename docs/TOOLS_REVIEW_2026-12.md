@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 746)
+## Through the night (2026-12-26 to 31, decisions 475 to 747)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2557,6 +2557,19 @@ they are seeing and walking them through testing and fixing the problem with del
   lookup's sentence with the access point's address, the tips and the lessons still
   write 10.TE.AM. Not tried on a robot: a first-day row pings the address the page
   names. Recommendation: keep.
+- **747. The fix that counts gear teeth says where the count goes.** When the
+  measured kV does not match the motor, the fix said to count the pinion and spur
+  teeth and measure the wheel, and stopped: nothing about the file, so the rule that
+  a fix which changes a file says to deploy (744) never saw it. It now goes on: put
+  the ratio and the diameter, in inches, in physicalproperties.json, deploy, and run
+  the Feedforward test on the floor again. Both years' files keep the two numbers in
+  that file. The straight test's fix for a module that seems geared differently said
+  to count a pinion and stopped the same way: it ends with the file and the deploy,
+  or the measured wheel scale. Four checks from the same read still give no number for good (a lift
+  that feels as light as it used to, a holding current well under its limit, vision
+  poses close to odometry, a belt tight enough): the tool has no number of its own
+  for them, and one made up here would be a guess. Recommendation: keep, and ask a
+  mentor who builds for those four numbers.
 
 ## When the robots are back, in order
 

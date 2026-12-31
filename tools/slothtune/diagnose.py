@@ -845,7 +845,8 @@ SYMPTOMS = [
                   "The configured gear ratio or wheel size is not what is on the robot.",
                   "Count the pinion and spur teeth (MAXSwerve base kit, 22T spur: 12T = 5.50, 13T = 5.08, 14T = 4.71; "
                   "Gear Ratio Upgrade Kit: 14T/21T = 4.50, 14T/20T = 4.29, 15T/20T = 4.00, 16T/20T = 3.75, 16T/19T = 3.56) and "
-                  "measure the wheel.",
+                  "measure the wheel's diameter with calipers. Put the ratio and the diameter, in inches, in "
+                  "physicalproperties.json. Deploy the code. Then run the Feedforward test on the floor again.",
                   {"type": "run", "test": "drive_ff", "env": FIELD}, tier=3, short="kV matches the motor"),
             check("At full stick on the floor, does every wheel reach the speed it is told?",
                   "Open the Live view and drive at full stick. Compare each wheel's speed arrow with its faint "
@@ -1273,7 +1274,8 @@ SYMPTOMS = [
                   FIELD,
                   "Every module is geared differently from the config (more than 4% off matches a "
                   "pinion step), or the wheel size is wrong (1-3% is tread wear).",
-                  "Read the likely gearing the report names. Count a pinion before changing the wheel diameter.",
+                  "Read the likely gearing the report names. Count a pinion before changing the wheel diameter. "
+                  "Put the real ratio in physicalproperties.json and deploy, or apply the measured wheel scale.",
                   {"type": "run", "test": "straight", "env": FIELD}, tier=3, short="Straight test within 3%"),
         ],
     },
