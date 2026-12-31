@@ -2419,6 +2419,37 @@ const Trouble = (() => {
     if (usual) usual.hidden = same;
     fold();
   });
+  // Decision 763: a reading that says "right now" is kept so. The evidence is asked when a problem is opened,
+  // when this tab is come back to and when a fix is checked, so a check reached minutes later showed the
+  // robot as it was then: every controller "answers on CAN" with a plug pulled since. While the Test page of
+  // a check that reads the robot is shown, what the robot says now is compared with what the page was drawn
+  // from, every few seconds. Only on a change is the evidence asked again (decision 468's way, which redraws
+  // the page), and never with a note half typed, a field in use, a window open over the page or a test
+  // running: the redraw would take what is being done.
+  const NOW_MS = 3000;
+  const saysNow = (k, now) => JSON.stringify((k.auto.live || []).map(x => (now || {})[x] || null));
+  let nowBusy = false, nowTried = null;
+  async function readAgain() {
+    const was = current, at = trShown && was && !opening && stepNow && (stepNow[0] === "test" || stepNow[0] === "again") ? stepNow[1] : -1;
+    const k = at >= 0 ? was.checks[at] : null;
+    if (!k || !k.auto || !k.auto.live || nowBusy) return;
+    const note = $("#ts-note", root), el = document.activeElement, win = document.getElementById("modal");
+    if ((note && note.value) || (el && root.contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+    if ((win && !win.hidden) || redoing || ((App.state || {}).test || {}).running) return;
+    nowBusy = true;
+    try {
+      const r = await App.api("/api/trouble/now").catch(() => null);
+      if (!r || !r.live || current !== was) return;
+      const says = saysNow(k, r.live);
+      // Asked once for each thing the robot says: a refusal (another problem's case is open) is not asked every tick.
+      if (says === saysNow(k, was.now) || nowTried === was.id + at + says) return;
+      nowTried = was.id + at + says;
+      const held = root.contains(document.activeElement);
+      await refreshEvidence();
+      if (held && !root.contains(document.activeElement)) focusNow();
+    } finally { nowBusy = false; }
+  }
+  setInterval(readAgain, NOW_MS);
   // Decision 672: a deploy from the page ended while its problem is open: the checks carry what it said.
   App.on("deployed", () => { if (trShown && current && current.id === "wont_deploy" && !opening) refreshEvidence(); });
   list();

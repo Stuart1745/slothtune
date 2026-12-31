@@ -5690,6 +5690,20 @@ def _live_evidence():
     return []
 
 
+def _now_said(readings):
+    """Decision 763: the live readings in the form a page compares: ``{id: [level, words]}``. The words only
+    for a reading of the moment (which controller is silent, which fault): a battery's voltage moves every
+    second, and its level is what the answer hangs on."""
+    return {x["id"]: [x["level"], x["title"] if x.get("moment") else ""] for x in readings}
+
+
+def api_trouble_now(_=None):
+    """Decision 763: what the robot says at this moment, for a Test page that shows a reading as "right now".
+    The page compares it with what it was drawn from (``now`` in /api/diagnose's answer) and asks the
+    evidence again when the two differ. Nothing with no robot connected."""
+    return {"ok": True, "live": _now_said(_live_evidence())}
+
+
 def api_diagnostics(body=None):
     """Run diagnostics (decision 123): the network check afresh, the robot's files, and what the
     robot's own live checks flag now, swept across every problem (diagnose.sweep). About 15 s, the
@@ -5835,7 +5849,9 @@ def api_diagnose(sid):
     # Decision 601: a flag from before the robot went away is no answer about it now.
     flags = S.flags if S.link and S.link.is_connected() else []
     net, net_ago = _net_evidence(sid)
-    ev = diagnose.evaluate(sid, lint, flags, net, _live_evidence(), yagslcfg.not_judged(S.project), _net_before_fix(sid, net))
+    live = _live_evidence()
+    ev = diagnose.evaluate(sid, lint, flags, net, live, yagslcfg.not_judged(S.project), _net_before_fix(sid, net))
+    ev["now"] = _now_said(live)      # decision 763: what the readings were when this was worked out
     if net_ago:
         ev["net_ago"] = round(net_ago)   # decision 679: it ran, too long ago to answer: the page says how long
     # Decision 466: errors in the files that this problem's checks don't ask about.
@@ -6109,7 +6125,7 @@ def api_telemetry_set(body):
 GET = {"/api/projects": api_projects, "/api/badfile": api_badfile, "/api/models": api_models, "/api/day": api_day, "/api/lint": api_lint, "/api/state": api_state, "/api/autotune": api_autotune,
        "/api/systems/autotune": api_sys_autotune,
        "/api/camera/lighting": api_camera_lighting_state, "/api/newfield": api_newfield, "/api/field": api_field, "/api/fieldplan": api_fieldplan,
-       "/api/live": api_live, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/symptoms/find": api_symptoms_find, "/api/maneuvers": api_maneuvers,
+       "/api/live": api_live, "/api/trouble/now": api_trouble_now, "/api/leds/patterns": api_leds_patterns, "/api/runs": api_runs, "/api/backlash": api_backlash, "/api/symptoms": api_symptoms, "/api/symptoms/find": api_symptoms_find, "/api/maneuvers": api_maneuvers,
        "/api/progress": api_progress_get, "/api/wiring": api_wiring, "/api/logs": api_logs, "/api/browse": api_browse, "/api/robots": api_robots, "/api/numbers": api_numbers, "/api/util/tools": api_util_tools,
        "/api/postmatch": api_postmatch, "/api/postmatch/pull": api_postmatch_pull_state,
        "/api/ownchecks": api_ownchecks, "/api/firstday": api_firstday, "/api/firstday/report": api_firstday_report,

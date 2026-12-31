@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 762)
+## Through the night (2026-12-26 to 31, decisions 475 to 763)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2747,6 +2747,25 @@ they are seeing and walking them through testing and fixing the problem with del
   get one line. Not covered: the other 29 pages ask about motion, heat or a hand
   test, where the robot can only speak when it sees the fault; and the motor that
   does nothing, where the tool can't know which motor is meant.
+  Recommendation: keep.
+- **763. A reading that says "right now" is kept so while its page is open.**
+  A Test page's evidence was asked when the problem was opened, when the tab was
+  come back to and when a fix was checked. A check reached minutes later showed
+  the robot as it was then, under the words "right now": a plug pulled since, an
+  E-stop pressed since, a robot that had gone. With 762 that matters more: its
+  readings are of things that come and go.
+  While the Test page of one of the 16 checks that read the robot is shown, the
+  page asks every three seconds what the robot says at this moment (a read of a
+  few milliseconds) and compares it with what the page was drawn from. Only on a
+  change is the evidence asked again, which redraws the page. Never with a note
+  half typed, a field in use, a window open over the page, a fix being checked
+  or a test running. A battery's voltage moving within its level changes
+  nothing.
+  Tried against the simulator: the reading went within 8 seconds of the robot
+  leaving and came back when it returned, and with a note half typed the page
+  was left alone until the note was emptied. Not covered: the robot's own checks
+  (a wheel flagged while it is driven) still reach a page only when its evidence
+  is asked again; and while a note is half typed the reading can be old.
   Recommendation: keep.
 
 ## When the robots are back, in order
