@@ -636,7 +636,9 @@ const Trouble = (() => {
   // beside the grouped list was two ways in to the same problems. The switch carries the messages'
   // count, red while an error keeps happening.
   let homeView = "symptoms";
-  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field", "history", "lights"];
+  // Decision 736: Robot messages too. Its list allowed 110 px for the heading; by finger the heading is taller,
+  // and a list longer than the window scrolled the page.
+  const LIST_VIEWS = ["symptoms", "all", "quality", "logs", "field", "history", "lights", "msgs"];
   // From the logs (decision 310b, Stuart 12-11: "a version of the match log checker inside of the
   // troubleshooting tab ... while we are troubleshooting things in the shop"): logcheck.js, the same
   // checker as the Checklist's Post-flight, worded for logs, the issue list left and the issue it opens
@@ -815,15 +817,48 @@ const Trouble = (() => {
       : `Since ${r.since_s < 90 ? "just now" : ago(r.since_s).replace(" ago", "") + " ago"}: the robot's alerts, and its console (${esc(r.console)}). "Still happening" means seen in the last minute.`;
     return src;
   }
+  // Decision 736: a message the tool knows says what it means, once for each kind, and names the problems
+  // to walk through. The list had every message and its count, and left a person to work out what
+  // "timed out while waiting for Periodic Status 0" asks of them. Beside a problem's question, that
+  // problem is not named again.
+  function meansHtml(m, seen) {
+    const k = m.known;
+    if (!k) return "";
+    if (seen.has(k.title)) return `<div class="small tr-msg-known"><b>What it means:</b> ${esc(k.title)}, as above.</div>`;
+    seen.add(k.title);
+    const P = (k.problems || []).filter(p => !current || p.id !== current.id);
+    return `<div class="small tr-msg-known"><b>What it means:</b> ${esc(k.title)}. <b>Likely:</b> ${esc(k.cause)} <b>Try:</b> ${esc(k.fix)}</div>${
+      P.length ? `<div class="small tr-msg-walk"><span>Walk through it:</span>${P.map(p =>
+        `<button class="linkbtn" data-open="${esc(p.id)}" data-tip="trouble.msg-open" data-quiet>${esc(p.title)}</button>`).join("")}</div>` : ""}`;
+  }
   function messagesHtml(r) {
-    const M = r.messages || [];
+    const M = r.messages || [], seen = new Set();
     const html = !M.length ? (r.connected ? `<p><span class="level ok">ok</span> Nothing reported.</p>` : "")
       : `<table class="t"><tbody>${M.map(m => `<tr class="${m.ongoing ? "ongoing" : ""}">
           <td><span class="level ${m.level === "error" ? "error" : "warn"}">${m.level}</span></td>
           <td><div class="tr-msg-text">${esc(m.text)}</div>
-            <div class="small muted">${m.where ? esc(m.where) + " · " : ""}${m.source === "alert" ? "alert" : "console"} · first ${ago(m.first_ago_s)}, last ${ago(m.last_ago_s)}</div></td>
-          <td class="num"><b>${m.count}×</b>${m.ongoing ? `<div><span class="chip ${m.level === "error" ? "bad" : "warn"}">still happening</span></div>` : `<div class="small muted">stopped</div>`}</td></tr>`).join("")}</tbody></table>`;
+            <div class="small muted">${m.where ? esc(m.where) + " · " : ""}${m.source === "alert" ? "alert" : "console"} · <span data-msg-now>first ${ago(m.first_ago_s)}, last ${ago(m.last_ago_s)}</span></div>${meansHtml(m, seen)}</td>
+          <td class="num"><b data-msg-now>${m.count}×</b>${m.ongoing ? `<div><span class="chip ${m.level === "error" ? "bad" : "warn"}">still happening</span></div>` : `<div class="small muted">stopped</div>`}</td></tr>`).join("")}</tbody></table>`;
     return html;
+  }
+  // The times and the counts change at every read (every 2 s); a row's own words do not. An unchanged list
+  // keeps its rows and only those numbers are written again, as the watch above does: a link that was
+  // replaced while it was being pressed lost the press, and focus and its tip with it.
+  const NOW = /(<(?:span|b) data-msg-now>)[^<]*/g;
+  function putMsgs(box, html) {
+    const key = html.replace(NOW, "$1");
+    if (box._k === key) {
+      const t = document.createElement("div");
+      t.innerHTML = html;
+      const now = $$("[data-msg-now]", t);
+      $$("[data-msg-now]", box).forEach((el, i) => { if (now[i] && el.textContent !== now[i].textContent) el.textContent = now[i].textContent; });
+      return;
+    }
+    box._k = key;
+    box.innerHTML = html;
+    // Beside a question this leaves one problem for another: handTo notes it in the record and the problem
+    // that opens leads back to the check (decision 698). From the list there is nothing to lead back to.
+    $$("[data-open]", box).forEach(b => b.onclick = () => handTo(b.dataset.open));
   }
   async function loadMessages(fresh = false) {
     const recent = !fresh && lastLog && Date.now() - lastLogAt < 1500;
@@ -843,7 +878,7 @@ const Trouble = (() => {
     const src_el = $("#tr-msgs-src", root);
     if (src_el._t !== src) { src_el._t = src; src_el.innerHTML = src; }
     const html = messagesHtml(r);
-    if (list._h !== html) { list._h = html; list.innerHTML = html; }
+    putMsgs(list, html);
   }
   setInterval(() => { if (root.classList.contains("on") && !current) loadMessages(true); }, 2000);
 
@@ -1957,7 +1992,7 @@ const Trouble = (() => {
     }
     if (sideTab !== "msgs") return;
     const html = `<p class="small muted">${messagesSrc(r)}</p>${messagesHtml(r)}`;
-    if (box._h !== html) { box._h = html; box.innerHTML = html; }
+    putMsgs(box, html);
   }
   setInterval(() => { if (root.classList.contains("on") && current) loadSideMsgs(); }, 2000);
   // The newest match log this laptop has from the robot, as the timeline (decision 440); with none,

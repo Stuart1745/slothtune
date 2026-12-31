@@ -14,7 +14,7 @@ def read(*path):
 
 class FoundByPressing(unittest.TestCase):
     def test_status_lights_fill_what_the_device_buttons_leave(self):
-        self.assertIn('"history", "lights"];', read("slothtune", "web", "trouble.js"))
+        self.assertIn('"history", "lights", "msgs"];', read("slothtune", "web", "trouble.js"))   # 736 added the messages
         css = read("slothtune", "web", "style.css")
         self.assertIn(".ts-home > .lights-view > .lights-box { flex: 1 1 auto; min-height: 0; }", css)
         self.assertNotIn(".lights-box { max-height", css, "a guess at the height above it is wrong once the buttons wrap")

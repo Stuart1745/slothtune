@@ -3579,9 +3579,16 @@ def api_robotlog(_query=None):
     connected = bool(S.link and S.link.is_connected())
     console = ("the simulator has no console to read" if connected and _in_sim()
                else S.console.state if S.console else "not connected")
+    # Decision 736: a message the tool knows carries what it means and the problems to walk through.
+    msgs = S.robotlog.summary()
+    titles = {s["id"]: s["title"] for s in diagnose.SYMPTOMS}
+    for m in msgs:
+        k = watch.known(m.get("text"), titles)
+        if k:
+            m["known"] = k
     return {"ok": True, "connected": connected, "console": console,
             "since_s": round(time.time() - S.robotlog.since), "recent_s": robotlog.RECENT_S,
-            "messages": S.robotlog.summary()}
+            "messages": msgs}
 
 
 _CAN_IDS = {}       # {project path: (when read, {CAN ID: motor name})}: the code is not parsed four times a second

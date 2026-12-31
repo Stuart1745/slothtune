@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 735)
+## Through the night (2026-12-26 to 30, decisions 475 to 736)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2356,6 +2356,25 @@ they are seeing and walking them through testing and fixing the problem with del
   lines, by finger at the small size and by mouse at the large one: each link is a full
   finger target, nothing is cut, the problem opens on its first page with no tip card over
   it. Not tried on a robot's own network, where the lines to fix are the real ones.
+  Recommendation: keep.
+- **736. In Robot messages, a message the tool knows says what it means and names its
+  walk.** The watch at the top of Troubleshoot explains the first six things the robot
+  reports and sends people to Robot messages for the rest. That list had each message's
+  own words, its count and its times, and so did the Messages pane beside a problem's
+  question: a person was left to work out what "timed out while waiting for Periodic
+  Status 0" asks of them. A message one of the tool's thirteen patterns knows now says
+  what it means, the likely cause and what to try, and names the problems to walk
+  through; a second message of the same kind says "as above". Beside a question the
+  problem being worked is not named again, and a problem opened from there leads back to
+  the check it was opened from. Two faults came out while trying it. The list is drawn
+  again every two seconds, which would have replaced a link while it was being pressed:
+  a list whose rows have not changed now keeps them and only its times and counts are
+  written again (a press held across a refresh opens the problem). And by finger at the
+  small size a list longer than the window scrolled the whole page by 76 px, because it
+  allowed for a shorter heading than a finger-sized one: the view is now laid out like
+  the other first-page views and the list scrolls inside itself. Tried with made-up
+  messages by mouse and by finger at both sizes: nothing cut, the page never scrolls.
+  Not tried with a robot's own messages: a row for the first day back.
   Recommendation: keep.
 
 ## When the robots are back, in order

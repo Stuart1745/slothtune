@@ -1744,6 +1744,10 @@ table.t td > select { padding-block: 1px; }
 .tr-msgs-list td:first-child, .tr-msgs-list td:last-child { width: 1%; white-space: nowrap; }
 .tr-msg-text { overflow-wrap: anywhere; }
 .tr-msgs-list tr.ongoing .tr-msg-text { font-weight: 600; }
+.tr-msg-known { margin-top: 4px; max-width: 110ch; }   /* decision 736: what a known message means, under it */
+.tr-msg-walk { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.tr-msg-walk .linkbtn { text-align: left; }
+:root[data-input="touch"] .tr-msg-walk .linkbtn { min-height: 44px; }
 #tune-faults:empty { display: none; }
 
 /* Wiring: a device's card, on hover or keyboard focus. */
@@ -2201,6 +2205,8 @@ table.t.ts-flips th, table.t.ts-flips td { padding: 3px 8px; vertical-align: mid
   /* Decision 580: the lights table takes what the device buttons leave, however many rows they wrap to. */
   .ts-home > .lights-view { display: flex; flex-direction: column; min-height: 0; }
   .ts-home > .lights-view > .lights-box { flex: 1 1 auto; min-height: 0; }
+  /* Decision 736: the list of messages takes what the heading leaves, and is no taller than its rows. */
+  .ts-home > .tr-msgs { align-self: start; max-height: 100%; min-height: 0; }
   .ts-home-body > .ts-entry { height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr); }
   .ts-entry-main { min-height: 0; }
   .ts-board, .ts-lane { min-height: 0; overflow-y: auto; }

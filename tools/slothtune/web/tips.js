@@ -1610,6 +1610,7 @@ const TIPS = {
   "trouble.msgs": ["Every error and warning the robot has reported since you connected, each once, with how often and how recently.",
     "From its console (a real robot) and its alerts. What keeps coming back is usually the thing to chase.", null],
   "trouble.msgs-clear": ["Starts the counts again from now.", "Clear after a fix, then see whether the message comes back.", null],
+  "trouble.msg-open": ["Opens the problem this message usually belongs to, which asks its checks one at a time.", "The message stays in this list with its count, so you can see whether a fix stopped it.", null],
   "cal.lens": ["Calibrates each camera's lens in PhotonVision, with the team's ChArUco board.", "Poses are only as good as this; do it at the resolution the pipeline uses.", null],
   "cal.lens-set": ["What to set each of PhotonVision's calibration settings to, for the team's ChArUco board.",
     "The sizes are what the board should measure. If your ruler says a square isn't 1 in, type what it really is: a wrong size makes every pose wrong.", null],

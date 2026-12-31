@@ -93,6 +93,20 @@ def match(text):
     return None
 
 
+def known(text, titles=None):
+    """Decision 736: what a message the tool knows means, for the list of every message: ``{"title",
+    "cause", "fix", "problems": [{"id", "title"}]}``, or None for one no pattern knows. The watch showed
+    this for its first few; the list it sends people to for the rest had only the robot's own words."""
+    hit = match(text)
+    if not hit:
+        return None
+    if titles is None:
+        from . import diagnose
+        titles = {s["id"]: s["title"] for s in diagnose.SYMPTOMS}
+    return {"title": hit["title"], "cause": hit["cause"], "fix": hit["fix"],
+            "problems": [{"id": i, "title": titles[i]} for i in hit["symptoms"] if i in titles]}
+
+
 def _ago(s):
     s = float(s)
     return f"{round(s)} s ago" if s < 60 else f"{round(s / 60)} min ago" if s < 3600 else f"{s / 3600:.1f} h ago"
