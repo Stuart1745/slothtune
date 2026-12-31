@@ -618,8 +618,8 @@ SYMPTOMS = [
                   DISABLED,
                   "The steering motor and the absolute encoder disagree on direction, so the loop "
                   "pushes the wrong way: the module slams back and forth or runs away.",
-                  "Flip inverted.angle or absoluteEncoderInverted, whichever the hand check names, for that "
-                  "module. On MAXSwerve, set each the same on every module (Black team: absoluteEncoderInverted "
+                  "Flip the setting the hand check names, for that module. "
+                  "On MAXSwerve, set both the same on every module (Black team: absoluteEncoderInverted "
                   "true, inverted.angle false). Deploy the code.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["abs_inversion_mixed", "angle_inversion_mixed"]}, tier=2, short="Encoder and motor agree"),

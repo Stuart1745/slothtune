@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 752)
+## Through the night (2026-12-26 to 31, decisions 475 to 753)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2623,6 +2623,14 @@ they are seeing and walking them through testing and fixing the problem with del
   again; and the page walks only the answers that fit the checks the problem has
   today, by number and by name. A stray answer already in a record still shows in
   What we tried. Recommendation: keep.
+- **753. One Fix page was 11 px taller than its card.** "Deploy the code" as a
+  third step (744) pushed the Fix page of "A module shakes, buzzes or twitches",
+  check 5, past its card on a touch screen at 1536x740: the button that opens the
+  Guide's hand check was half under the edge, with "More below" over it. It was the
+  only one of 319 Fix pages that scrolled inside. Its first step took two lines to
+  name two settings that the second step and the table under it name as well: it
+  is "Flip the setting the hand check names, for that module." now, and the page
+  fits. Recommendation: keep.
 
 ## When the robots are back, in order
 
