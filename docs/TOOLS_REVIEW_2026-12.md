@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 761)
+## Through the night (2026-12-26 to 31, decisions 475 to 762)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2726,6 +2726,27 @@ they are seeing and walking them through testing and fixing the problem with del
   Test again pages a few pixels too tall with the first wording: the note is now
   two short sentences with the button beside them. Not covered: the Fix page that
   comes back when the tool checks again and still finds the cause.
+  Recommendation: keep.
+- **762. A connected robot answers the checks that ask what it shows at rest.**
+  With a robot connected, 41 Test pages said the robot answers them and 35 of
+  those showed nothing from it: the robot's own checks speak only when something
+  is wrong, and three readings could say "fine". Six checks ask what a robot
+  shows while it sits still: are a module's controllers on CAN, does the robot
+  hear every controller, does a SPARK report a fault, is the gyro connected and
+  ready. Each now shows the reading as a suggestion the student still answers:
+  all 8 swerve motor controllers answer on CAN, press Yes if you agree. A
+  controller that is not heard, or a fault, is named and suggests No.
+  A reading that is fine now does not outrank a log's warning on the same check:
+  what comes and goes was there when the log saw it. A SPARK that is not heard
+  reports no fault, so with one silent the fault reading says nothing. The
+  simulator gives none of these: the library counts every simulated controller
+  as heard. Run diagnostics is unchanged: a suggestion is not a finding.
+  Tried against the simulator before that last rule went in: all six pages showed
+  their reading and fit a 1536 by 740 window by finger. The first wording made
+  one page 5 pixels too tall, so the two checks that ask "on CAN, with no faults"
+  get one line. Not covered: the other 29 pages ask about motion, heat or a hand
+  test, where the robot can only speak when it sees the fault; and the motor that
+  does nothing, where the tool can't know which motor is meant.
   Recommendation: keep.
 
 ## When the robots are back, in order

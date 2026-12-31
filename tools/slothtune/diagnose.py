@@ -3393,11 +3393,88 @@ for _s in SYMPTOMS:
         if _c.get("short") == "Battery 12.5 V at rest":
             _c.setdefault("auto", {})["live"] = ["live-battery-rest"]
 
+# Decision 762: six checks ask what a connected robot shows while it sits still: is every controller heard
+# on CAN, does a SPARK report a fault, is the gyro connected and ready. With a robot connected, 41 Test
+# pages said "Answer from: The robot, live" and 35 of them showed nothing from it: the robot's own checks
+# speak only when something is wrong. These six get the reading itself (live_checks).
+MOMENT_EVIDENCE = {
+    ("pod_not_moving", "Module's controllers on the bus"): ["live-swerve-heard"],
+    ("pod_not_moving", "No faults on that module"): ["live-swerve-faults"],
+    ("can_errors", "Every controller heard"): ["live-can-heard"],
+    ("sim_ok_robot_wrong", "Every SPARK answers, no faults"): ["live-sparks-fine"],
+    ("nothing_moves", "Every SPARK on CAN"): ["live-sparks-fine"],
+    ("gyro", "Gyro connected and ready"): ["live-gyro"],
+}
+for (_sid, _short), _ids in MOMENT_EVIDENCE.items():
+    _c = _named(_sid, _short)
+    assert not (_c.get("auto") or {}).get("live"), (_sid, _short)
+    _c.setdefault("auto", {})["live"] = list(_ids)
+
 LIVE_REST_V = 12.5          # those checks' own line: "12.5 V or more at rest"
 LIVE_MODES = ("DISABLED", "TELEOP", "AUTO", "TEST", "UTILITY")
 
 
-def live_checks(live, battery=True, settings=None):
+def _some(names, most=3):
+    """Names as a sentence holds them: "a", "a and b", "a, b, c and 2 more"."""
+    names = list(names)
+    shown, more = names[:most], len(names) - most
+    if more > 0:
+        return ", ".join(shown) + f" and {more} more"
+    return shown[0] if len(shown) == 1 else ", ".join(shown[:-1]) + " and " + shown[-1]
+
+
+def _moment_checks(live, names=None):
+    """Decision 762: what the robot shows at this moment about things that come and go, as live_checks'
+    readings. Each is "ok" or "warn" (a suggestion, never an answer) and carries ``moment``: fine now is
+    not fine an hour ago, so a log's warning on the same check outranks it (evaluate).
+
+    ``live-can-heard``: every motor controller the robot's code watches (the Motors tab's rows) is heard
+    on CAN, or which are not. ``live-swerve-heard``: the same for the swerve modules' drive and steering
+    controllers (``names``: the modules). ``live-swerve-faults``: no module's line has a fault, or which
+    do. ``live-sparks-fine``: every watched controller is heard and none has a fault or a failure now, or
+    what is not so, for the checks that ask both in one question.
+    ``live-gyro``: the gyro says connected and ready, or what it says. Nothing for a reading the robot
+    doesn't publish (code without the library, or an older one). A SPARK that is not heard reports no
+    fault (decision 492: its fault frame has timed out), which is not "no fault": with one of them silent
+    and no fault told, ``live-swerve-faults`` says nothing."""
+    out, names = [], list(names or ())
+
+    def say(cid, bad, fine):
+        out.append({"id": cid, "level": "warn" if bad else "ok", "title": bad or fine, "moment": True})
+
+    rows = [m for m in live.get("motors") or [] if m.get("name") and m.get("present") in (0, 1)]
+    swerve = [m for m in rows if m["name"] in {f"{n} {part}" for n in names for part in ("drive", "steer")}]
+    def silent(part):
+        off = [m["name"] for m in part if m["present"] == 0]
+        return off and f"{_some(off)} {'does' if len(off) == 1 else 'do'} not answer on CAN"
+
+    if rows:
+        say("live-can-heard", silent(rows), f"All {len(rows)} motor controllers in the Motors tab answer on CAN")
+    if swerve:
+        say("live-swerve-heard", silent(swerve), f"All {len(swerve)} swerve motor controllers answer on CAN")
+    faults = [str(f or "") for f in live.get("faults") or []]
+    if names and len(faults) == len(names):
+        bad = [f"{n}: {f}" for n, f in zip(names, faults) if f]
+        if bad or not silent(swerve):
+            say("live-swerve-faults", bad and "A fault on " + "; ".join(bad), "No swerve SPARK reports a fault")
+        told = {r.get("name"): ", ".join(r.get("faults") or ()) for r in live.get("sticky") or [] if r.get("name")}
+        for m in rows:
+            if m.get("flags") and not told.get(m["name"]):
+                told[m["name"]] = str(m["flags"])
+        bad = [f"{n}: {f}" for n, f in told.items() if f] or bad
+        wrong = [x for x in (silent(rows), bad and "A fault on " + "; ".join(bad)) if x]
+        if rows and (wrong or all(m["name"] in told for m in rows)):
+            say("live-sparks-fine", "; ".join(wrong),
+                f"All {len(rows)} motor controllers in the Motors tab answer on CAN, with no faults")
+    gyro = [str(x or "") for x in live.get("gyro") or []]
+    if len(gyro) >= 4:
+        bad = gyro[1] != "connected" or gyro[2] != "ready" or bool(gyro[3])
+        say("live-gyro", bad and "The gyro says: " + ", ".join(x for x in gyro[1:4] if x),
+            "The gyro is connected and ready")
+    return out
+
+
+def live_checks(live, battery=True, settings=None, names=None, hardware=True):
     """Decisions 479 and 480: what the robot itself says right now (one ``link.RobotLink.live()``
     snapshot) as evidence a check reads: ``[{"id", "level", "title"}]``, the network check's levels.
 
@@ -3407,7 +3484,10 @@ def live_checks(live, battery=True, settings=None):
     never answers. Nothing while enabled (that is not at rest), with ``battery`` false (a simulated
     battery is not a battery), or from a robot that doesn't say.
     ``live-spark-settings`` (decision 555): ``settings`` is sparkset.of_robot's comparison. "fail" for a SPARK
-    that says it has other settings than the files or its three twins, "warn" when a whole kind does."""
+    that says it has other settings than the files or its three twins, "warn" when a whole kind does.
+    Decision 762: and :func:`_moment_checks`' readings (``names``: the swerve modules, as the robot names them).
+    None of those with ``hardware`` false (the simulator): the library counts every simulated controller as
+    heard and its gyro is always ready, so "all heard" there is not something the robot found out."""
     live = live or {}
     out, mode = [], live.get("mode")
     if mode == "ESTOP":
@@ -3427,7 +3507,7 @@ def live_checks(live, battery=True, settings=None):
         out.append({"id": "live-spark-settings", "level": "fail" if fails else "warn" if told else "ok",
                     "title": ". ".join(fails or [t for _, t in told]) or f"The {settings['compared']} swerve SPARKs say they have "
                              + ("the files' settings" if settings["files"] else "the same settings as each other")})
-    return out
+    return out + (_moment_checks(live, names) if hardware else [])
 
 
 # Decision 467: a fix that is one true/false setting is flipped from the check itself, through the
@@ -4042,6 +4122,8 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
     reading that fails answers "no" like any other evidence. One that warns gives ``suggest = "no"``,
     and one that is fine ``suggest = "yes"``, both with ``suggest_by = "live"`` and the reading as the
     ``evidence``. What the robot says now outranks a warning from an older log on the same check.
+    Decision 762: except a reading of something that comes and goes (``moment``: a controller on CAN, a
+    fault) that is fine now: the log's warning stands.
     Decision 601: ``unread`` is yagslcfg.not_judged: the config checks that had nothing to read. A question
     they were to settle gets no suggestion, and ``not_judged`` says why.
     Decision 687: ``net_before`` is ``{check: {"ids": [...], "ran": bool}}``, for the checks a fix was marked
@@ -4103,6 +4185,9 @@ def evaluate(symptom_id, lint_findings=(), monitor_flags=(), net=None, live=None
         hits += new
         seen = [now[x] for x in auto.get("live", []) if x in now]
         hits += [x["title"] for x in seen if x["level"] == "fail"]
+        # Decision 762: "fine right now" is never said over a log's warning about something that comes and goes.
+        if seen and all(x["level"] == "ok" and x.get("moment") for x in seen) and any(x in net_warn for x in asks):
+            seen = []
         if auto:
             if hits:
                 c["auto_answer"] = "no"

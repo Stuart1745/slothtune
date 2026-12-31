@@ -5672,11 +5672,19 @@ def _module_ids():
 
 def _live_evidence():
     """Decisions 479 and 480: what the robot itself says right now, for Troubleshoot's checks (E-stopped;
-    the battery at rest). Nothing when not connected; a simulated battery is not read."""
+    the battery at rest). Nothing when not connected; a simulated battery is not read.
+    Decision 762: and what it shows at rest: every controller heard on CAN, no faults, the gyro ready. Not
+    from the simulator, which has none of that hardware to read."""
     try:
         if S.link and S.link.is_connected():
             live = S.link.live()
-            return diagnose.live_checks(live, battery=S.target != "sim", settings=_spark_settings(live.get("motors")))
+            try:
+                names = list(S.link.robot_info()["modules"])
+            except Exception:  # noqa: BLE001 - without the names, the readings that need none are still given
+                names = []
+            real = S.target != "sim"
+            return diagnose.live_checks(live, battery=real, settings=_spark_settings(live.get("motors")),
+                                        names=names, hardware=real)
     except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
         _trace()
     return []
