@@ -79,7 +79,14 @@ const Blinks = (() => {
   const LUMASWITCH = { title: "Luma: LumaSwitch 2 wiring", url: "https://docs.luma.vision/lumaswitch2/wiring/" };
   const P2_POWER = "Check its power: on PoE, its PoE module is fitted and its switch port's red PoE light is on; on its Weidmuller connector, its PDH fuse (5 or 10 A). Never a VRM, never passive PoE.";
   const NAMES = ["CAL", "S1", "S2"];
-  const AT_HOME = "At home that is the access point radio (10.TE.AM.4).";
+  // Decision 759: the access point's address is this robot's, where the team is known (/api/state's robot_team:
+  // the number typed at the top while that robot is wanted, else the project's), as a check says it (746).
+  // With no team known it stays the pattern.
+  const teamNet = () => {
+    const t = parseInt(((typeof App !== "undefined" && App.state) || {}).robot_team, 10);
+    return t > 0 && t <= 25599 ? `10.${Math.floor(t / 100)}.${t % 100}` : "10.TE.AM";
+  };
+  const atHome = () => `At home that is the access point radio (${teamNet()}.4).`;
   const BATTERY = "A radio set up as the access point turns its Wi-Fi off when it sees a robot battery: power it from its own supply.";
 
   const DEVICES = {
@@ -147,8 +154,8 @@ const Blinks = (() => {
         row(L(null), "No power.", { d: "Check its power: the cable from the Radio Power Module, and the module's own power." }),
       ] },
       { title: "SYS", rows: [
-        row(L("green"), "Reaches the field. " + AT_HOME),
-        row(L("green", "blink"), "Can't reach the field (blinking once a second). " + AT_HOME,
+        row(L("green"), () => "Reaches the field. " + atHome()),
+        row(L("green", "blink"), () => "Can't reach the field (blinking once a second). " + atHome(),
           { d: "Check the access point radio is on and set up for this team.", go: { netcheck: true } }),
         row(L("green", "fast"), "Its firmware is being written (20 times a second).", { d: "Leave it powered until it finishes." }),
         row(L("green", "fast"), "First boot, after new firmware or a reset (50 times a second).", { d: "Wait." }),

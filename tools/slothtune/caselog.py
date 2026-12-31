@@ -41,8 +41,28 @@ RESULTS = {"fixed": "Fixed", "not_fixed": "Not fixed"}
 KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "faults", "close", "reopen", "pickup")
 
 
+_READ = {}   # decision 760: a file as it was last parsed, {path: ((size, time), every row)}
+
+
 def _rows(path=None, now=None):
-    return flaglog.read(path or CASES, now, KEEP_DAYS)
+    """Every entry no older than KEEP_DAYS, oldest first.
+
+    Decision 760: one press on a walk looks its case up four to six times, and each look parsed the whole file.
+    The file is parsed again only when its size or its time has changed (every entry added grows it). What a
+    look gets is unchanged: the age limit is applied at each look, to a list of its own, and _build copies
+    each entry it keeps, so nothing a caller does to a case reaches the rows held here."""
+    p = path or CASES
+    try:
+        st = os.stat(p)
+    except OSError:
+        _READ.pop(p, None)
+        return []
+    key = (st.st_size, st.st_mtime_ns)
+    hit = _READ.get(p)
+    if hit is None or hit[0] != key:
+        hit = _READ[p] = (key, flaglog.read(p, now, float("inf")))
+    since = (now or time.time()) - KEEP_DAYS * 86400.0
+    return [r for r in hit[1] if r["t"] >= since]
 
 
 def _id(now, taken):

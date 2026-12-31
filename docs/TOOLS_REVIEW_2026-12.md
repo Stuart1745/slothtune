@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 758)
+## Through the night (2026-12-26 to 31, decisions 475 to 760)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2686,6 +2686,26 @@ they are seeing and walking them through testing and fixing the problem with del
   current, without where the limit is or what to do about it. It now says to
   check it in physicalproperties.json, lower it if it is higher than the slip
   test's number, and deploy if it changed. Recommendation: keep.
+- **759. The status lights name this robot's access point.** The radio's two SYS
+  rows ended "At home that is the access point radio (10.TE.AM.4)", the one
+  address in a walk that 746 left as a pattern. With the team known the row says
+  10.17.45.4 for team 1745, by the same rule as the checks: the number typed at
+  the top while that robot is wanted, else the project's. With no team known it
+  stays the pattern. The tips and the lessons still write 10.TE.AM, on purpose:
+  they explain the pattern, and each gives a worked team beside it.
+  Recommendation: keep.
+- **760. A press parses the saved cases once, not five times.** Every answer, note
+  and fix on a walk looks its case up in the file of saved cases, four to six
+  times a press, and each look parsed the whole file. Found because the page walks
+  that test Troubleshoot had written 59,000 lines there, and a full walk had gone
+  from 20 minutes to 40: one look took about a second. A season's cases are a few
+  thousand lines, about a tenth of a second a look by the same measure, so a
+  pause of half a second after every answer by the end of a season. The file is
+  now parsed again only when its size or its time has changed, which every entry
+  added does. What a look returns is unchanged: the age limit is applied at each
+  look, and each look gets copies of its own. On the 59,000-line file a look is
+  0.13 to 0.22 s after the first. Each look still builds every case to find one:
+  not changed here. Recommendation: keep.
 
 ## When the robots are back, in order
 

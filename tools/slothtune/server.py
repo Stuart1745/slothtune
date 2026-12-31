@@ -1549,6 +1549,9 @@ def api_state(_):
           "relinked": S.relinked,
           # Decision 160: Tune's "Run on" names the robot it runs on ("Robot 1745"), from the project.
           "team": L.team_from_project(S.project.path) if S.project else None,
+          # Decision 759: the team whose addresses the page writes out (the status lights' access point): the
+          # number typed at the top while that robot is wanted, else the project's, as the checks use (746).
+          "robot_team": _robot_team(),
           # The FRC year the project is written for ("2027_alpha7" is 2027): the words that changed
           # between years follow it (2027's Driver Station says Utility where 2026's says Test).
           "year": _project_year(S.project)}
