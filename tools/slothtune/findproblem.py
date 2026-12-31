@@ -29,7 +29,10 @@ STOP = frozenset(
 
 # Decision 717: two words that mean one thing are joined before the words are split. "Won't turn on" is
 # about power, not about turning: read word by word it found the motor that won't turn.
-PHRASES = ((re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|start|power)(?:s|ed|ing)? up)\b"), "poweron"),
+PHRASES = (# Decision 739, and before the next one on purpose: lights that won't turn on are the LEDs, not the robot's power.
+           (re.compile(r"\b(lights?|leds?|strip) (?:wont|dont|doesnt|didnt|not|never|arent|isnt) "
+                       r"(?:turn(?:ing)? on|light(?:ing)? up|com(?:e|ing) on)\b"), r"\1 dark"),
+           (re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|start|power)(?:s|ed|ing)? up)\b"), "poweron"),
            # Decision 722: a part that fell off or came loose did not "fall" the way an arm sags or a robot tips.
            (re.compile(r"\b(?:fell|fall|falls|falling|came|come|comes|coming|pop|pops|popped|popping) "
                        r"(?:off|loose|apart|undone|unplugged)\b"), "cameloose"),
@@ -37,7 +40,41 @@ PHRASES = ((re.compile(r"\b(?:(?:turn|power|switch)(?:s|ed|ing)? on|(?:boot|star
            (re.compile(r"\b(arm|elevator|lift|wrist|pivot|climber|shooter|turret|mechanism|motor)((?: \w+){0,2}) "
                        r"(?:wont|doesnt|didnt|not|isnt|cant|never|stopped) (?:move|moving|budge|go|going)\b"), r"\1\2 mechstuck"),
            # Code that keeps restarting is a crash; a robot that keeps restarting is its power.
-           (re.compile(r"\b(?:code|program) (?:keeps? |kept |is |just )?(?:restart|reboot|reset|crash)(?:s|es|ed|ing)?\b"), "codecrash"),)
+           (re.compile(r"\b(?:code|program) (?:keeps? |kept |is |just )?(?:restart|reboot|reset|crash)(?:s|es|ed|ing)?\b"), "codecrash"),
+           # Decision 739: said in two or three words, each of which means something else alone. "Turned off"
+           # is not turning, "not fast" is not fast, "flipped over" is not reversed, "spin out" is not a wheel
+           # running backwards, and "not showing up" was three words that count for nothing.
+           (re.compile(r"\bturn(?:s|ed|ing)? (?:it |the robot |robot )?back on\b"), "backon"),
+           (re.compile(r"\b(?:turn|shut|power|switch)(?:s|es|ed|ing|ting)? (?:itself |it self )?(?:off|down)\b"), "shutoff"),
+           (re.compile(r"\b(?:not|isnt|arent|doesnt|wont|never|stopped) (?:showing|show|shows|showed) up\b"), "notfound"),
+           (re.compile(r"\bpush(?:es|ed|ing)? (?:the |my |our |new )?code\b"), "deploy"),
+           (re.compile(r"\b(?:not|isnt|arent) (?:very |that |as )?fast(?: enough)?\b|\bfast enough\b"), "slow"),
+           (re.compile(r"\b(?:almost|nearly) (?:flip(?:s|ped|ping)?|fell|fall(?:s|ing)?|tip(?:s|ped|ping)?)(?: over)?\b"
+                       r"|\b(?:flip(?:s|ped|ping)?|fall(?:s|ing)?|fell|tip(?:s|ped|ping)?) over\b"), "tips"),
+           (re.compile(r"\b(?:move|drive|roll|creep|turn|spin)(?:s|d|ed|ing)? (?:\w+ ){0,2}?(?:on its own|by itself|by themselves|on their own)\b"), "creeps"),
+           (re.compile(r"\bspin(?:s|ning)? out\b|\bburn(?:s|ing|ed|t)? ?outs?\b|\bpeel(?:s|ing|ed)? out\b"), "wheelspin"),
+           (re.compile(r"\bstuck (?:pointing|pointed|facing|aimed|turned)\b"), "wontsteer"),
+           (re.compile(r"\b(module|pod)s? (?:wont|dont|doesnt|didnt|not|isnt|cant|never|stopped) (?:turn|rotat|steer)(?:s|e|es|ed|ing)?\b"), r"\1 wontsteer"),
+           (re.compile(r"\b(wheel)s? (?:wont|dont|doesnt|didnt|not|isnt|cant|never|stopped) steer(?:s|ing)?\b"), r"\1 wontsteer"),
+           # A wheel that does not spin is not a wheel that spins the wrong way.
+           (re.compile(r"\b(?:wont|dont|doesnt|didnt|not|arent|isnt|never|stopped) spin(?:s|ning)?\b"), "nospin"),
+           # "Lost" alone is power as often as it is the radio: only "lost comms" is the connection.
+           (re.compile(r"\b(?:lost|lose|loses|losing|drop|drops|dropped|dropping) (?:the |our )?"
+                       r"(?:comms?|connection|communications?|signal|link)\b"), "disconnects"),
+           (re.compile(r"\b(?:in the )?middle of (?:a |the |our )?match\b|\bmid ?match\b"), "midmatch"),
+           (re.compile(r"\bstop(?:s|ping)? and (?:go|goes|start|starts)\b|\bstart(?:s|ing)? and stop(?:s|ping)?\b"), "choppy"),
+           (re.compile(r"\b(?:with no|with zero|without any|without) inputs?\b"), "letgo"),
+           (re.compile(r"\b(?:cant|cannot|wont|doesnt|didnt|not|unable to) (?:find\b|reach(?= (?:the |our |my )?"
+                       r"(?:robot|rio|roborio|radio|network|device|controller|spark|camera)\b))"), "notfound"),
+           (re.compile(r"\blet(?:s|ting)? go\b|\bhands off\b|\b(?:not|without|nobody|no one|arent|isnt) touching\b"
+                       r"|\b(?:nobody|no one|noone) (?:is |are )?(?:driving|controlling|moving)\b"), "letgo"),
+           (re.compile(r"\b(?:drive|drives|driving|go|goes|going) (?:in a |in |on a )?straight(?: line)?\b"), "straight"),
+           # An arm that won't hold still shakes; a robot that won't hold still creeps.
+           (re.compile(r"\b(arm|elevator|lift|wrist|pivot|climber|shooter|turret|mechanism)((?: \w+){0,2}) "
+                       r"(?:wont|doesnt|dont|cant|not|never) (?:hold|stay|sit|stand|keep) still\b"), r"\1\2 wobbles"),
+           (re.compile(r"\b(?:wont|doesnt|dont|cant|not|never) (?:hold|stay|sit|stand|keep) still\b"), "holdstill"),
+           (re.compile(r"\bhold(?:s|ing)? (?:its |the |a |in )?(?:position|place|angle|height)\b"), "holding"),
+           (re.compile(r"\btak(?:e|es|ing) (?:a while|forever|a long time|too long|so long|ages)\b"), "slow"),)
 
 # A student's word -> the words the problems use. Both sides are stemmed before they are compared.
 ALSO = {
@@ -47,7 +84,7 @@ ALSO = {
     "indexer": "intake roller", "feeder": "intake roller", "pickup": "intake", "jammed": "jam",
     "flywheel": "shooter", "turret": "arm mechanism",
     "vibrate": "shake buzz", "wobble": "shake", "jitter": "shake twitch", "oscillate": "shake", "rattle": "shake buzz",
-    "bounce": "shake overshoot", "jerk": "jerky lurch", "stutter": "jerky stutter",
+    "bounce": "shake overshoot", "jerk": "jerky lurch", "stutter": "jerky stutter", "choppy": "jerky stutter",
     "dead": "nothing", "broken": "nothing", "stuck": "nothing jam", "frozen": "nothing", "unresponsive": "nothing",
     "weak": "slow weak", "sluggish": "slow", "laggy": "slow lag", "delay": "lag slow",
     "disconnect": "communication connect", "connection": "communication connect", "comms": "communication",
@@ -61,7 +98,8 @@ ALSO = {
     "trigger": "button stick", "bumper": "button",
     "light": "led", "rgb": "led", "blinkin": "led",
     "vision": "camera", "apriltag": "camera tag", "tag": "camera", "photonvision": "camera", "limelight": "camera",
-    "navx": "gyro", "imu": "gyro", "heading": "gyro field",
+    "navx": "gyro", "imu": "gyro", "heading": "gyro field", "facing": "gyro field", "yaw": "gyro field",
+    "collision": "hit wall", "impact": "hit wall", "rammed": "hit wall",
     "autonomous": "auto", "path": "auto", "pathplanner": "auto",
     "hot": "hot heat", "overheat": "hot", "smoke": "hot", "burn": "hot", "warm": "hot",
     "upload": "deploy", "download": "deploy", "build": "deploy build", "compile": "build deploy",
@@ -75,37 +113,54 @@ ALSO = {
 
 # Words a student uses for a problem that its own title and description don't have.
 WORDS = {
-    "no_comms": "connect connection red ping radio wifi offline poweron",
-    "nothing_moves": "poweron",
-    "motor_dead": "dead spin spins spinning turn turning run running stuck mechstuck",
-    "robot_wrong_direction": "backwards backward reversed inverted opposite direction",
+    "no_comms": "connect connection red ping radio wifi offline poweron notfound link comms comm ethernet tether tethered",
+    "nothing_moves": "poweron nospin sits sitting",
+    "motor_dead": "dead spin spins spinning turn turning run running stuck mechstuck barely hardly nospin weak",
+    "robot_wrong_direction": "backwards backward reversed inverted opposite direction flipped swapped mirrored",
+    "pod_wrong_direction": "crooked angled misaligned alignment offset degrees",
+    "pod_not_moving": "stuck frozen locked wontsteer",
+    "wheel_slip": "wheelspin burnout burnouts peel carpet grip traction",
+    "creeps_when_idle": "creeps idle letgo release released crawl crawls crawling holdstill",
+    "field_relative_wrong": "facing yaw oriented orientation",
+    "always_robot_centric": "oriented orientation",
+    "pod_drifts": "alignment gradually",
+    "gear_ratio": "farther further distance far twice half double",
+    "skew_when_rotating": "slides rotates rotating",
+    "twitchy": "twitchy fast sensitive touchy jumpy",
+    "drive_encoder": "velocity",
+    "after_event": "comp competition school home shop regional",
+    "auto_inaccurate": "autonomous miss misses missed short",
+    "switch_wrong": "sensor true false triggered triggering pressed beam break tripped trips stuck",
+    "hit_wall": "collision impact rammed bumped slammed died die dead shutoff",
+    "jerky": "lag lags laggy lagging choppy freeze freezes froze hangs pauses latency delay delayed",
     "drives_sideways": "drift drifts strafe strafes crab",
     "wont_drive_straight": "curve curves veers pulls straight crooked arc circle circles",
-    "robot_slow": "slow slower sluggish speed",
+    "robot_slow": "slow slower sluggish speed forever",
     "sim_ok_robot_wrong": "sim simulation real",
-    "comms_drops": "disconnect disconnects disconnecting connection drops lag radio wifi",
-    "no_robot_code": "crash crashes crashed crashing exception code red codecrash",
+    "comms_drops": "disconnect disconnects disconnecting connection drops lag lags laggy lagging radio wifi comms freeze freezes froze "
+                   "latency packet midmatch spotty intermittent flaky delay delayed",
+    "no_robot_code": "crash crashes crashed crashing exception code red codecrash run runs running",
     "wont_enable": "enable disabled estop",
     "cuts_out": "brownout battery voltage power dies resets breaker breakers tripped trips fuse restarts restarting "
-                "reboots rebooting loose cameloose wire wires wiring",
+                "reboots rebooting loose cameloose wire wires wiring died die dead dying shutoff midmatch",
     "button_wrong": "joystick controller gamepad xbox trigger bumper",
-    "leds_dark": "lights led strip blinkin",
-    "camera": "vision apriltag tag tags photonvision see sees seeing detect detects",
-    "gyro": "navx imu heading",
+    "leds_dark": "lights led strip blinkin dark",
+    "camera": "vision apriltag tag tags photonvision limelight see sees seeing detect detects lag laggy latency delay",
+    "gyro": "navx imu heading facing yaw detect detected",
     "mechanism_sags": "falls fall fell sinks slides droops gravity hold holding stay stays down",
-    "mechanism_shaky": "vibrates wobbles bounces oscillates jitters",
-    "mechanism_off": "stops short target setpoint position stuck mechstuck",
-    "twitchy": "fast sensitive touchy jumpy",
-    "robot_tips": "tip tips tipping tipped tippy topple rock rocks rocking wheelie wheelies fell over lean leans heavy",
-    "shots_vary": "shot shots inconsistent consistent vary varies miss misses missed land lands scatter spread between",
+    "mechanism_shaky": "vibrates wobbles bounces oscillates jitters hunts hunting",
+    "mechanism_off": "stops short target setpoint position angle height stuck mechstuck reach reaches",
+    "robot_tips": "tip tips tipping tipped tippy topple rock rocks rocking wheelie wheelies fell over lean leans heavy flipped flip",
+    "shots_vary": "shot shots shoot shoots shooting inconsistent consistent vary varies miss misses missed land lands scatter spread between",
     "intake_jams": "intake intakes roller rollers conveyor indexer feeder pickup pick picks jam jams jammed stuck piece ball",
     "motor_hot": "overheats smoke burning warm",
     "new_noise": "noise noises noisy sound sounds loud louder grind grinds grinding click clicks clicking pop pops popping "
                  "squeal squeals squealing squeak squeaks squeaking squeaky rattle rattles rattling whine whines whining "
                  "scrape scrapes scraping knock knocks knocking clunk clunks crunch crunching ratchet ratcheting chain "
                  "gearbox skipping loose cameloose",
-    "wont_deploy": "upload build compile gradle",
-    "can_errors": "canbus loose cameloose wire wires wiring",
+    "wont_deploy": "upload build compile gradle deploy onto fails fail failed failing",
+    "wrong_after_restart": "backon",
+    "can_errors": "canbus loose cameloose wire wires wiring notfound missing hardware client",
 }
 
 # Decision 721: two things a student types about are answered by a lookup, not by a problem's walk: what a

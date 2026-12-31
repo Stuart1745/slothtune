@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 738)
+## Through the night (2026-12-26 to 31, decisions 475 to 739)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2408,6 +2408,35 @@ they are seeing and walking them through testing and fixing the problem with del
   by mouse and by finger: nothing cut, nothing wider than
   the window, no errors. Not tried on a robot's own network, where the lines are about
   today's session: the first-day row for the report asks about it.
+  Recommendation: keep.
+- **739. The box under Start here knows more of the words students type.** A student
+  who can't place what they see in the six groups types it instead. 517 ways a student
+  might type one of the 48 problems were written down, in five sets. The box as it was
+  put the right problem first for 391 of them and among the first three for 468, and
+  did not list it at all for 33. "Robot turned off" found the motor that does nothing,
+  "not fast enough" found the driving that is twitchy, "robot flipped over" found the
+  arm that shakes, "push code" found the robot that drives sideways when pushed
+  forward, and "not showing up" found nothing, because each of its words counts for
+  nothing alone. Now 472 are first, 514 are among the first three, 1 is not listed, and
+  none of the 517 stands lower than it did. Two things were added. Twenty-four phrases
+  of two or three words are read as one thing (turned off, not fast enough, flipped
+  over, spin out, moves on its own, lost comms, in the middle of a match, takes
+  forever, won't hold still). And the words students use for a problem that its own
+  title doesn't have went from 242 words for 27 problems to 406 for 43.
+  Each set was scored before its own words were added, which is the measure of what
+  the list does for a phrasing it has never seen, and it is a plain one. The third set,
+  after the first two sets' words, was unchanged: 79 of 105 first before and after. The
+  fourth, after three sets, went from 82 to 84 of 107 first and from 101 to 99 among
+  the first three. The fifth, after four, went from 81 to 90 of 107 first and from 98
+  to 105 among the first three. So the list knows what it has been taught, and it began
+  to carry over to new phrasings only once it held some four hundred. A word added for
+  one phrasing also cost another its place more than a dozen times on the way ("spin"
+  for a wheel that runs backwards took "wheels spin in place" from the wheels that
+  slip). Each was caught by the sets and taken back or made a phrase, and the table of
+  517 is now a test, so the next word added is weighed against all of them. Ranking
+  another way was tried too (rarer words counting for more; the most typed words held
+  first): no better on any set, so the ranking is as it was. All 517 phrasings were
+  written for this, not typed by students: the first-day row asks for the real ones.
   Recommendation: keep.
 
 ## When the robots are back, in order

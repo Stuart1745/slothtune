@@ -62,7 +62,7 @@ class Words(unittest.TestCase):
         self.assertEqual(F.terms("code keeps restarting"), ["codecrash"])
         self.assertEqual(F.terms("robot keeps restarting"), ["restart"])
         self.assertEqual(F.terms("chain fell off"), ["chain", "cameloos"])
-        self.assertEqual(F.terms("robot fell over"), ["fell", "over"])
+        self.assertEqual(F.terms("robot fell over"), ["tip"])   # decision 739: fell over is tipping, not a part that fell off
         self.assertNotIn("mechstuck", F.terms("arm moves but the elevator is slow"))
 
     def test_what_was_found_before_is_still_found(self):
