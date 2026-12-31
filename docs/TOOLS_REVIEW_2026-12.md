@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 748)
+## Through the night (2026-12-26 to 31, decisions 475 to 749)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2579,6 +2579,19 @@ they are seeing and walking them through testing and fixing the problem with del
   shortened: one question, five how-tos and nine fixes over 30 words, most of them a
   list in brackets, where a split would change the numbered steps. Recommendation:
   keep.
+- **749. A step of a fix does one thing.** The page numbers a fix's sentences, and
+  a fix of one sentence gets no numbers. Nineteen fixes held two or three things to
+  do in one sentence, joined by a semicolon or commas: "Give it time to boot; reseat
+  that cable at both ends" read as one step. Each thing to do is its own sentence
+  now, so the page numbers it, and no fix went past four steps. An either-or ("rolling
+  backward, flip ...; rolling forward, capture ...") is two steps that each start
+  with If. Four of the nineteen changed the code or a file without saying where or
+  to deploy, in words the rule of 744 does not look for: measured module locations
+  now go, halved and in inches, into each module file's location with its sign, and
+  slower status frames are deployed. A test holds two rules: no step joins things to
+  do with a semicolon, and none lists three. Not done: a step of two things joined
+  by "and" ("Seat it and tug") is still one step, and the fixes that say only to
+  lower or raise a current limit do not say where. Recommendation: keep.
 
 ## When the robots are back, in order
 

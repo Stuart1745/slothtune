@@ -328,8 +328,8 @@ SYMPTOMS = [
                   FIELD,
                   "That wheel is being dragged backward by the other three: it points 180° from where the code thinks, or its "
                   "drive motor is inverted. On blocks this always reads fine: a brushless motor's encoder counts with its motor.",
-                  "On blocks, watch its tire (the check before this one): rolling backward, flip inverted.drive in its "
-                  "module file; rolling forward, capture its offset again. Deploy the code.",
+                  "On blocks, watch its tire (the check before this one). If it rolls backward, flip inverted.drive in its "
+                  "module file. If it rolls forward, capture its offset again. Deploy the code.",
                   None, {"monitor": ["drive_backwards"]}, tier=2, short="Speed sign matches the command"),
         ],
     },
@@ -448,8 +448,8 @@ SYMPTOMS = [
                   DISABLED,
                   "The locations are in the wrong units, or measured from the frame rail rather "
                   "than the wheel's axle.",
-                  "Measure axle center to axle center front-to-back and side-to-side, halve each, "
-                  "and write them in inches.",
+                  "Measure axle center to axle center, front to back and side to side. Halve each. Put the halves, in inches, "
+                  "in each module file's location, keeping its sign. Deploy the code.",
                   None, {"lint": ["location_units"]}, tier=1, short="Locations in inches"),
             check("Rolling one wheel at a time by hand, does only that corner's Speed move in the Live "
                   "view?",
@@ -513,7 +513,7 @@ SYMPTOMS = [
                   DISABLED,
                   "The gyro is drifting.",
                   "Keep the robot completely still for the first few seconds after power-on while "
-                  "the navX calibrates; check it is mounted solidly.",
+                  "the navX calibrates. Check it is mounted solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}}, tier=2, short="Heading steady for a minute"),
             check("After an auto has set the robot's position on the red alliance, does stick forward "
                   "still drive away from the driver?",
@@ -837,7 +837,7 @@ SYMPTOMS = [
             check("On blocks, does every module need about the same voltage to start turning?",
                   "Run the Feedforward test on blocks. It compares kS per module.", BLOCKS,
                   "One module is binding.",
-                  "Spin it by hand against the others; fix the drag.",
+                  "Spin it by hand against the others. Fix the drag.",
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}, tier=2, short="Same voltage to start, all four"),
             check("Does the measured kV match the motor physics (within 15%)?",
                   "Run the Feedforward test on the floor; the report compares kV with the theoretical value.",
@@ -895,7 +895,7 @@ SYMPTOMS = [
                   LAPTOP,
                   "The robot knew it was off, so it didn't follow the path: PathPlanner ends a path when its time is up, "
                   "wherever the robot is.",
-                  "Measure the feedforward (the Feedforward test in Tune drive train), start on a fresh battery, and lower "
+                  "Measure the feedforward (the Feedforward test in Tune drive train). Start each auto on a fresh battery. Lower "
                   "the path's speed and acceleration limits in PathPlanner to what the robot can do. Deploy the code.", None,
                   {"log": "ends"}, tier=1, short="It followed the path"),
             check("Does the code mirror its paths for red, and only for red?",
@@ -1179,8 +1179,8 @@ SYMPTOMS = [
                   "module by hand a full turn.", DISABLED,
                   "Something catches once a turn: a chipped gear or bevel gear, a loose pinion, a wheel or "
                   "bolt rubbing, a dry or broken bearing, a rock in the tread.",
-                  "Open that module: replace the damaged gear or bearing, tighten the pinion and the wheel's "
-                  "bolts, clear the tread.", None, None, None, tier=2, short="Wheels turn freely by hand"),
+                  "Open that module and find what catches. Replace a damaged gear or bearing. Tighten the pinion and the wheel's "
+                  "bolts. Clear the tread.", None, None, None, tier=2, short="Wheels turn freely by hand"),
             check("Robot disabled, does a wiggle of each SPARK's power and CAN plugs leave every SPARK "
                   "on CAN, with no resets?",
                   "Wiggle the Powerpoles and CAN plugs while someone watches the Live view.", DISABLED,
@@ -1215,7 +1215,7 @@ SYMPTOMS = [
             check("Is the CAN bus under 70% busy?",
                   "Run the network check after a hard drive or a match: it reads it from the newest Driver Station log.", FIELD,
                   "A busy bus delivers commands and readings late, so motors act late.",
-                  "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
+                  "Slow the status frames the code never reads (REVLib's signals settings) and deploy. Check for a bad "
                   "CAN joint that makes devices resend.", NETCHECK, {"net": ["dslog-can"]}, SEE_CAN,
                   tier=3, short="CAN bus under 70%"),
             check("In an auto, does the robot's pose move smoothly, without jumps?",
@@ -1240,7 +1240,7 @@ SYMPTOMS = [
                   "whose motors differ.", DISABLED,
                   "A ratio nobody sells is usually a typo, and it scales every distance and speed. Modules with "
                   "different motors can't share one ratio and one set of gains.",
-                  "Count the pinion and spur teeth and put that ratio in physicalproperties.json; give all four "
+                  "Count the pinion and spur teeth and put that ratio in physicalproperties.json. Give all four "
                   "modules the same motors, or the type each really has. Deploy the code.", None,
                   {"lint": ["drive_ratio_not_sold", "modules_mixed_drive_types", "modules_mixed_steer_types"]},
                   tier=1, short="Ratios and motors are real"),
@@ -1601,7 +1601,7 @@ SYMPTOMS = [
                   "not move until the motor does.", DISABLED,
                   "Slack (backlash): the motor turns a little before the mechanism follows. The loop pushes across "
                   "the gap, lands too far and pushes back, over and over.",
-                  "Take the slack out: tension the chain or belt, tighten set screws and clamping hubs, replace a "
+                  "Tension the chain or belt, and tighten set screws and clamping hubs. Replace a "
                   "worn hex bore or a chewed gear. Lower kP and kD for slack that has to stay.",
                   None, tier=2, short="No slack in its drive",
                   figure={"src": "img/ts/drive-slack.svg",
@@ -1978,7 +1978,7 @@ SYMPTOMS = [
                   "robot sits still at boot, and the heading starts from wherever it faced.",
                   DISABLED,
                   "The gyro calibrated while moving, or zeroed facing the wrong way.",
-                  "Power on with the robot still; face it away from the driver station and press "
+                  "Power on with the robot still. Face it away from the driver station and press "
                   "the zero-gyro button.",
                   {"type": "troubleshoot", "symptom": "field_relative_wrong"}, tier=1, short="Still, facing away at power-on"),
             check("Is every absolute encoder reporting cleanly, its cable seated at the SPARK's "
@@ -2064,7 +2064,7 @@ SYMPTOMS = [
                   "about 30 seconds to boot.", DISABLED,
                   "The radio is up but the roboRIO isn't reachable: still booting, or the Ethernet cable between "
                   "the radio's RIO port and the roboRIO is loose.",
-                  "Give it time to boot; reseat that cable at both ends.", NETCHECK, {"net": ["robot-ping"]},
+                  "Give it half a minute to boot. If it still doesn't answer, reseat that cable at both ends.", NETCHECK, {"net": ["robot-ping"]},
                   diagram=SEE_RIO_LINK, tier=1, short="Robot answers",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
             check("Does the firewall let the Driver Station in?",
@@ -2693,7 +2693,7 @@ SYMPTOMS = [
                   "Robot off: look at every CAN joint along the chain. A gentle tug mustn't move one.", DISABLED,
                   "A hit pops a plug that wasn't caught: every device past it drops off CAN, and that "
                   "part of the robot stops.",
-                  "Push each plug until its clip or latch catches; tie the chain down so a hit can't pull it.",
+                  "Push each plug until its clip or latch catches. Tie the chain down so a hit can't pull it.",
                   None, {"monitor": ["module_off_can", "faults"]}, SEE_CAN, tier=2, short="CAN plugs latched",
                   figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
             check("Is the electrical system isolated from the frame: more than 120 ohms from either PDH input "
@@ -2717,7 +2717,7 @@ SYMPTOMS = [
                   "Pushing against a wall stalls all four drive motors. At a high current limit they pull "
                   "the battery below the brownout voltage, and the roboRIO cuts the motors. That voltage is 6.3 V on a "
                   "roboRIO 1 and about 6.75 V on a roboRIO 2.",
-                  "Lower the drive current limit to near the slip current; charge or swap the battery.",
+                  "Lower the drive current limit to near the slip current. Charge or swap the battery.",
                   NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="No brownout at the hit",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
             check("Does the robot code keep running after the hit: Robot Code stays green, no crash in the "
@@ -2828,7 +2828,7 @@ SYMPTOMS = [
                   "Run the network check. It reads it from the newest Driver Station log.", LAPTOP,
                   "A busy bus delivers frames late: commands act late, and readings that come late print as "
                   "timeouts.",
-                  "Slow the status frames the code never reads (REVLib's signals settings); check for a bad "
+                  "Slow the status frames the code never reads (REVLib's signals settings) and deploy. Check for a bad "
                   "CAN joint that makes devices resend.",
                   NETCHECK, {"net": ["dslog-can"]}, SEE_CAN, tier=3, short="CAN bus under 70%"),
         ],
@@ -2940,14 +2940,15 @@ SYMPTOMS = [
                   "Run the Guide's Sensor health step, or the Live view's Gyro check, with the robot "
                   "sitting still.", DISABLED,
                   "The gyro drifts: it calibrated while moving, or it's mounted loosely.",
-                  "Power on with the robot still; mount the gyro solidly.",
+                  "Power on with the robot still. Mount the gyro solidly.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 30}},
                   tier=2, short="Heading steady for a minute"),
             check("Does the spin test show gyro and wheels agreeing?",
                   "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the "
                   "gyro and the wheels.", FIELD,
                   "The gyro's scale, or the module locations, are off.",
-                  "Measure the module locations axle to axle; check the gyro type.",
+                  "Measure axle center to axle center, front to back and side to side. Put half of each, in inches, in each "
+                  "module file's location, keeping its sign. Check the gyro type in swervedrive.json. Deploy the code.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Spin test agrees"),
         ],
     },
@@ -3034,7 +3035,7 @@ SYMPTOMS = [
                   "10.TE.AM.11:5800 (photonvision.local:5800 finds it too, while it is the only camera on).",
                   LAPTOP,
                   "The camera isn't powered, isn't on the robot network, or has another address.",
-                  "Check its power and Ethernet; give it the team's static address.", None,
+                  "Check its power and Ethernet. Give it the team's static address.", None,
                   tier=1, short="PhotonVision page opens"),
             check("Is a Luma P2 powered the way Luma allows: PoE with its PoE module fitted, or its "
                   "Weidmuller connector on a 5 or 10 A fuse, and never from a VRM?",
@@ -3078,7 +3079,7 @@ SYMPTOMS = [
                   "Try to move the camera's mount by hand: it should not give. Then open Calibrate: "
                   "Camera positions and read where it says the camera is.", DISABLED,
                   "A camera that moves, or sits somewhere other than the code thinks, puts every pose off.",
-                  "Fix the mount; measure its position with the tool, save, redeploy.", {"type": "tab", "tab": "calibrate", "panel": "cal-camera", "name": "Camera positions", "why": "its camera steps check it"},
+                  "Fix the mount. Measure its position with the tool. Save it, and deploy the code.", {"type": "tab", "tab": "calibrate", "panel": "cal-camera", "name": "Camera positions", "why": "its camera steps check it"},
                   tier=2, short="Mounted solid, place measured"),
             check("On the field, do vision poses sit close to odometry, with most estimates accepted?",
                   "Open the Live tab and compare the vision poses with odometry. It shows accepted and "
@@ -3187,7 +3188,7 @@ SYMPTOMS = [
                   "Look at the cable at both ends; Live tab, LEDs: \"It reports: connected\".", DISABLED,
                   "Not connected: the robot can't reach it, so it shows nothing the code asks. On "
                   "SystemCore its UART doesn't connect yet: use USB (Lumyn's docs).",
-                  "Seat the cable, check the port the code connects on, and see that the adapter "
+                  "Seat the cable. Check the port the code connects on. See that the adapter "
                   "(docs/LEDS.md) reports connected.",
                   {"type": "tab", "tab": "live", "why": "it shows whether the ConnectorX is connected"},
                   tier=2, short="ConnectorX is connected"),
