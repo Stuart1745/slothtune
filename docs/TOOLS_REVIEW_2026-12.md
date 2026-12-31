@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 732)
+## Through the night (2026-12-26 to 30, decisions 475 to 733)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2313,6 +2313,21 @@ they are seeing and walking them through testing and fixing the problem with del
   controls now: the card comes from a hover or a press and hold, as it does for a button. A
   test runs the page's own rule on a small tree: a press on such a link, on its words or on
   a term inside it opens no card, and a press on a term in a line of text still does.
+  Recommendation: keep.
+- **733. Run diagnostics' findings read as a list again, and fit their place.** Looking for
+  other names shared the way 731's was turned up one more, older and worse. Decision 705's
+  box for typed words ("Or type what you see") had been given the class of a finding in Run
+  diagnostics' list. Since then each finding was drawn by the box's rules: one muted row,
+  with its cause and its fix in columns a word wide. The first of five findings was 293 px
+  tall and the list 1,319 px. The box has its own name now, and a finding is stacked lines
+  again: what was found, where it was read from, the cause, the fix, the problems it shows
+  up as. Under it was a second fault: a finding's headline did not wrap, and held the list
+  511 px wide in a 360 px lane, so every line was cut at the right edge on both screen
+  sizes. The headline now wraps and the list is as wide as its place: none of its 20 lines
+  is cut, by mouse or by finger. Two tests stand guard over every page: no class is laid
+  out two ways in the style sheet, and a class used on two kinds of element is on a list
+  of ones that were looked at (eighteen are one thing on two tags; a new one fails until
+  someone has looked).
   Recommendation: keep.
 
 ## When the robots are back, in order

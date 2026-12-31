@@ -190,7 +190,7 @@ class Page(unittest.TestCase):
 
     def test_its_styles(self):
         self.assertIn(".ts-pick-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; ", CSS)
-        self.assertIn(".ts-find input { width: 280px; max-width: 100%; }", CSS)
+        self.assertIn(".ts-find-box input { width: 280px; max-width: 100%; }", CSS)
 
 
 if __name__ == "__main__":

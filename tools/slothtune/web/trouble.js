@@ -607,7 +607,7 @@ const Trouble = (() => {
       <div class="ts-pick-top"><div>
         <p class="ts-kicker${findMiss() ? " warn-ink" : ""}" id="ts-find-note" role="status">${esc(findNote())}</p>
         <h3 id="ts-pick-h" tabindex="-1" data-tip="trouble.entry">What is the robot doing wrong?</h3></div>
-        <label class="ts-find"><span>Or type what you see</span>
+        <label class="ts-find-box"><span>Or type what you see</span>
           <input type="search" id="ts-find-q" data-tip="trouble.find" placeholder="arm falls, wheel backwards" maxlength="120" autocomplete="off" spellcheck="false" enterkeyhint="search" value="${esc(findQ)}"></label></div>
       <div class="ts-pick-out" id="ts-pick-out">${pickOutHtml()}</div>
       <p class="small ts-board-foot">Know which problem it is? ${whole}.

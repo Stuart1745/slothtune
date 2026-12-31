@@ -2176,6 +2176,10 @@ table.t.ts-flips th, table.t.ts-flips td { padding: 3px 8px; vertical-align: mid
 /* A long list of findings scrolls in its own box, so the problems to open stay under it, not a page away. */
 .ts-finds { margin: 0; padding-left: 20px; display: grid; gap: 8px; max-height: max(160px, calc(var(--work-h) - 470px)); overflow-y: auto; }
 .ts-find { display: grid; gap: 2px; }
+/* Decision 733: a finding is as wide as its place and no wider. A verdict is one line everywhere else; here
+   a long headline held the whole list open (511 px in a 360 px lane), and every line was cut at the right. */
+.ts-finds, .ts-find { grid-template-columns: minmax(0, 1fr); }
+.ts-find .verdict { white-space: normal; }
 
 /* The problem views on a laptop screen (1536x740 up): the heading, then Start here or every problem
    grouped (one at a time: side by side they were two ways in), the whole page exactly the work area.
@@ -2406,8 +2410,10 @@ input.in-6 { width: 6em; } input.in-7 { width: 7em; } input.in-8 { width: 8em; }
 .ts-pick-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 16px; }
 .ts-pick-top > div { display: grid; gap: 6px; min-width: 0; flex: 1 1 320px; }
 .ts-pick-top h3, .ts-pick-top p { margin: 0; max-width: none; }
-.ts-find { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
-.ts-find input { width: 280px; max-width: 100%; }
+/* Decision 733: a name of its own. As .ts-find, which is a finding in Run diagnostics' list, these two rules
+   laid each finding out as one muted row, its cause and its fix in columns a word wide. */
+.ts-find-box { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.ts-find-box input { width: 280px; max-width: 100%; }
 .ts-kicker.warn-ink { color: var(--warn); }
 .ts-cd input { flex: 1 1 140px; min-width: 0; }
 .ts-help > .btn { justify-self: start; }
