@@ -75,7 +75,7 @@ class Samples(unittest.TestCase):
 
     def test_robot_off_is_still_said_where_it_was(self):
         # Decision 719 marks a check by these words: the rewrite kept them.
-        self.assertEqual(sum(1 for _sid, c in checks() if c.get("off")), 22)
+        self.assertEqual(sum(1 for _sid, c in checks() if c.get("off")), 23)     # decision 742: a motor's leads unplugged
 
 
 if __name__ == "__main__":

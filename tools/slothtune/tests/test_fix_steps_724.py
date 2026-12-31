@@ -16,7 +16,7 @@ DO = set("add aim allow apply ask auto-tune build calibrate call capture carry c
          "go grease halve have hold home image inspect install join keep label leave let line look loosen lower make mark match "
          "measure mount move negate open pass plug power press push put raise read reboot recapture recrimp redeploy register "
          "replace reseat reset restart run save scale seat see send set shade shoot slow space spin square start stop stow "
-         "straighten strap swap take tell tension test tie tighten trust try tune turn untick update use watch wiggle wipe "
+         "straighten strap swap take tell tension test tie tighten trust try tune turn unplug untick update use watch wiggle wipe "
          "walk work zero".split())
 # ...or when it applies, with the thing to do after it.
 LEAD = set("if then for on in after to until when or robot don't nothing".split())
@@ -69,8 +69,10 @@ class Samples(unittest.TestCase):
 
     def test_a_label_became_an_if(self):
         self.assertEqual(steps(self.fix("motor_dead", "Controller on the CAN bus")),
-                         ["If its LED is off, check its power plug, then its port on the PDH.",
-                          "If its LED is lit, reseat its two CAN plugs, then the plugs of the controller before it in the chain."])
+                         ["Robot off before you touch a plug.",     # decision 742
+                          "If its LED was off, check its power plug, then its port on the PDH.",
+                          "If its LED was lit, reseat its two CAN plugs, then the plugs of the controller before it in the chain.",
+                          "Power up and look again."])
         self.assertEqual([first(s) for s in steps(self.fix("drive_encoder", "Each wheel counts up, alone"))], ["if", "if", "if"])
 
     def test_a_fact_rides_on_the_step_it_explains(self):

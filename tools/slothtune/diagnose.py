@@ -155,8 +155,19 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
 SYSTEMS_TAB = {"type": "tab", "tab": "systems",
                "why": "Test it runs a step and says if it buzzes, overshoots or never settles"}
 STEER_LOST = "The controller started again with its encoder at zero, so its pod points off by wherever it was."
-STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug that controller's power wires at both ends and "
-              "tighten its PDH port. Deploy a Sloth Tune library from 2026-12-28 or later: it lines the pod up by itself.")
+# Decision 742: the PDH clamps a wire under a lever, so nothing on it is tightened: a loose wire is seated again.
+PDH_SEAT = "Seat a loose one again at the PDH: lever up, wire in fully, lever down."
+STEER_BACK = ("Restart the robot code to line it up again. Then, robot off: tug that controller's power wires at both ends. "
+              + PDH_SEAT + " Deploy a Sloth Tune library from 2026-12-28 or later: it lines the pod up by itself.")
+# Decision 742: the battery's lugs are on its own two terminals and on the main breaker's two studs: the PDH
+# takes bare wire under a lever. With the main breaker off the battery's lead is still live up to the breaker,
+# and the battery's terminals are live always: the battery is unplugged before a wrench goes near either.
+LUGS_HOW = ("Pull the SB50 gently. Try to turn each lug by hand, on the battery's two terminals and on the main "
+            "breaker's two studs: one that turns has a loose nut.")
+LUGS_FIX = ("Unplug the battery at the SB50 first: turning the main breaker off leaves the battery's lead live. "
+            "Tighten the loose nut, and put back any cover you moved. On the battery itself, do one terminal at a "
+            "time and keep the wrench off the other one: a wrench across both is a dead short. Push the SB50 "
+            "together until it latches.")
 
 
 def _powered(who, q, if_no, fix, tier):
@@ -618,7 +629,7 @@ SYMPTOMS = [
                   "Run the Guide's Sensor health step with the robot sitting still.",
                   DISABLED,
                   "A noisy or flickering sensor feeds noise straight into the loop.",
-                  "Reseat the encoder cable and check the magnet.",
+                  "Robot off: reseat the encoder cable and check the magnet.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
                   {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoder quiet"),
             check("With sticks centered, do the setpoints in the Live view stay still?",
@@ -684,8 +695,8 @@ SYMPTOMS = [
                   "controllers should be heard.",
                   DISABLED,
                   "The whole module went off the bus together: a cable to it is cut, crushed or unplugged.",
-                  "Follow the cable run to that module for a cut or pinched wire, and reseat each controller's "
-                  "power and CAN plugs. Look at both controllers' LEDs: both dark means no power reaches them.",
+                  "Robot off: follow the cable run to that module for a cut or pinched wire, and reseat each controller's "
+                  "power and CAN plugs. Power up and look at both controllers' LEDs: both dark means no power reaches them.",
                   {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
                   {"monitor": ["module_off_can"]}, tier=1,
                   short="Module's controllers on the bus"),
@@ -699,7 +710,7 @@ SYMPTOMS = [
             check("Turning it by hand, does its angle change in the Live view?",
                   "Turn the module by hand, robot disabled, and watch its angle in the Live view.", DISABLED,
                   "The absolute encoder is not reporting.",
-                  "Reseat the encoder cable at the SPARK's data port.",
+                  "Robot off: reseat the encoder cable at the SPARK's data port.",
                   {"type": "guide", "step": "hand"}, {"monitor": ["absolute_read_issue"]}, tier=2, short="Angle changes turned by hand",
                   figure={"src": "img/ts/throughbore-cable.svg", "alt": "The Through Bore encoder's cable seated fully at the SPARK MAX's adapter, beside one half-seated."}),
             check("Is the steering motor's breaker or PDH channel fine, and does the motor make a "
@@ -911,7 +922,7 @@ SYMPTOMS = [
             _powered("drive", "Did every drive controller keep its power during the auto?",
                      "The controller started again with its encoder at zero, so the robot thought it had jumped across the field and "
                      "drove the rest of the auto from there.",
-                     "Robot off: tug that controller's power wires at both ends and tighten its PDH port. Deploy a "
+                     "Robot off: tug that controller's power wires at both ends. " + PDH_SEAT + " Deploy a "
                      "Sloth Tune library from 2026-12-29 or later: it puts the place back by itself. Until then, let "
                      "the auto set its starting pose: the next enable then starts from the right place.", 1),
             _gyro_powered(),
@@ -1325,8 +1336,9 @@ SYMPTOMS = [
                   "no power reaches it, lit means its CAN cable.",
                   DISABLED,
                   "The controller has no power, or its CAN cable is loose or broken: nothing the code sends reaches it.",
-                  "If its LED is off, check its power plug, then its port on the PDH. If its LED is lit, reseat "
-                  "its two CAN plugs, then the plugs of the controller before it in the chain.",
+                  "Robot off before you touch a plug. If its LED was off, check its power plug, then its port on the "
+                  "PDH. If its LED was lit, reseat its two CAN plugs, then the plugs of the controller before it in "
+                  "the chain. Power up and look again.",
                   {"type": "tab", "tab": "wiring", "why": "it shows every controller the robot hears, along the chain"},
                   {"monitor": ["module_off_can"]}, tier=1, short="Controller on the CAN bus",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
@@ -1335,11 +1347,11 @@ SYMPTOMS = [
                   DISABLED,
                   "The fault names the problem: 'sensor' is the encoder or hall cable, 'gate "
                   "driver' is a shorted phase or a burnt motor.",
-                  "Reseat the encoder cable and check the power leads. If a gate driver fault comes back after "
+                  "Robot off: reseat the encoder cable and check the power leads. If a gate driver fault comes back after "
                   "clearing, replace the motor or the controller.",
                   None,
                   {"monitor": ["motor_failing"]}, diagram=SEE_FAULT, tier=2, short="Controller free of faults"),
-            check("Unplugged, does the motor turn smoothly by hand, with no grinding or cogging?",
+            check("Robot off, its leads unplugged: does the motor turn smoothly by hand, with no grinding or cogging?",
                   "Disconnect the phase leads first: a shorted winding makes a motor feel lumpy "
                   "even unpowered.",
                   DISABLED,
@@ -1363,7 +1375,7 @@ SYMPTOMS = [
                   BLOCKS,
                   "kV falling over weeks means magnets weakened by heat; kS rising means growing "
                   "drag in the bearings or gearbox.",
-                  "Replace the motor, or clean and re-shim the module, before it fails in a match.",
+                  "Robot off: replace the motor, or clean and re-shim the module, before it fails in a match.",
                   {"type": "run", "test": "drive_ff", "env": BLOCKS}, tier=3, short="Feedforward kV matches"),
         ],
     },
@@ -1439,7 +1451,7 @@ SYMPTOMS = [
                   "and listen: the four modules against each other, the two sides of a mechanism against each other.",
                   BLOCKS,
                   "One sounds different from its twins: the noise is in that one's gears, bearings, wheel or motor.",
-                  "Go through the hand checks above on the odd one out alone. Swap its wheel, or one gear at a "
+                  "Robot off: go through this problem's hand checks again, on the odd one out alone. Swap its wheel, or one gear at a "
                   "time, with a quiet twin's: the noise follows the bad part.",
                   None, tier=2, short="Sounds like its twins"),
             check("Enabled on blocks, is it quiet while it holds still, with the sticks let go?",
@@ -1455,8 +1467,8 @@ SYMPTOMS = [
                   "against its real load. Listen for a sound that only comes when it pushes.", FIELD,
                   "Teeth skip under load: a chain or belt too slack to hold, gears pushed apart by a plate or "
                   "bearing block that flexes, or teeth already worn.",
-                  "Tension the chain or belt again. Watch for a plate or bearing block that moves when it "
-                  "pushes, and brace or tighten it. Replace worn teeth, or it skips again.",
+                  "Robot off: tension the chain or belt again. Push on it by hand and watch for a plate or bearing block "
+                  "that moves: brace or tighten it. Replace worn teeth, or it skips again.",
                   None, tier=3, short="Quiet when it pushes hard"),
         ],
     },
@@ -1474,7 +1486,7 @@ SYMPTOMS = [
             _powered("mechanism", "Did its motor controller keep its power since it was homed?",
                      "The controller started again with its own encoder at zero, wherever the mechanism was: its targets and "
                      "limits sit in the wrong place from then on.",
-                     "Robot off: tug its power wires at both ends and tighten its PDH port. Then home it again "
+                     "Robot off: tug its power wires at both ends. " + PDH_SEAT + " Then home it again "
                      "(Systems tab), unless it has an absolute encoder: that doesn't lose its place.", 1),
             check("Is it homed this boot, or does it read an absolute encoder? (A shooter or roller: yes.)",
                   "Open the Systems tab: it offers Home it until its limits line up this boot. A relative encoder "
@@ -1593,7 +1605,8 @@ SYMPTOMS = [
                   "times: the marks still line up. Then wiggle its cable while you watch its position in the "
                   "Systems tab.", DISABLED,
                   "The reading jumps when the mechanism hasn't moved, so the loop chases a position that isn't real.",
-                  "Tighten or replace the encoder's mount and seat its cable. Then check its zero against a hard stop.",
+                  "Robot off: tighten or replace the encoder's mount and seat its cable. Then power up and check its "
+                  "zero against a hard stop.",
                   None, tier=2, short="Encoder tight on its shaft",
                   figure={"src": "img/ts/paint-pen.svg", "alt": "Paint-pen marks across a pulley and its hex shaft drifting apart as the pulley slips: a loose set screw."}),
             check("Does its goal move there at a set speed and acceleration, instead of jumping?",
@@ -1814,7 +1827,7 @@ SYMPTOMS = [
                   "and fast, centered and off to each side.", BLOCKS,
                   "The code stops the intake, or starts the next stage, on that sensor. One that misses a piece "
                   "lets it run on into a jam; one that is stuck on stops the intake before anything comes in.",
-                  "Aim or move the sensor so the piece always crosses it, and tighten its mount. If it reads "
+                  "Robot disabled: aim or move the sensor so the piece always crosses it, and tighten its mount. If it reads "
                   "wrong with nothing in front of it, walk the limit switch problem: its button is below.",
                   {"type": "troubleshoot", "symptom": "switch_wrong"}, tier=3, short="Sensor sees the piece"),
         ],
@@ -1967,7 +1980,7 @@ SYMPTOMS = [
                   "Run the Guide's Sensor health step. A loose cable reads fine some boots and not others.",
                   DISABLED,
                   "An absolute encoder drops out or reads garbage.",
-                  "Reseat the cable at both ends; replace it if it is pinched or worn.",
+                  "Robot off: reseat the cable at both ends; replace it if it is pinched or worn.",
                   {"type": "run", "test": "capture", "env": "ANY", "args": {"duration_s": 3}},
                   {"monitor": ["absolute_read_issue"]}, tier=2, short="Absolute encoders read cleanly",
                   figure={"src": "img/ts/throughbore-cable.svg", "alt": "The Through Bore encoder's cable seated fully at the SPARK MAX's adapter, beside one half-seated."}),
@@ -1996,7 +2009,8 @@ SYMPTOMS = [
                   "The robot is off, or the radio has no power: the battery is unplugged, the 120 A main breaker "
                   "is off or tripped, or a power lead is loose.",
                   "Plug the battery in and press the main breaker's lever in until it latches. If the PDH lights "
-                  "and the radio stays dark, reseat the radio's power wires at both ends. Give the radio a minute "
+                  "and the radio stays dark, turn the robot off, reseat the radio's power wires at both ends and turn it "
+                  "on again. Give the radio a minute "
                   "to start. If the breaker trips again, turn the robot off and look for a short before trying again.",
                   None, None, SEE_POWER, tier=1, short="Robot on, radio powered",
                   figure={"src": "img/ts/main-breaker.svg", "alt": "A 120 A main breaker tripped, its lever popped out, beside one set, pressed in until it latches."}),
@@ -2206,7 +2220,7 @@ SYMPTOMS = [
                   "(Check the networks reads it) shows each drop; the robot's own match log shows its radio "
                   "going quiet.", DISABLED,
                   "A loose connection drops the link whenever the robot is bumped.",
-                  "Reseat and secure them, with strain relief on the cables.", NETCHECK,
+                  "Robot off: reseat and secure them, with strain relief on the cables.", NETCHECK,
                   {"net": ["dslog-drops", "robotlog-radio"]},
                   diagram=SEE_RADIO, tier=2, short="Radio power, Ethernet tight",
                   figure={"src": "img/ts/rj45-latch.svg", "alt": "An Ethernet plug pushed into the radio or roboRIO until its latch clicks."}),
@@ -2540,11 +2554,10 @@ SYMPTOMS = [
                   "Read the crash's first lines: the exception names the file and the line. Fix that, and deploy.",
                   NETCHECK, {"net": ["dslog-crash"]}, tier=1, short="Robot code kept running"),
             check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
-                  "Pull the SB50 gently; grip each lug at the main breaker and the PDH: if it turns, the "
-                  "nut is loose.", DISABLED,
+                  LUGS_HOW, DISABLED,
                   "A loose connector or lug opens under load or on a bump: the whole robot browns out "
                   "or reboots.",
-                  "Robot off: tighten the nuts, reseat the SB50 until it latches.", None, None, SEE_POWER,
+                  LUGS_FIX, None, None, SEE_POWER,
                   tier=2, short="SB50 latched, lugs tight",
                   figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
             check("Robot off, is every Powerpole pair slid together flush, each contact clicked into its housing?",
@@ -2586,20 +2599,22 @@ SYMPTOMS = [
                   "caught, yellow to yellow and green to green?",
                   "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
                   "A plug not caught works loose: every device past it drops off CAN.",
-                  "Push each plug until its clip or latch catches; match the colors on both halves.",
+                  "Robot off: push each plug until its clip or latch catches; match the colors on both halves.",
                   None, None, SEE_CAN, tier=2, short="CAN plugs latched",
                   figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
-            check("Is every wire at least the gauge its breaker needs?",
-                  "Read the AWG printed on the insulation against the breaker on its PDH channel.", DISABLED,
+            check("Is every wire at least as thick as its breaker needs?",
+                  "Read the AWG printed on the insulation against the breaker on its PDH channel. A smaller AWG "
+                  "number is a thicker wire.", DISABLED,
                   "A wire thinner than its breaker heats and sags the voltage under load, and fails "
                   "inspection.",
-                  "Replace it with the gauge the 2026 Game Manual's R622 table gives for that breaker.",
+                  "Robot off: replace it with the gauge the 2026 Game Manual's R622 table gives for that breaker, "
+                  "or a thicker one.",
                   None, None, None, tier=2, short="Wire gauge fits each breaker",
                   figure={"src": "img/ts/wire-gauge-chart.svg", "alt": "The smallest wire for each breaker from the 2026 Game Manual: 6 AWG for the battery and main, 12 AWG for 40 A SPARK channels, down to 28 AWG for CAN."}),
             check("Are the radio's power and Ethernet connections tight?",
                   "Tug each gently; the Driver Station log shows drops if not.", DISABLED,
                   "A loose radio lead reboots the radio on a bump: the link drops for about a minute.",
-                  "Reseat and strain-relieve both cables.", NETCHECK, {"net": ["dslog-drops", "robotlog-radio"]}, SEE_RADIO,
+                  "Robot off: reseat and strain-relieve both cables.", NETCHECK, {"net": ["dslog-drops", "robotlog-radio"]}, SEE_RADIO,
                   tier=2, short="Radio power, Ethernet tight"),
             check("Robot disabled, does a wiggle of each cable bundle leave every SPARK on CAN, with "
                   "no resets?",
@@ -2651,10 +2666,9 @@ SYMPTOMS = [
                   "Strap it so it can't move, and leave its leads a little slack.", None, None, SEE_POWER,
                   tier=1, short="Battery strapped, leads slack"),
             check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
-                  "Pull the SB50 gently; grip each lug at the main breaker and the PDH: if it turns, the "
-                  "nut is loose.", DISABLED,
+                  LUGS_HOW, DISABLED,
                   "A loose lug or half-mated SB50 opens on a hit: the whole robot browns out or reboots.",
-                  "Robot off: tighten the nuts, reseat the SB50 until it latches.", None, None, SEE_POWER,
+                  LUGS_FIX, None, None, SEE_POWER,
                   tier=2, short="SB50 latched, lugs tight",
                   figure={"src": "img/ts/sb50-wiggle.svg", "alt": "A half-mated SB50 wiggled while the battery voltage flickers, then pushed fully home and steady at 12.6 V."}),
             check("Robot off, are the roboRIO's and the radio's power and Ethernet held tight, with strain "
@@ -2771,7 +2785,7 @@ SYMPTOMS = [
                   "Look at every CAN joint along the chain; a gentle tug mustn't move one.", DISABLED,
                   "A plug not caught works loose: every device past it drops off CAN. Yellow on green at one "
                   "joint: the devices past it can't read the bus.",
-                  "Push each plug until its clip or latch catches; match the colors on both halves.",
+                  "Robot off: push each plug until its clip or latch catches; match the colors on both halves.",
                   None, None, SEE_CAN, tier=2, short="CAN plugs latched",
                   figure={"src": "img/ts/jst-molex.svg", "alt": "A JST-PH plug pushed into the SPARK MAX until its clip catches, and a Molex SL pair latched with yellow to yellow, green to green."}),
             check("Robot disabled, does a wiggle of each cable leave every controller on the bus?",
@@ -2798,8 +2812,8 @@ SYMPTOMS = [
                   "Run the network check. It reads the newest Driver Station log and the robot's own: which "
                   "controller dropped, when, and for how long.", LAPTOP,
                   "It drops only while the robot drives or is hit: a plug or a crimp that opens when shaken.",
-                  "Read the controller's name in the log. Reseat and tie down the plugs on both sides of it, then "
-                  "run the wiggle test there. If it drops at a hit, see Dies or stops after hitting a wall.",
+                  "Read the controller's name in the log. Robot off: reseat and tie down the plugs on both sides of it. "
+                  "Then power up and run the wiggle test there. If it drops at a hit, see Dies or stops after hitting a wall.",
                   NETCHECK, {"net": ["dslog-can-gone", "dslog-spark-quiet", "dslog-pdh-gone", "robotlog-can-gone",
                                      "robotlog-spark-quiet"]}, SEE_CAN, tier=3, short="No drops in the match log"),
             check("Is the CAN bus under 70% busy?",
@@ -2962,8 +2976,8 @@ SYMPTOMS = [
                   "it the moment it changes. Press the switch, block the beam or pass the magnet. A sensor the code "
                   "reads shows there once the code registers it (tune.watchSensor).", DISABLED,
                   "The signal doesn't reach the controller: a broken wire, a pulled pin or a dead sensor.",
-                  "Swap in a cable that is known to work. If it still reads nothing, swap the sensor. Work it by hand after "
-                  "each swap: the readout shows the change at once.",
+                  "Robot off for each swap. Swap in a cable that is known to work. If it still reads nothing, swap the sensor. "
+                  "Power up and work it by hand after each swap: the readout shows the change at once.",
                   {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
                    "why": "its live readout ticks each sensor the moment it changes"},
                   tier=1, short="Reading changes by hand"),
@@ -2983,7 +2997,7 @@ SYMPTOMS = [
                   "One event reaches the code as several, so code that acts on each change acts too often or too "
                   "early.",
                   "Debounce it in the code: WPILib's Debouncer passes a change on only once it has lasted (its own "
-                  "example uses 0.1 s). Shade a beam break's receiver. Seat or replace a loose plug.",
+                  "example uses 0.1 s). Shade a beam break's receiver. Robot off: seat or replace a loose plug.",
                   {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
                    "why": "its live readout ticks each sensor the moment it changes"},
                   tier=2, short="Reading holds steady"),
@@ -3022,7 +3036,7 @@ SYMPTOMS = [
                   "Ethernet draws what the design file says.", DISABLED,
                   "A VRM can't supply a P2 enough, passive 12 V PoE can't power it at all, and PoE without the "
                   "module gives it nothing: it stays dark, or keeps restarting.",
-                  "Power it as Luma says: PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
+                  "Robot off: wire it as Luma says, with PoE from a LumaSwitch 2 port with the module fitted, or the Weidmuller "
                   "connector from a PDH port with a 5 or 10 A fuse. If the PoE light on the switch blinks, that port "
                   "has a fault: plug it in again with a store-bought cable.",
                   {"type": "tab", "tab": "wiring", "panel": "w-net", "name": "Cameras: power and Ethernet",
@@ -3128,7 +3142,7 @@ SYMPTOMS = [
                   "regulator for a strip on the roboRIO.", DISABLED,
                   "12 V on a 5 V strip ruins it; no shared ground leaves the data unreadable, so the "
                   "colors come out random or not at all.",
-                  "Feed it the voltage on its label, from a supply sized for the strip, with a ground "
+                  "Robot off: feed it the voltage on its label, from a supply sized for the strip, with a ground "
                   "shared with the controller.", None,
                   tier=2, short="Strip at its own voltage"),
             check("Does Walk (Try a pattern on a strip) reach the strip's last LED?",
@@ -3137,7 +3151,7 @@ SYMPTOMS = [
                   DISABLED,
                   "It stops short: the code's length is less than the strip's, or one LED is dead and "
                   "every LED after it stays dark.",
-                  "Set the length (setLength and the buffer) to the strip's count. Cut out a dead LED "
+                  "Set the length (setLength and the buffer) to the strip's count. Robot off: cut out a dead LED "
                   "and join the strip again.", {"type": "tab", "tab": "live", "why": "Try a pattern is there"},
                   tier=2, short="Walk reaches the last LED"),
             check("Is a strip on the PDH's switchable channel a 12 V strip, its fuse in place and "
@@ -3145,7 +3159,7 @@ SYMPTOMS = [
                   "Look at the PDH's switchable channel, its fuse, and the strip's label.", DISABLED,
                   "The switchable channel gives 12 V and at most 15 A (REV's PDH specs): a 5 V strip "
                   "on it is ruined, a blown fuse leaves it dark however the switch reports.",
-                  "Put a 12 V strip on it (a 5 V addressable strip needs a Blinkin or a 5 V supply), "
+                  "Robot off: put a 12 V strip on it (a 5 V addressable strip needs a Blinkin or a 5 V supply), "
                   "replace the fuse, and keep the strip's draw under 15 A.", None,
                   diagram={"view": "power", "lights": [],
                            "focus": [_spot("breaker", "The PDH: its switchable channel and fuse")]},

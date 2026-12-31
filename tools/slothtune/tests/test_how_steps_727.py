@@ -41,7 +41,8 @@ NUMBERED = {
                    "Pieces wait at one spot": "SS", "Shoots from where it was tuned": "SSS"},
     "nothing_moves": {"CAN reads 60 ohms, robot off": "SS"},
     "button_wrong": {"Controller on the code's port": "SS"},
-    "cuts_out": {"Push-button terminals held": "SS"},
+    "cuts_out": {"SB50 latched, lugs tight": "SS", "Push-button terminals held": "SS"},      # decision 742: the lugs
+    "hit_wall": {"SB50 latched, lugs tight": "SS"},
     "can_errors": {"Every controller heard": "SSn", "CAN reads 60 ohms, robot off": "SSn"},
     "gyro": {"Spin test agrees": "SS"},
     "switch_wrong": {"Reading changes by hand": "SSn"},
@@ -64,7 +65,7 @@ class Data(unittest.TestCase):
             if c.get("how_do"):
                 got.setdefault(sid, {})[c["short"]] = pattern(c["how_do"])
         self.assertEqual(got, NUMBERED)
-        self.assertEqual(sum(len(v) for v in NUMBERED.values()), 48)
+        self.assertEqual(sum(len(v) for v in NUMBERED.values()), 50)
 
     def test_a_check_is_numbered_only_when_it_has_more_than_one_thing_to_do(self):
         for sid, c in checks():

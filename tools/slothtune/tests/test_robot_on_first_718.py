@@ -34,7 +34,7 @@ class First(unittest.TestCase):
         self.assertIn("the battery is unplugged, the 120 A main breaker is off or tripped, or a power lead is loose", self.on["if_no"])
         fix = self.on["fix"]
         self.assertTrue(fix.startswith("Plug the battery in and press the main breaker's lever in until it latches."))
-        self.assertIn("If the PDH lights and the radio stays dark, reseat the radio's power wires at both ends.", fix)
+        self.assertIn("If the PDH lights and the radio stays dark, turn the robot off, reseat the radio's power wires at both ends and turn it on again.", fix)
         self.assertIn("Give the radio a minute to start.", fix)
 
     def test_a_breaker_that_trips_again_is_not_pressed_in_again(self):

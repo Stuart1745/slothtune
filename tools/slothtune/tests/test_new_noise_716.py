@@ -67,7 +67,7 @@ class ProblemTest(unittest.TestCase):
 
     def test_a_click_only_under_load_is_teeth_skipping(self):
         self.assertTrue(self.by["Quiet when it pushes hard"]["if_no"].startswith("Teeth skip under load"))
-        self.assertTrue(self.by["Quiet when it pushes hard"]["fix"].startswith("Tension the chain or belt again."))
+        self.assertTrue(self.by["Quiet when it pushes hard"]["fix"].startswith("Robot off: tension the chain or belt again."))
         self.assertIn("jumps teeth when the motor pushes hard", self.by["Chains and belts tight, in line"]["if_no"])
 
     def test_the_grease_is_the_makers_not_a_guess(self):

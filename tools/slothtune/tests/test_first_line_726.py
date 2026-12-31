@@ -85,7 +85,7 @@ class Samples(unittest.TestCase):
 
     def test_the_robot_off_marks_are_where_they_were(self):
         # Decision 719 marks a check by the words "robot off": "Robot off:" still carries them.
-        self.assertEqual(sum(1 for _sid, c in checks() if c.get("off")), 22)
+        self.assertEqual(sum(1 for _sid, c in checks() if c.get("off")), 23)     # decision 742: a motor's leads unplugged
         for short in ("Gears greased, teeth whole", "Chains and belts tight, in line"):
             self.assertTrue(next(c for c in D.BY_ID["new_noise"]["checks"] if c["short"] == short).get("off"))
         self.assertTrue(next(c for c in D.BY_ID["hit_wall"]["checks"] if c["short"] == "CAN plugs latched").get("off"))

@@ -2474,6 +2474,27 @@ they are seeing and walking them through testing and fixing the problem with del
   same (430 of 489 first), nothing typed right changes, and 53 of 3,800 ordinary words
   are misread (one in 72: three more than before, because there are more words to be
   read as). Recommendation: keep.
+- **742. A fix names the safe state before a wrench or a plug.** Six problems' walks
+  were read as plain text by a reader that had not written them. Its findings were
+  claims until each was checked against the checks themselves; these held. The battery
+  check (in "Stutters, browns out or reboots" and "Dies or stops after hitting a wall")
+  said to grip each lug "at the main breaker and the PDH": the PDH has no lugs, it
+  clamps bare wire under a lever. Its fix put a wrench on the lugs with the robot off,
+  and with the main breaker off the battery's lead is still live up to the breaker.
+  Now the lugs are where a robot has them (the battery's two terminals, the main
+  breaker's two studs), and the fix starts by unplugging the battery, then one battery
+  terminal at a time with the wrench kept off the other. Three fixes said to tighten a
+  PDH port: they seat the wire again (lever up, wire in fully, lever down). The wire
+  check asked for "at least the gauge its breaker needs", and gauge numbers run
+  backwards: it asks for at least as thick, and says a smaller number is thicker.
+  Looking wider than the six: twenty-four more fixes pulled, pushed, crimped or swapped
+  something wired, or put hands into a mechanism the check had just run, without
+  saying the robot goes off first. Each now starts Robot off (or says it at the step),
+  and says when to power up again where the next look needs power. A motor turned by
+  hand with its leads unplugged is marked Robot off. A test holds the rule for every
+  fix from here on: 32 fixes on something wired, each with its state, and none after a
+  run on blocks or the floor that puts hands in unsaid. The wording is mine and no
+  mentor who builds has read it: the first-day row asks for that. Recommendation: keep.
 - **743. The auto-tuner's pause can't miss Continue or Stop.** Found by a test that
   failed once on a busy build machine: Stop was pressed on a paused tune, and a minute
   later the tune still said paused. At each of its eight pauses the tuner showed
