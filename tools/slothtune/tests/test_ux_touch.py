@@ -260,7 +260,7 @@ class TouchSource(unittest.TestCase):
         self.assertIn("showFor(el)", press)
         self.assertIn("explainFor(el)", press)
         self.assertIn('<div class="learn-foot if-touch"><button class="btn small" data-learn-close>Close</button></div>', self.LEARN)
-        self.assertIn('const ctl = e.target.closest("input, select, button, textarea, a[href], label");', self.LEARN, "a radio in a fieldset with a tip opens no card")
+        self.assertIn('const ctl = e.target.closest("input, select, button, textarea, a[href], label, summary");', self.LEARN, "a radio in a fieldset with a tip opens no card")
         self.assertIn("Press and hold any control", self.LEARN)
         for name in ("wiring.js", "blinks.js"):
             src = read(name)

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 731)
+## Through the night (2026-12-26 to 30, decisions 475 to 732)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2303,6 +2303,16 @@ they are seeing and walking them through testing and fixing the problem with del
   last letter: the six view buttons shared the row equally, and the 44 px floor a finger gets
   had replaced the words' own floor. Each button now starts from its words' width and shares
   what is left.
+  Recommendation: keep.
+- **732. Pressing a link that unfolds a section no longer opens its tip over it.** A control
+  with a job keeps its tip for a hover, a press and hold, or Explain: a tap never both
+  presses it and opens its card. The links that unfold a section were not counted as
+  controls, so pressing "How to think it through, step by step" opened the pop-up and laid
+  the link's own card over its first two steps; by finger the card stayed until its Close
+  was pressed. More than a dozen such links across the tool carry a tip. They count as
+  controls now: the card comes from a hover or a press and hold, as it does for a button. A
+  test runs the page's own rule on a small tree: a press on such a link, on its words or on
+  a term inside it opens no card, and a press on a term in a line of text still does.
   Recommendation: keep.
 
 ## When the robots are back, in order

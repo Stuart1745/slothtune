@@ -3251,8 +3251,10 @@ const Learn = (() => {
     // in Explain mode. A tap never both presses a control and opens its card.
     // Measured from what was pressed, not from the block with the tip: a radio (or its label) inside a
     // fieldset with a tip selects, and opens nothing.
-    const ctl = e.target.closest("input, select, button, textarea, a[href], label");
-    if (el.matches("input, select, button, textarea") || el.closest("button") || (ctl && el.contains(ctl))) {
+    // Decision 732: a summary is a control too. Pressing one unfolds its section, and its card then opened
+    // over what had just unfolded (by finger with a Close to press before reading on).
+    const ctl = e.target.closest("input, select, button, textarea, a[href], label, summary");
+    if (el.matches("input, select, button, textarea, summary") || el.closest("button, summary") || (ctl && el.contains(ctl))) {
       // A finger on another control is done with the card it held open (no mousedown came first).
       if (!tip.hidden && el !== anchor && (touch() || e.pointerType === "touch")) hide();
       return;
