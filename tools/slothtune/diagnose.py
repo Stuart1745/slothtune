@@ -258,7 +258,7 @@ SYMPTOMS = [
                   DISABLED,
                   "The absolute encoder counts backwards for that module.",
                   "Flip absoluteEncoderInverted in that module's JSON. On MAXSwerve, give every module the same "
-                  "value.",
+                  "value. Deploy the code.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["abs_inversion_mixed"]}, tier=2, short="Angle counts up turned by hand"),
             check("In the hand check, did the steering motor's encoder move about the same number "
@@ -278,7 +278,7 @@ SYMPTOMS = [
                   BLOCKS,
                   "Another module turned (CAN IDs swapped between module files), or it ran away "
                   "(motor and encoder disagree on direction), or it barely moved.",
-                  "If another module moved, swap the drive/angle IDs between the two module JSON files. If it ran "
+                  "If another module moved, swap the drive/angle IDs between the two module JSON files and deploy. If it ran "
                   "away, go back to the inversion checks above. If it barely moved, see 'A module won't steer'.",
                   {"type": "run", "test": "steer_step", "env": BLOCKS}, tier=2, short="Steering test moves that module"),
             check("After a few minutes of driving, does the motor encoder still agree with the "
@@ -317,7 +317,7 @@ SYMPTOMS = [
                   "That wheel would push the robot backwards.",
                   "Look at its module in the Live view: if it shows about 180° while the others show "
                   "0°, its offset is 180° out (recapture it). If it shows 0° like the others, its "
-                  "drive motor inversion is wrong: flip inverted.drive in that module's JSON.",
+                  "drive motor inversion is wrong: flip inverted.drive in that module's JSON. Deploy the code.",
                   {"type": "run", "test": "drive_step", "env": BLOCKS}, tier=2, short="Every tire rolls forward"),
             check("Driving slowly on the floor, does the Live view show every wheel's measured speed with the same sign as its "
                   "setpoint?",
@@ -327,7 +327,7 @@ SYMPTOMS = [
                   "That wheel is being dragged backward by the other three: it points 180° from where the code thinks, or its "
                   "drive motor is inverted. On blocks this always reads fine: a brushless motor's encoder counts with its motor.",
                   "On blocks, watch its tire (the check before this one): rolling backward, flip inverted.drive in its "
-                  "module file; rolling forward, capture its offset again.",
+                  "module file; rolling forward, capture its offset again. Deploy the code.",
                   None, {"monitor": ["drive_backwards"]}, tier=2, short="Speed sign matches the command"),
         ],
     },
@@ -341,13 +341,13 @@ SYMPTOMS = [
                   "Find the drive command in the code and read how it takes the forward stick. An Xbox "
                   "stick pushed forward reads -1, so the command needs -getLeftY().", LAPTOP,
                   "The missing minus sign drives the robot backwards.",
-                  "Negate getLeftY() where it enters the drive command.", None,
+                  "Negate getLeftY() where it enters the drive command. Deploy the code.", None,
                   tier=1, short="Forward stick negated"),
             check("Are the sideways and turning sticks negated where they enter the drive command?",
                   "Read how the drive command takes the sideways and turning sticks. An Xbox stick pushed left "
                   "reads -1, and robot left is +y: it needs -getLeftX() and -getRightX().", LAPTOP,
                   "Left and right, or the turning direction, are reversed by a missing minus sign.",
-                  "Negate getLeftX() and getRightX() where they enter the drive command.", None,
+                  "Negate getLeftX() and getRightX() where they enter the drive command. Deploy the code.", None,
                   tier=1, short="Side and turn sticks negated"),
             check("Do all four modules have the same drive inversion in their files?",
                   "Open the Config tab and compare the four modules' drive inversion. Identical modules "
@@ -360,14 +360,14 @@ SYMPTOMS = [
                   "Open the Config tab and read each module's location. It is +front toward the robot's "
                   "front and +left toward its left.", DISABLED,
                   "A corner's location has a sign swapped: turns go the wrong way.",
-                  "Fix the signs in that module file's location.", None, {"lint": ["location_sign"]},
+                  "Fix the signs in that module file's location. Deploy the code.", None, {"lint": ["location_sign"]},
                   tier=1, short="Locations match their names"),
             check("Rolling each wheel forward by hand (its top toward the front), does its drive "
                   "distance count up?",
                   "Set every wheel straight, bevel gears LEFT, robot disabled and motors coasting. Roll "
                   "each wheel forward by hand and watch its drive distance.", DISABLED,
                   "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
-                  "Flip inverted.drive in each module file that counts down.",
+                  "Flip inverted.drive in each module file that counts down. Deploy the code.",
                   {"type": "guide", "step": "hand"}, handtest="wheel",
                   tier=2, short="Wheels count up rolled forward",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
@@ -382,7 +382,7 @@ SYMPTOMS = [
                   "Robot disabled, on the floor: push it round by hand and watch the heading in the Live "
                   "view.", DISABLED,
                   "The gyro is inverted: field-relative directions swing round the wrong way.",
-                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "troubleshoot", "symptom": "gyro"},
+                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code). Deploy the code.", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Have the wheel and offset checks passed ('A wheel points the wrong way', 'One "
                   "wheel drives backwards')?",
@@ -403,7 +403,7 @@ SYMPTOMS = [
                   "odometry runs backwards even though teleop looks fine.",
                   "If the stick is backwards, negate getLeftY() (and getLeftX(), getRightX()) where they enter the "
                   "drive command. If all modules are flipped, recapture all offsets with bevels LEFT and make every "
-                  "drive inversion the same. Get this right before autos and heading control: both depend on it.",
+                  "drive inversion the same. Deploy the code. Get this right before autos and heading control: both depend on it.",
                   None, tier=3, short="Stick forward drives away"),
             check("Pushing the right stick LEFT, does the robot turn counter-clockwise (seen from "
                   "above) AND does the heading go UP?",
@@ -412,7 +412,7 @@ SYMPTOMS = [
                   "Turns the wrong way: the rotation stick needs negating. Turns right way but "
                   "heading goes down: the gyro is inverted.",
                   "Negate getRightX() in the drive command, or flip invertedIMU in "
-                  "swervedrive.json. Run the spin test to confirm.",
+                  "swervedrive.json. Deploy the code. Run the spin test to confirm.",
                   {"type": "run", "test": "spin", "env": FIELD}, tier=3, short="Stick left turns CCW"),
             check("Does the spin test show gyro, wheels and command agreeing?",
                   "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the "
@@ -436,7 +436,7 @@ SYMPTOMS = [
                   DISABLED,
                   "A corner's location has a sign swapped, so the robot's turning sends it the "
                   "wrong speed and direction.",
-                  "Fix the signs in that module file's location.",
+                  "Fix the signs in that module file's location. Deploy the code.",
                   None, {"lint": ["location_sign"]}, tier=1, short="Locations match their names"),
             check("Are the locations in inches, each about half the axle-to-axle distance?",
                   "Read each module's location in the Config tab against a tape measure. YAGSL's module files take "
@@ -467,7 +467,7 @@ SYMPTOMS = [
                   "That corner's steering SPARK (and the encoder on it) has the ID another "
                   "module's file names.",
                   "Swap the angle IDs between the two module files, or renumber the SPARKs in the "
-                  "REV Hardware Client. Then capture the offsets again: they belong to the "
+                  "REV Hardware Client. Deploy the code. Then capture the offsets again: they belong to the "
                   "encoders, and those just moved files.",
                   {"type": "guide", "step": "hand"}, handtest="steer", tier=2, short="One module turned, one moves"),
             check("Does the spin test turn the robot in place, without sliding off?",
@@ -502,7 +502,7 @@ SYMPTOMS = [
                   "turns with the robot and anything that holds a heading turns without stopping.",
                   "If down, flip invertedIMU in swervedrive.json (2027: gyroInvert). If unchanged, check the "
                   "gyro's connection (Black team's navX: its SPI on the roboRIO's MXP port, and its lights) and "
-                  "that swervedrive.json names the right gyro.",
+                  "that swervedrive.json names the right gyro. Deploy the code after a change to that file.",
                   {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"}, tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
                   "Run the Guide's Sensor health step with the robot sitting still, or watch the heading in the "
@@ -521,7 +521,7 @@ SYMPTOMS = [
                   "Teleop field-relative driving uses the blue alliance's field while the pose came from "
                   "a red auto.",
                   "When DriverStation.getAlliance() is red, negate the driver's x and y in the drive "
-                  "command (a 180° turn of the stick).", None,
+                  "command (a 180° turn of the stick). Deploy the code.", None,
                   tier=3, short="Red alliance forward is away"),
             check("Does the spin test show gyro, wheels and command agreeing?",
                   "Open Tune drive train, Spin, and run it on the floor. Read what its result says about the gyro, "
@@ -615,7 +615,7 @@ SYMPTOMS = [
                   "pushes the wrong way: the module slams back and forth or runs away.",
                   "Flip inverted.angle or absoluteEncoderInverted, whichever the hand check names, for that "
                   "module. On MAXSwerve, set each the same on every module (Black team: absoluteEncoderInverted "
-                  "true, inverted.angle false).",
+                  "true, inverted.angle false). Deploy the code.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["abs_inversion_mixed", "angle_inversion_mixed"]}, tier=2, short="Encoder and motor agree"),
             check("With the robot disabled, does the module wiggle freely by less than a degree?",
@@ -636,7 +636,7 @@ SYMPTOMS = [
                   "Open the Live view, enabled on blocks, and let go of the sticks. Stick drift below the "
                   "deadband should command nothing.", BLOCKS,
                   "The sticks are drifting through the deadband.",
-                  "Raise the deadband (0.08-0.1) or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
+                  "Raise the deadband (0.08-0.1) in the code and deploy, or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
             check("Does the Steering test show under 10% overshoot and no ringing?",
                   "Open Tune drive train, Steering, and run it on blocks, then on the floor.",
                   BLOCKS,
@@ -730,13 +730,13 @@ SYMPTOMS = [
             check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
                   "Watch its axis with nobody touching it.", LAPTOP,
                   "The stick drifts, and the code turns the robot by that much.",
-                  "Add a deadband of 0.08 to 0.1 on that axis, or swap in a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on that axis in the code and deploy, or swap in a new controller.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Turning stick reads 0"),
             check("Is the turning stick given a deadband where it enters the drive command?",
                   "Find the drive command in the code and look for MathUtil.applyDeadband on getRightX().", LAPTOP,
                   "Any drift at all turns the robot.", "Add a deadband (0.08 to 0.1), then square it, "
-                  "keeping its sign.", None, tier=1, short="Turning stick has a deadband"),
+                  "keeping its sign. Deploy the code.", None, tier=1, short="Turning stick has a deadband"),
             check("With every wheel set straight, bevel gears to the LEFT, does each module read 0° "
                   "within a degree?",
                   "Set the wheels straight with a straight-edge along each side, robot disabled. Then "
@@ -749,7 +749,7 @@ SYMPTOMS = [
                   "Robot disabled, on the floor: push it round by hand and watch the heading.", DISABLED,
                   "The gyro is inverted: anything that holds a heading turns the wrong way and never "
                   "stops.",
-                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "troubleshoot", "symptom": "gyro"},
+                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code). Deploy the code.", {"type": "troubleshoot", "symptom": "gyro"},
                   tier=2, short="Heading goes up turned by hand"),
             check("In auto or with heading lock on, does it hold its heading without spinning out?",
                   "Run an auto, or drive with heading lock on, and watch whether it spins. Fine in plain teleop but "
@@ -912,7 +912,7 @@ SYMPTOMS = [
             check("Does PathPlanner's robot config match YAGSL's?", "Open the Config tab and read what it "
                                                                     "says about PathPlanner's robot config.", DISABLED,
                   "PathPlanner is planning for a different robot.",
-                  "Fix the listed values in the PathPlanner app.", None,
+                  "Fix the listed values in the PathPlanner app, and deploy.", None,
                   {"lint": ["pathplanner_mismatch", "pathplanner_defaults"]}, tier=1, short="PathPlanner matches YAGSL"),
             check("Is the drive current limit below the traction limit?", "Open the Config tab and read "
                                                                           "what it says about the drive current "
@@ -974,7 +974,7 @@ SYMPTOMS = [
                   "Never there: the auto didn't reach it. There for an instant: its command says it is finished as "
                   "soon as it starts. There, but short: something stopped it.",
                   "For an instant one, give the command an end that waits for the job: until(...) with the sensor "
-                  "or the speed it needs, and a withTimeout(...) so it can't hang the auto.", None,
+                  "or the speed it needs, and a withTimeout(...) so it can't hang the auto. Deploy the code.", None,
                   {"log": "steps"}, tier=1, short="The log shows the step running"),
             check("In teleop, does the same command do its job from a button?",
                   "Bind it to a spare button, robot on blocks or clear all round, and press it once.", BLOCKS,
@@ -1146,7 +1146,7 @@ SYMPTOMS = [
                   "A linear stick gives coarse control at low speed.",
                   "Square or cube the stick magnitude (keeping its sign) after the deadband. On YAGSL, use "
                   "SwerveInputStream: it has deadband() and cubes the sticks with "
-                  "cubeTranslationControllerAxis(true).", None, tier=3,
+                  "cubeTranslationControllerAxis(true). Deploy the code.", None, tier=3,
                   short="Stick inputs shaped"),
         ],
     },
@@ -1236,7 +1236,7 @@ SYMPTOMS = [
                   "A ratio nobody sells is usually a typo, and it scales every distance and speed. Modules with "
                   "different motors can't share one ratio and one set of gains.",
                   "Count the pinion and spur teeth and put that ratio in physicalproperties.json; give all four "
-                  "modules the same motors, or the type each really has.", None,
+                  "modules the same motors, or the type each really has. Deploy the code.", None,
                   {"lint": ["drive_ratio_not_sold", "modules_mixed_drive_types", "modules_mixed_steer_types"]},
                   tier=1, short="Ratios and motors are real"),
             check("In the hand check, did every module's steering motor move 1.00 times as far "
@@ -1290,7 +1290,7 @@ SYMPTOMS = [
                   "Set the limit in the code (or physicalproperties.json for swerve: currentLimit, or statorCurrentLimit on "
                   "2027 code) to the policy. "
                   "Tell slothtune.json what each NEO really is: a NEO 1.1 and a NEO 2.0 look "
-                  "identical to the robot.",
+                  "identical to the robot. Deploy the code.",
                   {"type": "config", "file": "modules/physicalproperties.json"},
                   {"lint": ["drive_current_over_policy", "steer_current_over_policy"]}, tier=1, short="Current limits within policy"),
             check("Robot disabled and in coast, does the mechanism turn freely by hand?",
@@ -1938,7 +1938,7 @@ SYMPTOMS = [
                   "driving?",
                   "Open the Live view while driving. Each module shows both encoders.", FIELD,
                   "The loop runs on the motor encoder, which has drifted from the truth.",
-                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are still). Don't steer "
+                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are still), and deploy. Don't steer "
                   "on the absolute encoder yet: YAGSL 2026 sends the SPARK its offset in degrees, and the SPARK "
                   "takes 0 to 1 turns and refuses it. Try on blocks first.",
                   {"type": "config", "file": "slothtune.json",
@@ -1961,7 +1961,7 @@ SYMPTOMS = [
                   "boot and never looks again.",
                   DISABLED,
                   "One bad read at boot leaves that module pointing wrong until the next restart.",
-                  "Turn on encoderAutoSync (resyncs whenever the modules are still). "
+                  "Turn on encoderAutoSync (resyncs whenever the modules are still), and deploy. "
                   "Try it on blocks first.",
                   {"type": "config", "file": "slothtune.json",
                    "path": ["encoderAutoSync", "enabled"], "value": True},
@@ -2423,7 +2423,8 @@ SYMPTOMS = [
                   "finished as soon as it starts. A bar cut short: another command that needs the same subsystem "
                   "took over, or its default command did.",
                   "Give an instant one an end that waits for the job: until(...) with its sensor. For one cut "
-                  "short, find the other command that uses that subsystem: a subsystem runs one command at a time.",
+                  "short, find the other command that uses that subsystem: a subsystem runs one command at a time. "
+                  "Deploy the code.",
                   None, tier=3, short="Its command runs when pressed"),
             check("Run another way, does the mechanism do its job?",
                   "Run it from Sloth Tune and not from the button: Motors, or Systems for an arm, an elevator or "
@@ -2497,14 +2498,14 @@ SYMPTOMS = [
                   "Open the Driver Station's USB tab (the Gamepad tab on the 2027 Driver Station) and watch each "
                   "axis with nobody touching it.", LAPTOP,
                   "A stick rests a little off center, and the code drives that slowly.",
-                  "Add a deadband of 0.08 to 0.1 on each axis, or swap in a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on each axis in the code and deploy, or swap in a new controller.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Sticks read 0 let go"),
             check("Does every stick get a deadband where it enters the drive command?",
                   "Look in the drive command for MathUtil.applyDeadband on getLeftY(), getLeftX() and "
                   "getRightX().", LAPTOP,
                   "Any stick drift at all moves the robot.",
-                  "Add a deadband (0.08 to 0.1) to each, then square it, keeping its sign.", None,
+                  "Add a deadband (0.08 to 0.1) to each, then square it, keeping its sign. Deploy the code.", None,
                   tier=1, short="Every stick has a deadband"),
             check("Are the drive motors in brake mode while the robot is enabled?",
                   "Look in the code for YAGSL's setMotorBrake(true) when enabled, or read each SPARK's idle mode "
@@ -2853,7 +2854,7 @@ SYMPTOMS = [
                   "Nothing moves: that encoder isn't read. Counts down: inverted.drive is wrong. "
                   "Another corner moves: CAN IDs are swapped between two module files.",
                   "If nothing is read, go on to the next check. If it counts down, flip inverted.drive in that "
-                  "file. If another corner counts, see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
+                  "file and deploy. If another corner counts, see 'Drives sideways when pushed forward'.", {"type": "guide", "step": "hand"},
                   handtest="wheel", tier=2, short="Each wheel counts up, alone",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
             check("Is the motor's sensor connection seated: a NEO's cable firm in the SPARK MAX's ENCODER "
@@ -2926,7 +2927,7 @@ SYMPTOMS = [
             check("Turning the robot counter-clockwise by hand, does the heading go UP?",
                   "Robot disabled, on the floor: push it round by hand.", DISABLED,
                   "The gyro is inverted: field-relative driving turns the wrong way.",
-                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code).", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
+                  "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code). Deploy the code.", {"type": "tab", "tab": "live", "why": "its Gyro check reads UP or DOWN as you turn it"},
                   tier=2, short="Heading goes up turned by hand"),
             check("Sitting still for a minute, does the heading stay within 0.5°?",
                   "Run the Guide's Sensor health step, or the Live view's Gyro check, with the robot "
@@ -2996,7 +2997,7 @@ SYMPTOMS = [
                   "receiver. A loose plug flickers when the robot shakes.", BLOCKS,
                   "One event reaches the code as several, so code that acts on each change acts too often or too "
                   "early.",
-                  "Debounce it in the code: WPILib's Debouncer passes a change on only once it has lasted (its own "
+                  "Debounce it in the code and deploy: WPILib's Debouncer passes a change on only once it has lasted (its own "
                   "example uses 0.1 s). Shade a beam break's receiver. Robot off: seat or replace a loose plug.",
                   {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
                    "why": "its live readout ticks each sensor the moment it changes"},
@@ -3109,7 +3110,7 @@ SYMPTOMS = [
                   "The code isn't asking for what you expect, or never registered the controller "
                   "(no LEDs panel at all).",
                   "Fix the code's logic for that state. To see a controller here, register it: "
-                  "tune.led(\"Name\", blinkin) or tune.led(\"Name\", strip, buffer).",
+                  "tune.led(\"Name\", blinkin) or tune.led(\"Name\", strip, buffer). Deploy the code.",
                   {"type": "tab", "tab": "live", "why": "it shows what the code asks each LED controller for"},
                   tier=1, short="Live shows what the code asks"),
             check("Where the Live tab shows what a device reports back, is it good: a PDH switch "
@@ -3170,7 +3171,7 @@ SYMPTOMS = [
                   "pipeline's own LED setting in the Limelight's web page decides.", LAPTOP,
                   "The code forces them off (ledMode 1), or leaves them to a pipeline set to LEDs "
                   "off.",
-                  "Set the mode you want in the code (LimelightHelpers setLEDMode), or turn the "
+                  "Set the mode you want in the code (LimelightHelpers setLEDMode) and deploy, or turn the "
                   "pipeline's LEDs on in the Limelight's web page.",
                   {"type": "tab", "tab": "live", "why": "it shows the camera's ledMode"},
                   tier=2, short="Limelight's LED mode is on"),
