@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 733)
+## Through the night (2026-12-26 to 30, decisions 475 to 734)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2328,6 +2328,19 @@ they are seeing and walking them through testing and fixing the problem with del
   out two ways in the style sheet, and a class used on two kinds of element is on a list
   of ones that were looked at (eighteen are one thing on two tags; a new one fails until
   someone has looked).
+  Recommendation: keep.
+- **734. The network report opens at its top, with what to fix first.** "Check the
+  networks" opens a window with every line the check read: 23 on the laptop it was tried
+  on, 14 of them fine. The focus went to its Close button, at the far end, so the window
+  opened scrolled to the last line (the internet, which is optional), with anything to fix
+  somewhere in the 2,600 px above it. The window now opens at its top and says how many
+  lines there are to fix and to look at. Those come first, each with the part of the check
+  it came from, and the one-time fix for the adapter sits with them. Every line the check
+  read is folded under them, in the order it read them; the walk's "See all it checked"
+  opens that fold. Checking again, or opening the window a second time, starts at the top
+  too. Tried by finger at the small size and by mouse at the large one: nothing cut,
+  nothing wider than the window, no errors. Not tried on a robot's own network: a row for
+  the first day back.
   Recommendation: keep.
 
 ## When the robots are back, in order

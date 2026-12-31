@@ -586,27 +586,38 @@ async function checkNetworks(opts) {
   netWindow(r);
   return r;
 }
-function netWindow(r) {
+// Decision 734: the window opens at its top. The focus went to Close, at the far end of two dozen lines, so
+// the window opened scrolled to the last of them; now the dialog itself takes it. It says how many lines
+// there are to fix and to look at, and shows those first. Every line it read is folded under them, in the
+// order it read them; ``all`` opens that fold (the walk's "See all it checked").
+function netWindow(r, all) {
   const word = { ok: "ok", warn: "warn", fail: "error", info: "info" };
-  const groups = [];
-  for (const c of r.checks || []) {
+  const checks = r.checks || [], groups = [];
+  for (const c of checks) {
     const g = c.group || "";
     if (!groups.length || groups[groups.length - 1].name !== g) groups.push({ name: g, checks: [] });
     groups[groups.length - 1].checks.push(c);
   }
   const NET_LESSONS = { learn: ["robot_network", "networktables", "nt_topics", "nt_timing", "dashboards"] };
+  const row = (c, where) => `<div class="finding"><div class="head"><span class="level ${word[c.level] || ""}">${esc(c.level)}</span>
+      <span class="title">${esc(c.title)}</span>${where && c.group ? `<span class="small muted nc-where">${esc(c.group)}</span>` : ""}</div><div class="why">${esc(c.why)}</div></div>`;
+  const fails = checks.filter(c => c.level === "fail"), warns = checks.filter(c => c.level === "warn");
+  const lines = n => `${n} ${n === 1 ? "line" : "lines"}`;
+  const first = (name, list) => (list.length ? `<h3>${name}</h3>${list.map(c => row(c, true)).join("")}` : "");
   App.modal(`<h2>The robot's network</h2>
     ${r.error ? `<div class="callout warn">${esc(r.error)}</div>` : `
-    <p>${r.ok ? "Nothing blocking." : "Fix each one marked FAIL, then check again."}</p>
-    ${groups.map(g => `${g.name ? `<h3>${esc(g.name)}</h3>` : ""}${g.checks.map(c => `<div class="finding"><div class="head"><span class="level ${word[c.level] || ""}">${esc(c.level)}</span>
-      <span class="title">${esc(c.title)}</span></div><div class="why">${esc(c.why)}</div></div>`).join("")}`).join("")}
+    <p>${r.ok ? "<b>Nothing blocking.</b>" : `<b>${fails.length ? lines(fails.length) : "Something"} to fix</b>, then check again.`}${warns.length ? ` ${lines(warns.length)} to look at when there is time.` : ""}</p>
+    ${first("To fix", fails)}${first("To look at", warns)}
     ${r.fix ? `<div class="callout warn"><b>One-time fix, as Administrator.</b> Open PowerShell as Administrator
       (right-click it, Run as administrator) and run:<pre class="diff">${esc(r.fix)}</pre>
-      It sets the robot adapter's metric to 500, so it never carries the internet. Nothing else changes.</div>` : ""}`}
+      It sets the robot adapter's metric to 500, so it never carries the internet. Nothing else changes.</div>` : ""}
+    <details class="nc-all"${all ? " open" : ""}><summary data-tip="net.all">Everything it checked: ${lines(checks.length)}</summary>
+    ${groups.map(g => `${g.name ? `<h3>${esc(g.name)}</h3>` : ""}${g.checks.map(c => row(c)).join("")}`).join("")}</details>`}
     <div class="row learn-row"><span class="small muted" data-tip="net.learn">How it works:</span>${Learn.chips(NET_LESSONS.learn)}</div>
-    <div class="row"><button class="btn" id="nc-again" data-tip="net.check">Check again</button>
+    <div class="row" data-nofocus><button class="btn" id="nc-again" data-tip="net.check">Check again</button>
       ${r.error ? "" : `<button class="btn" id="nc-save" data-tip="net.save">Save a copy to send</button>`}
-      <button class="btn" onclick="App.closeModal()" autofocus>Close</button></div>`, root => {
+      <button class="btn" onclick="App.closeModal()">Close</button></div>`, root => {
+    $("#modal .modal-box").scrollTop = 0;   // the box is every window's: it kept where the last one was scrolled to
     $("#nc-again", root).onclick = checkNetworks;
     const sv = $("#nc-save", root);
     if (sv) sv.onclick = async () => {
@@ -616,7 +627,7 @@ function netWindow(r) {
   });
 }
 App.checkNetworks = checkNetworks;
-App.netWindow = () => (netHeld ? netWindow(netHeld) : checkNetworks());
+App.netWindow = () => (netHeld ? netWindow(netHeld, true) : checkNetworks());
 App.netHeld = () => !!netHeld;
 
 for (const b of ["#abort", "#abort-pin", "#banner-abort"]) $(b).onclick = () => abortNow();

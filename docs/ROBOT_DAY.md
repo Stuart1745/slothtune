@@ -157,6 +157,7 @@ with the walk before the cable is fixed. Don't help; what they ask is what to fi
 | ☐ | With a student at a check answered No: have them do the numbered fix, one step at a time, without help. | Every number is something to do (724). Write down any step they could not do from its words. |
 | ☐ | With a student at a check that has a drawing beside it (a chain, a gear, an intake's grip, an arm's slack, the four wheels): have them do the check from the drawing. | They do what it shows (725). Write down any drawing that did not match the robot's part. |
 | ☐ | With a student at a check whose How to check is numbered (most hands-on checks of the noise, intake and shooter problems): have them do the steps in order, aloud. | They do each step in turn (727). Write down any numbered line that was not something to do, and any step they had to guess. |
+| ☐ | With the laptop on the robot's radio, press Check the networks on Troubleshoot's first page. | The window opens at its top and what to fix is first (734). Write down any line that mattered and was only in the folded list. |
 
 ## The robots' code (synced 12-05; the team had nothing newer on 12-28)
 

@@ -27,7 +27,7 @@ def node(script, *args):
 # app.js's checkNetworks with the window, the server and the modal stood in for.
 CHECK = ("const did = [];\nconst reply = JSON.parse(process.argv[1]);\n"
          "const App = { modal: () => did.push('busy'), closeModal: () => did.push('closed'), api: async () => { did.push('asked'); return reply; } };\n"
-         + APP[APP.index("let netHeld = null;"):APP.index("function netWindow(r) {")]
+         + APP[APP.index("let netHeld = null;"):APP.index("function netWindow(r, all) {")]
          + "function netWindow(r) { did.push(r === reply ? 'window' : 'another window'); }\n"
          + APP[APP.index("App.checkNetworks = checkNetworks;"):APP.index("App.netHeld = () => !!netHeld;")]
          + "App.netHeld = () => !!netHeld;\n"
