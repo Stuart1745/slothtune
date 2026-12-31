@@ -2115,6 +2115,8 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-a-d { font-size: 13px; font-weight: 400; }
 .ts-ask { margin: 0; font-size: 14px; font-weight: 700; }
 .ts-asked, .ts-looks { margin: 0; }
+.ts-means { display: grid; gap: 2px; }   /* decision 737: what counts as yes, under the question */
+.ts-means p { margin: 0; }
 .ts-looks { font-size: 18px; line-height: 1.4; }
 .ts-fixit { display: grid; gap: 4px; font-size: 16px; min-width: 0; overflow-wrap: anywhere; }
 .ts-fixit > * { min-width: 0; }

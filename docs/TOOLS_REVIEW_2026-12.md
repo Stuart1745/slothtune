@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 736)
+## Through the night (2026-12-26 to 30, decisions 475 to 737)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2375,6 +2375,23 @@ they are seeing and walking them through testing and fixing the problem with del
   the other first-page views and the list scrolls inside itself. Tried with made-up
   messages by mouse and by finger at both sizes: nothing cut, the page never scrolls.
   Not tried with a robot's own messages: a row for the first day back.
+  Recommendation: keep.
+- **737. A question asks one thing; what counts as yes is on its own line under it.** A
+  check's question is the heading a student answers Yes or No to. Fifty-two of the 301
+  different questions carried more than the question in that heading: what a yes looks
+  like, after a colon ("Is the robot on: the PDH's display lit and the radio's PWR light
+  on?"), or when the check does not apply, in brackets after it ("One motor: yes."). The
+  heading now asks only the question ("Is the robot on?"). Under it a line says "Yes
+  means: the PDH's display lit and the radio's PWR light on.", and a second, smaller line
+  carries the other case, with what to press ("One motor: answer Yes."). The words are
+  the question's own, split where it already paused: 38 questions have a "Yes means"
+  line and 15 the other case, one both. A colon that follows a condition ("Robot
+  disabled: is ...") is left alone. The longest heading went from 157 characters to 145,
+  and most of the split ones now fit on one line. The Fix step, the lane, the list of
+  problems and the record of what was tried still show the question whole, and a screen
+  reader hears the new lines with the Yes and No buttons. Every problem was walked by
+  finger at the small size afterwards: 1,399 pages, 102 of them with a split question,
+  none cut, none scrolling. Not read by a student yet: a row for the first day back.
   Recommendation: keep.
 
 ## When the robots are back, in order

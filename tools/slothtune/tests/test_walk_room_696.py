@@ -35,8 +35,9 @@ class TheLabelGivesWay(unittest.TestCase):
         self.assertIn('<p class="ts-ask" id="ts-ask">What did you find?</p>', NODE)
 
     def test_the_question_is_the_heading_the_answers_point_at(self):
-        self.assertIn('<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>', NODE)
-        self.assertEqual(NODE.count('aria-describedby="ts-q"'), 2)
+        # Decision 737: the heading is what is asked; what counts as yes is under it, and the answers point at both.
+        self.assertIn('<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.ask ? k.ask.q : k.q)}</h2>${askHtml(k)}', NODE)
+        self.assertEqual(NODE.count('aria-describedby="ts-q${k.ask ? " ts-means" : ""}"'), 2)
 
     def test_each_answer_says_what_it_does(self):
         for words in ("That part is fine. Next check.", "Not fine. Show me the fix.", "It is fine now. Try the robot.", "Still not fine. Back to the fix."):

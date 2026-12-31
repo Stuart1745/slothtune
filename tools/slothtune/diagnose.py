@@ -96,6 +96,31 @@ def how_do(how):
     return out
 
 
+# Decision 737: a question asks one thing. Some fifty also said, after a colon, what counts as yes ("Is the
+# robot on: the PDH's display lit and the radio's PWR light on?"), and some ended with when the check does not
+# apply ("(One motor: yes.)"): three things in one heading. The page prints them apart.
+_ASKS = r"(?:is|are|does|do|can|has|have|did|will|was|were|should)\b"
+_ASIDE = re.compile(r"\?\s*\(([^()]*)\)\s*$")
+
+
+def ask(q):
+    """``{"q", "yes", "aside"}`` for a question that says more than what it asks, else None. ``q``: what is
+    asked. ``yes``: what counts as yes, as a sentence. ``aside``: when the check does not apply, and what to
+    answer then. A colon after a condition ("Robot disabled: is the battery ...") is no split: the question
+    is what follows it."""
+    text, aside = q.strip(), ""
+    m = _ASIDE.search(text)
+    if m:
+        aside, text = m.group(1).strip(), text[:m.start() + 1]
+        if aside.endswith(": yes."):
+            aside = aside[:-len(": yes.")] + ": answer Yes."
+    head, sep, tail = text.partition(": ")
+    yes = ""
+    if sep and text.endswith("?") and re.search(r"(?:^|, )" + _ASKS, head, re.I) and not re.match(_ASKS, tail, re.I):
+        yes, text = tail[:-1].strip() + ".", head + "?"
+    return {"q": text, "yes": yes, "aside": aside} if yes or aside else None
+
+
 def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handtest=None,
           tier=None, short=None, figure=None):
     """One yes/no question. ``tier`` (1-3) places it on the flow chart, ``short`` (32 characters at
@@ -108,6 +133,9 @@ def check(q, how, where, if_no, fix, action=None, auto=None, diagram=None, handt
     steps = how_do(how)
     if sum(steps) > 1:
         c["how_do"] = steps      # which of its sentences the page numbers
+    asked = ask(q)
+    if asked:
+        c["ask"] = asked        # decision 737: the question, what counts as yes, when it does not apply
     if figure:
         c["figure"] = figure
     if handtest:

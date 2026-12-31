@@ -1479,6 +1479,11 @@ const Trouble = (() => {
   };
   // The fix, a step a line when it has more than one.
   const fixHtmlOf = k => { const p = sentences(k.fix); return p.length > 1 ? `<ol class="ts-do">${p.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<span>${esc(k.fix)}</span>`; };
+  // Decision 737: a question asks one thing. What counts as yes, and when the check does not apply, were in
+  // the same heading; diagnose.ask splits them and they are printed under it, each on its own line. The
+  // words are the question's own: the Fix step, the list and the record still show it whole.
+  const askHtml = k => (k.ask ? `<div class="ts-means" id="ts-means">${k.ask.yes ? `<p><b>Yes means:</b> ${esc(k.ask.yes)}</p>` : ""}${
+    k.ask.aside ? `<p class="small muted">${esc(k.ask.aside)}</p>` : ""}</div>` : "");
   function nodeHtml(c, i) {
     const k = c.checks[i], a = answers[i];
     const moves = k.where === "BLOCKS" || k.where === "FIELD";
@@ -1509,7 +1514,7 @@ const Trouble = (() => {
     return `<div class="ts-node-body">${walkHtml(fixing ? "fix" : retest ? "again" : "test")}
       <div class="ts-kicker">Check ${i + 1} of ${c.checks.length} · <span class="chip" data-tip="trouble.where" data-quiet>${esc(k.off ? "Robot off" : whereWord(k.where))}</span>${skips[i] && !fixing ? " · you put this one off" : ""}${fixing && found && answers.slice(0, i).some(x => !x) ? " · the tool found this one, so it comes first" : ""}</div>
       ${fixing ? `<h2 class="ts-q" id="ts-q" tabindex="-1">This is the likely cause. Fix it.</h2><p class="small muted ts-asked">The check: ${esc(k.q)}</p>`
-        : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.q)}</h2>`}
+        : `<h2 class="ts-q" id="ts-q" tabindex="-1">${esc(k.ask ? k.ask.q : k.q)}</h2>${askHtml(k)}`}
       ${retest && !fixing ? `<div class="ts-note" data-tip="trouble.retest" data-quiet><span><b>Something changed, so test it again.</b> Only what you find now counts.</span></div>` : ""}
       ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>${found ? "Checked again, and the tool still finds it." : "Tested again, and it is still not fine."}</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
       ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(x => srcChip(x, x === "robot" && !App.connected() && "The robot, once connected")).join('<span class="small muted">or</span>')}</div>`}
@@ -1522,8 +1527,8 @@ const Trouble = (() => {
             ${found ? `<button class="btn" data-over="${i}" data-tip="trouble.over" data-quiet${busy ? " disabled" : ""}><span class="ts-a-t">Not the cause here: go on</span><span class="ts-a-d">Your call. Next check.</span></button>`
               : `<button class="btn" data-reopen="${i}" data-tip="trouble.unno" data-quiet${busy ? " disabled" : ""}><span class="ts-a-t">It wasn't this</span><span class="ts-a-d">Go back to the check.</span></button>`}</div>`
         : `<p class="ts-ask" id="ts-ask">What did you find?</p>
-           <div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q" data-tip="trouble.yes" data-quiet><span class="ts-a-t">Yes <kbd>Y</kbd></span><span class="ts-a-d">${retest ? "It is fine now. Try the robot." : "That part is fine. Next check."}</span></button>
-           <button class="btn" data-no="${i}" aria-describedby="ts-q" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
+           <div class="ts-answer"><button class="btn" data-yes="${i}" aria-describedby="ts-q${k.ask ? " ts-means" : ""}" data-tip="trouble.yes" data-quiet><span class="ts-a-t">Yes <kbd>Y</kbd></span><span class="ts-a-d">${retest ? "It is fine now. Try the robot." : "That part is fine. Next check."}</span></button>
+           <button class="btn" data-no="${i}" aria-describedby="ts-q${k.ask ? " ts-means" : ""}" data-tip="trouble.no" data-quiet><span class="ts-a-t">No <kbd>N</kbd></span><span class="ts-a-d">${retest ? "Still not fine. Back to the fix." : "Not fine. Show me the fix."}</span></button></div>
            ${retest || skips[i] === 2 ? "" : `<div class="row"><button class="btn small" data-skip="${i}" data-tip="trouble.skip" data-quiet>${skips[i] ? "I still can't tell" : "I can't tell: come back to it"}</button></div>`}`}</div>`;
   }
   // The problems in the same group as this one: the nearest other guesses for what a person sees.
