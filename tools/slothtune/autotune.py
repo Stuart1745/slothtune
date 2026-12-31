@@ -270,6 +270,14 @@ class _Loop:
         self.message = why
         self._go.set()
 
+    def _hold(self):
+        """Waits at a pause for Continue or Stop. Decision 743: the flag is cleared after the wait. It was
+        cleared before it, after the state had turned "paused": a Continue or Stop pressed in that gap set the
+        flag, the clear wiped it out, and the tune waited for ever, showing "paused" after Stop or "running"
+        after Continue. A Stop pressed while a round still ran now also passes the next pause."""
+        self._go.wait()
+        self._go.clear()
+
     def _safe_run(self):
         # Decision 244 (Stuart 12-05: "after the auto tune I would like a popup telling me what the best
         # options are and for it to ask me to apply those constants"): the gains it started from.
@@ -347,8 +355,7 @@ class _Loop:
             part = what.rpartition(", ")[2] if ", run " in what else ""
             self.state, self.message = "paused", (f"Paused: the deadman was let go. Hold it again and press "
                                                   f"Continue to run round {self.round + 1}{', ' + part + ',' if part else ''} again.")
-            self._go.clear()
-            self._go.wait()
+            self._hold()
         return None
 
     def _held(self):
@@ -388,8 +395,7 @@ class _Loop:
             f"Paused: the robot {did} round {self.round + 1}: {said} Fix that, then press Continue to run the round "
             "again: the tune keeps every round it has run, and puts its gains back if the robot restarted. Stop "
             f"ends it on its best gains.{last}")
-        self._go.clear()
-        self._go.wait()
+        self._hold()
         if self._stop or not self._ready(held):
             return False
         notes = getattr(self, "notes", None)
@@ -409,8 +415,7 @@ class _Loop:
             if (up is not None and not up()) or (want and not now):
                 self.state, self.message = "paused", ("Paused: the robot isn't connected. Connect, set where the "
                                                       "robot is, then press Continue.")
-                self._go.clear()
-                self._go.wait()
+                self._hold()
                 continue
             back = {k: v for k, v in want.items() if not _close(now.get(k), v)}
             if back:
@@ -464,8 +469,7 @@ class _Loop:
                "charged battery (the robot restarts: connect, and set where it is), then press Continue. "
                "Continue also carries on with this battery.")
         self.state, self.message = "paused", msg
-        self._go.clear()
-        self._go.wait()
+        self._hold()
         if not self._stop:
             self._ready(want)
 
@@ -690,8 +694,7 @@ class AutoTune(_Loop):
                     + (f" Check and finish runs the best gains against the starting ones, {CHECK_ROUNDS} rounds, "
                        "then ends." if self.method == "smart" else ""))
                 self.asking = True
-                self._go.clear()
-                self._go.wait()
+                self._hold()
                 self.asking = False
                 if self._stop:
                     break
@@ -1898,8 +1901,7 @@ class MeasureStage(_Loop):
         for i, (lv, k) in enumerate(plan):
             if i and self.reposition:
                 self.state, self.message = "paused", self.reposition + " Then press Continue."
-                self._go.clear()
-                self._go.wait()
+                self._hold()
                 if self._stop:
                     break
                 self.state = "running"
@@ -2200,8 +2202,7 @@ class FullTune(_Loop):
         """Waits for the person to set something up, then Continue (decision 257)."""
         self.done[self.stage]["state"] = "running"
         self.state, self.message = "paused", what + " Then press Continue."
-        self._go.clear()
-        self._go.wait()
+        self._hold()
         if self._stop:
             return False
         self.state = "running"
@@ -2225,8 +2226,7 @@ class FullTune(_Loop):
             self.state, self.message = "paused", (
                 "The blocks stages are done. Put the robot on the floor (bumpers on, 6 ft clear all round), set "
                 "Where: On the floor, then press Continue.")
-            self._go.clear()
-            self._go.wait()
+            self._hold()
             if self._stop:
                 return False
             if self._on_floor():

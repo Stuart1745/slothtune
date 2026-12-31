@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 741)
+## Through the night (2026-12-26 to 31, decisions 475 to 743)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2474,6 +2474,18 @@ they are seeing and walking them through testing and fixing the problem with del
   same (430 of 489 first), nothing typed right changes, and 53 of 3,800 ordinary words
   are misread (one in 72: three more than before, because there are more words to be
   read as). Recommendation: keep.
+- **743. The auto-tuner's pause can't miss Continue or Stop.** Found by a test that
+  failed once on a busy build machine: Stop was pressed on a paused tune, and a minute
+  later the tune still said paused. At each of its eight pauses the tuner showed
+  "paused", then cleared its wake flag, then waited. A Continue or Stop that landed
+  between the first two was wiped out by the clear, and the tune waited for ever:
+  "paused" after Stop, "running" after Continue, with nothing running. A person is
+  rarely that fast, but a key held down or a slow laptop can be. Now the flag is cleared
+  after the wait, in one place, so a press is never lost, and a Stop pressed while a
+  round still runs also passes the next pause. A test presses Stop, and another
+  Continue, at the instant the state turns paused: both hung on the old order and pass
+  now. The 33 test files that use the tuner pass. Not tried on a robot: nothing in how
+  a tune runs or scores changed. Recommendation: keep.
 
 ## When the robots are back, in order
 

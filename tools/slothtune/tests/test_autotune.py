@@ -402,6 +402,49 @@ class PersonTest(unittest.TestCase):
         self.assertEqual(res["state"], "stopped")
         self.assertEqual(s.calls, 1)
 
+    def pressed_at_once(self, press):
+        """A tune whose first pause is answered the instant its state turns "paused": before it waits."""
+        class AtOnce(A.AutoTune):
+            answered = False
+
+            @property
+            def state(self):
+                return self._shown
+
+            @state.setter
+            def state(self, value):
+                self._shown = value
+                if value == "paused" and not self.answered:
+                    self.answered = True
+                    press(self)
+
+        s = Scripted(["Deadman released."])
+        t = AtOnce(s, "steer", check_every=0, max_rounds=2)
+        t.start()
+        return s, t, A.wait(t, 20)
+
+    def test_a_stop_pressed_as_it_pauses_still_stops_it(self):
+        # Decision 743: the state turned "paused", then the flag was cleared, then it waited. A Stop between the
+        # first two was wiped out by the clear (CI, 12-31: 'paused' != 'stopped' after 60 s).
+        s, t, res = self.pressed_at_once(lambda tune: tune.stop("Stopped."))
+        self.assertFalse(t.thread.is_alive(), "the tune waits for ever")
+        self.assertEqual(res["state"], "stopped")
+        self.assertEqual(s.calls, 1)
+
+    def test_a_continue_pressed_as_it_pauses_still_runs_the_round_again(self):
+        s, t, res = self.pressed_at_once(lambda tune: tune.resume())
+        self.assertFalse(t.thread.is_alive(), "the tune waits for ever")
+        self.assertGreaterEqual(s.calls, 2, "the round the deadman cut short ran again")
+        self.assertIn(res["state"], ("finished", "stopped"))
+
+    def test_no_pause_clears_the_flag_before_it_waits(self):
+        import inspect
+        src = inspect.getsource(A)
+        self.assertEqual(src.count("self._go.clear()"), 1, "only _hold clears it, after the wait")
+        self.assertEqual(src.count("self._go.wait()"), 1)
+        self.assertLess(src.index("self._go.wait()"), src.index("self._go.clear()"))
+        self.assertEqual(src.count("self._hold()"), 8)
+
 
 class RulesTest(unittest.TestCase):
     def test_only_its_own_gains(self):
