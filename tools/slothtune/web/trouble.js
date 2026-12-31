@@ -1286,6 +1286,14 @@ const Trouble = (() => {
     }
     return `<button class="btn small primary" data-act='${esc(JSON.stringify(a))}' data-tip="trouble.action" data-quiet>${esc(label)}</button>`;
   }
+  // Decision 756: a fix that says to deploy has the button that does it. A step that is the deploy ("Deploy the
+  // code.", "Redeploy.", "If files changed since the last deploy, deploy them."), or a branch that ends in it
+  // ("If it counts down, flip ... and deploy."). Any [data-deploy] opens Deploy's window (deploy.js): it builds
+  // first, will not start while the robot is enabled, and asks before it writes. A check whose own button is
+  // Open Deploy has it already.
+  const DEPLOY_STEP = /^(?:then )?(?:re)?deploy\b|^if [^,]*, (?:.*\band )?(?:re)?deploy\b/i;
+  const deployButton = k => (k.action || {}).type !== "deploy" && sentences(k.fix).some(x => DEPLOY_STEP.test(x))
+    ? `<button class="btn small" data-deploy data-tip="util.code-deploy" data-quiet>Deploy\u2026</button>` : "";
   // A check whose drawing shows a status light: what that light's colors mean.
   const lightsButton = k => k.lights ? `<button class="btn small" data-lights='${esc(JSON.stringify(k.lights))}' data-tip="trouble.check-lights" data-quiet>${
     k.lights.length > 1 ? "What their lights mean" : "What its lights mean"}</button>` : "";
@@ -1517,7 +1525,10 @@ const Trouble = (() => {
     // Decision 680: where "I did the fix" runs the network check again (678), the Fix step has no second
     // button for it: one fix, then one press.
     const netAgain = k.net === "said";
-    const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;
+    // Decision 756: the Fix step's row also holds Deploy, when the fix says to deploy.
+    const dep = deployButton(k);
+    const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) || dep ? `<div class="row">${lightsButton(k)}${dep}</div>` : "")
+      : dep ? row(dep) || `<div class="row">${dep}</div>` : go;
     // Decision 712: while the fix is checked again, the button that was pressed says so, and both wait.
     const busy = fixing && !!redoing && redoing.id === c.id && redoing.i === i;
     const redoSays = busy ? (netAgain ? ["Checking the networks\u2026", "About 15 seconds."] : ["Checking again\u2026", "One moment."])

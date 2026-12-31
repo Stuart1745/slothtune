@@ -71,7 +71,8 @@ class WiringTest(unittest.TestCase):
 
     def test_one_button_for_the_network_check_on_the_fix_step(self):
         self.assertIn('const netAgain = k.net === "said";', self.node)
-        self.assertIn('const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) ? `<div class="row">${lightsButton(k)}</div>` : "") : go;', self.node)
+        self.assertIn('const goFix = netAgain && (k.action || {}).type === "netcheck" ? (lightsButton(k) || dep ? `<div class="row">${lightsButton(k)}${dep}</div>` : "")', self.node)
+        self.assertIn(': dep ? row(dep) || `<div class="row">${dep}</div>` : go;', self.node)   # decision 756: Deploy joins the row
         self.assertIn("${flipsHtml(k, i)}${goFix}`", self.node, "the fix step")
         self.assertNotIn("${flipsHtml(k, i)}${go}`", self.node)
         self.assertIn('${fixing ? "" : `${look}${row(noRunHtml(k))}`}', self.node, "the question and the test again keep the check's own button")

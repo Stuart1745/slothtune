@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 755)
+## Through the night (2026-12-26 to 31, decisions 475 to 756)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2654,6 +2654,17 @@ they are seeing and walking them through testing and fixing the problem with del
   intake fix said "Deploy and run it again": the next page of the walk is the test
   again, so it says "Deploy the code". No fix has more than four steps.
   Recommendation: keep.
+- **756. A fix that says to deploy has the button that opens Deploy.** Of the
+  fixes, 84 say to deploy, and three checks had a button for it. The Guide's steps and
+  the note after a file is written already carry "Deploy..."; the Fix step of a
+  walk did not, so a student left the page to find it. Now the Fix step's row of
+  buttons holds Deploy... on 81 checks in 38 problems: wherever a step of the fix
+  is the deploy, or a branch ends in it. It opens the same window as everywhere
+  else, which builds first, will not start while the robot is enabled or a test
+  runs, and asks before it writes. Not on the check of "The code won't build or
+  deploy" that sends the student to the folder VS Code has open, where the tool's
+  copy may be the wrong one. Not pressed with a robot connected: the first-day
+  row asks for it. Recommendation: keep.
 
 ## When the robots are back, in order
 
