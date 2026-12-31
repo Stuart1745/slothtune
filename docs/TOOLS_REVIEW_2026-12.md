@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 749)
+## Through the night (2026-12-26 to 31, decisions 475 to 750)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2592,6 +2592,15 @@ they are seeing and walking them through testing and fixing the problem with del
   do with a semicolon, and none lists three. Not done: a step of two things joined
   by "and" ("Seat it and tug") is still one step, and the fixes that say only to
   lower or raise a current limit do not say where. Recommendation: keep.
+- **750. A how-to that opens a tab has a button that opens it.** Twenty-eight checks
+  said "Open the Config tab and read its check" (or the Live view, Motors, Systems,
+  the Checklist) and left the student to find the tab, while fifty-one other how-tos
+  that say the same had a button. Each of the twenty-eight has one now: fifteen open
+  the Config tab, six Live, two Motors, four Systems and one the Checklist, which the
+  page's buttons could not name before. As the tab opens the page says what to read
+  there, and the row under the tabs leads back to the check. A how-to that opens
+  another program's window (the Driver Station, Device Manager, PathPlanner,
+  PhotonVision) has no button. A test holds the rule. Recommendation: keep.
 
 ## When the robots are back, in order
 

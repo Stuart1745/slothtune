@@ -3337,6 +3337,45 @@ for (_sid, _short), _more in MORE_EVIDENCE.items():
                              if x.startswith("dslog-") and x[6:] in ROBOTLOG_TOLD + ROBOTLOG_OWN]
         _auto[_k] = list(_auto.get(_k, [])) + [x for x in _ids if x not in _auto.get(_k, [])]
 
+# Decision 750: a how-to that says to open one of this tool's tabs has a button that opens it. Twenty-eight said
+# "Open the Config tab" (or Live, Motors, Systems, the Checklist) and left the student to find it, while fifty-one others had
+# the button. ``why`` is what the page says as the tab opens. A Config action that names no value opens the tab.
+CONFIG_TAB = {"type": "config", "file": "swervedrive.json"}
+
+
+def _opens(tab, why):
+    return {"type": "tab", "tab": tab, "why": why}
+
+
+OPENS = {
+    ("wheel_backwards", "Speed sign matches the command"): _opens("live", "each wheel's speed arrow beside its setpoint arrow"),
+    ("pod_oscillates", "Setpoints still, sticks centered"): _opens("live", "the setpoints, with the sticks let go"),
+    ("pod_not_moving", "No faults on that module"): _opens("live", "each module's line lists its SPARK's faults"),
+    ("robot_slow", "Battery 12.5 V at rest"): _opens("live", "the battery's voltage, with the robot disabled"),
+    ("nothing_moves", "Every SPARK on CAN"): _opens("live", "a SPARK the robot can't hear is missing there"),
+    ("gyro", "Gyro connected and ready"): _opens("live", "its Gyro panel says whether the gyro answers"),
+    ("motor_dead", "Controller free of faults"): _opens("motors", "its Why column names a controller's fault"),
+    ("motor_dead", "Current flows when told to run"): _opens("motors", "its Current column, while the motor is told to run"),
+    ("mechanism_off", "Homed, or an absolute encoder"): _opens("systems", "it offers Home it until the limits line up this boot"),
+    ("mechanism_off", "Clear of the keep-out zones"): _opens("systems", "Shape and limits maps which positions of the two go together"),
+    ("mechanism_off", "Shooter reaches its speed"): _opens("systems", "its speed beside its goal"),
+    ("mechanism_off", "Gains hold it there"): SYSTEMS_TAB,
+    ("auto_first_run", "Robot's own auto pick"): _opens("match", "its Dry-test auto item shows the robot's own pick"),
+}
+for _key in (("robot_wrong_direction", "Locations match their names"), ("drives_sideways", "Locations match their names"),
+             ("pod_slow", "Steering limit 15 A or more"), ("robot_slow", "Max speed is the real top speed"),
+             ("robot_slow", "Limit and ramp let it launch"), ("auto_inaccurate", "Paths mirrored for red only"),
+             ("auto_inaccurate", "PathPlanner uses robot speeds"), ("auto_inaccurate", "PathPlanner matches YAGSL"),
+             ("auto_inaccurate", "Current limit under traction"), ("auto_skips_step", "The code knows every step's name"),
+             ("auto_first_run", "Auto built at startup"), ("twitchy", "Max speed realistic"),
+             ("gear_ratio", "Ratios and motors are real"), ("cuts_out", "Drive limits fit 120 A breaker"),
+             ("gyro", "swervedrive.json names it")):
+    OPENS[_key] = CONFIG_TAB
+for (_sid, _short), _open in OPENS.items():
+    _c = _named(_sid, _short)
+    assert not _c.get("action"), (_sid, _short)      # a check has one button: never in place of one it has
+    _c["action"] = _open
+
 # Decision 480: every check that asks for the battery at rest reads it from the robot while it is disabled.
 for _s in SYMPTOMS:
     for _c in _s["checks"]:

@@ -1263,7 +1263,7 @@ const Trouble = (() => {
   const loopOf = a => TEST_LOOP[a.test] || (a.loop === "chassis" ? "spin" : a.loop) || "spin";
 
   // A check the tool answers in another tab: which tab, by its name on the bar.
-  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs", bringup: "Design check", systems: "Systems" };
+  const TAB_NAME = { live: "Live", motors: "Motors", calibrate: "Calibrate", wiring: "Wiring", controllers: "Joysticks", runs: "Runs", bringup: "Design check", systems: "Systems", match: "Checklist" };
   function actionButton(a) {
     if (!a) return "";
     let label = { guide: "Open that Guide step", troubleshoot: "Open that problem", config: "Preview the file change",

@@ -67,7 +67,7 @@ class ProblemTest(unittest.TestCase):
             if c["where"] == diagnose.BLOCKS:
                 self.assertEqual(c["action"], diagnose.SYSTEMS_TAB, c["short"])
         self.assertEqual(diagnose.SYSTEMS_TAB["tab"], "systems")
-        self.assertIn('bringup: "Design check", systems: "Systems" };', JS)
+        self.assertIn('bringup: "Design check", systems: "Systems", match: "Checklist" };', JS)
 
     def test_rev_only(self):
         self.assertIsNone(OTHER_MAKES.search(repr(self.s)))
