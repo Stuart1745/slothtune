@@ -48,11 +48,11 @@ class Samples(unittest.TestCase):
                           "Deploy the code."])
 
     def test_the_breaker_and_the_wall(self):
-        self.assertEqual(D.sentences(fix("hit_wall", "Main breaker still on"))[-1],
-                         "Lower the drive current limit in physicalproperties.json (currentLimit, or statorCurrentLimit on 2027 "
-                         "code) to near the slip current, and deploy.")
-        self.assertEqual(len(D.sentences(fix("hit_wall", "No brownout at the hit"))), 2)
-        self.assertIn("the slip current the slip test measures, and deploy", fix("hit_wall", "No brownout at the hit"))
+        self.assertEqual(D.sentences(fix("hit_wall", "Main breaker still on"))[-2:],
+                         ["Lower the drive current limit in physicalproperties.json (currentLimit, or statorCurrentLimit on 2027 "
+                          "code) to near the slip current.", "Deploy the code."])
+        self.assertEqual(len(D.sentences(fix("hit_wall", "No brownout at the hit"))), 3)
+        self.assertIn("the slip current the slip test measures. Deploy the code.", fix("hit_wall", "No brownout at the hit"))
 
 
 if __name__ == "__main__":

@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 754)
+## Through the night (2026-12-26 to 31, decisions 475 to 755)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2642,6 +2642,18 @@ they are seeing and walking them through testing and fixing the problem with del
   ratios in brackets, and outside the brackets it is 13 words. A test holds the
   rule for questions, how-tos and fixes, with that one table named. Not tried with
   a student. Recommendation: keep.
+- **755. The deploy is a step of its own.** A fix that changes the code or a file
+  says to deploy (744), but nineteen said it at the end of another step: "Fix
+  that, and deploy", "Save it, and deploy the code". A student who does the first
+  half and presses "I did the fix" tests the old code and is told the fix did not
+  work. In each the deploy is its own numbered step now. Where the step gave two
+  ways and only one changes the code (a deadband or a new controller), the two
+  ways stay one step and the next is "Deploy the code if you changed it". Three fixes
+  that are a list of branches ("If it counts down, flip inverted.drive in that
+  file and deploy") keep the deploy inside its branch, and a test names them. The
+  intake fix said "Deploy and run it again": the next page of the walk is the test
+  again, so it says "Deploy the code". No fix has more than four steps.
+  Recommendation: keep.
 
 ## When the robots are back, in order
 

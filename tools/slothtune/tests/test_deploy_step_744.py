@@ -60,8 +60,8 @@ class Samples(unittest.TestCase):
         self.assertEqual(named("robot_wrong_direction", "Forward stick negated")["fix"],
                          "Negate getLeftY() where it enters the drive command. Deploy the code.")
         self.assertTrue(named("auto_skips_step", "The log shows the step running")["fix"].endswith("so it can't hang the auto. Deploy the code."))
-        self.assertTrue(named("switch_wrong", "Reading holds steady")["fix"].startswith("Debounce it in the code and deploy: "))
-        self.assertEqual(named("auto_inaccurate", "PathPlanner matches YAGSL")["fix"], "Fix the listed values in the PathPlanner app, and deploy.")
+        self.assertTrue(named("switch_wrong", "Reading holds steady")["fix"].startswith("Debounce it in the code: "))
+        self.assertEqual(named("auto_inaccurate", "PathPlanner matches YAGSL")["fix"], "Fix the listed values in the PathPlanner app. Deploy the code.")
 
     def test_the_deploy_comes_before_the_test_that_needs_it(self):
         steps = D.sentences(named("robot_wrong_direction", "Stick left turns CCW")["fix"])
@@ -74,8 +74,8 @@ class Samples(unittest.TestCase):
 
     def test_one_of_two_ways_deploys_only_the_code_way(self):
         self.assertEqual(named("creeps_when_idle", "Sticks read 0 let go")["fix"],
-                         "Add a deadband of 0.08 to 0.1 on each axis in the code and deploy, or swap in a new controller.")
-        self.assertIn("in the code (LimelightHelpers setLEDMode) and deploy, or turn the pipeline's LEDs on",
+                         "Add a deadband of 0.08 to 0.1 on each axis in the code, or swap in a new controller. Deploy the code if you changed it.")
+        self.assertIn("in the code (LimelightHelpers setLEDMode), or turn the pipeline's LEDs on",
                       named("leds_dark", "Limelight's LED mode is on")["fix"])
 
 

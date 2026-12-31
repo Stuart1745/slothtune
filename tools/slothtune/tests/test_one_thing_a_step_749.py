@@ -54,7 +54,7 @@ class Samples(unittest.TestCase):
         self.assertEqual(fix("leds_dark", "ConnectorX is connected"),
                          ["Seat the cable.", "Check the port the code connects on.", "See that the adapter (docs/LEDS.md) reports connected."])
         self.assertEqual(fix("camera", "Mounted solid, place measured"),
-                         ["Fix the mount.", "Measure its position with the tool.", "Save it, and deploy the code."])
+                         ["Fix the mount.", "Measure its position with the tool.", "Save it.", "Deploy the code."])
         self.assertEqual(fix("jerky", "Wheels turn freely by hand"),
                          ["Open that module and find what catches.", "Replace a damaged gear or bearing.",
                           "Tighten the pinion and the wheel's bolts.", "Clear the tread."])
@@ -83,8 +83,8 @@ class WhereItGoes(unittest.TestCase):
     def test_slower_status_frames_are_deployed(self):
         for sid in ("jerky", "can_errors"):
             self.assertEqual(fix(sid, "CAN bus under 70%"),
-                             ["Slow the status frames the code never reads (REVLib's signals settings) and deploy.",
-                              "Check for a bad CAN joint that makes devices resend."])
+                             ["Slow the status frames the code never reads (REVLib's signals settings).",
+                              "Deploy the code.", "Check for a bad CAN joint that makes devices resend."])
 
 
 if __name__ == "__main__":

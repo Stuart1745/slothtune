@@ -28,7 +28,8 @@ class Fix(unittest.TestCase):
         steps = D.sentences(named("gear_ratio", "Straight test within 3%")["fix"])
         self.assertEqual(steps, ["Read the likely gearing the report names.",
                                  "Count a pinion before changing the wheel diameter.",
-                                 "Put the real ratio in physicalproperties.json and deploy, or apply the measured wheel scale."])
+                                 "Put the real ratio in physicalproperties.json, or apply the measured wheel scale.",
+                                 "Deploy the code."])
 
     def test_no_fix_counts_teeth_and_stops(self):
         seen = 0

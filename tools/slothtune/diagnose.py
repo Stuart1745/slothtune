@@ -271,7 +271,7 @@ SYMPTOMS = [
                   "If it is near -1, the steering motor inversion is wrong. If it is a different "
                   "positive number, the steering gear ratio in the config is wrong.",
                   "Fix the ratio or the angle inversion: MAXSwerve steering is 46.42:1 (angle gearRatio in "
-                  "physicalproperties.json). Redeploy, then repeat the hand check.",
+                  "physicalproperties.json). Redeploy. Then repeat the hand check.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["angle_inversion_mixed"]}, tier=2, short="Steering motor turns x1.00"),
             _powered("steer", "Did that wheel's steering controller keep its power the whole time?", STEER_LOST, STEER_BACK, 2),
@@ -461,7 +461,7 @@ SYMPTOMS = [
                   "Another corner's number moved: that corner's drive SPARK has the CAN ID the "
                   "other module's file names (IDs swapped between two files).",
                   "Swap the drive IDs between the two module files, or set the SPARKs' IDs with the "
-                  "REV Hardware Client to match their labels. Redeploy, roll the wheels again.",
+                  "REV Hardware Client to match their labels. Redeploy. Then roll the wheels again.",
                   {"type": "guide", "step": "hand"},
                   {"lint": ["can_duplicate"]}, handtest="wheel", tier=2, short="One wheel rolled, one moves"),
             check("Turning one module at a time by hand, does only that corner's angle change?",
@@ -641,7 +641,7 @@ SYMPTOMS = [
                   "Open the Live view, enabled on blocks, and let go of the sticks. Stick drift below the "
                   "deadband should command nothing.", BLOCKS,
                   "The sticks are drifting through the deadband.",
-                  "Raise the deadband (0.08-0.1) in the code and deploy, or replace the joystick.", None, tier=2, short="Setpoints still, sticks centered"),
+                  "Raise the deadband (0.08-0.1) in the code, or replace the joystick. Deploy the code if you changed it.", None, tier=2, short="Setpoints still, sticks centered"),
             check("Does the Steering test show under 10% overshoot and no ringing?",
                   "Open Tune drive train, Steering, and run it on blocks, then on the floor.",
                   BLOCKS,
@@ -735,7 +735,8 @@ SYMPTOMS = [
             check("Let go, does the turning stick read 0 on the Driver Station's USB tab (Gamepad tab in 2027)?",
                   "Watch its axis with nobody touching it.", LAPTOP,
                   "The stick drifts, and the code turns the robot by that much.",
-                  "Add a deadband of 0.08 to 0.1 on that axis in the code and deploy, or swap in a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on that axis in the code, or swap in a new controller. "
+                  "Deploy the code if you changed it.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Turning stick reads 0"),
             check("Is the turning stick given a deadband where it enters the drive command?",
@@ -918,7 +919,7 @@ SYMPTOMS = [
             check("Does PathPlanner's robot config match YAGSL's?", "Open the Config tab and read what it "
                                                                     "says about PathPlanner's robot config.", DISABLED,
                   "PathPlanner is planning for a different robot.",
-                  "Fix the listed values in the PathPlanner app, and deploy.", None,
+                  "Fix the listed values in the PathPlanner app. Deploy the code.", None,
                   {"lint": ["pathplanner_mismatch", "pathplanner_defaults"]}, tier=1, short="PathPlanner matches YAGSL"),
             check("Is the drive current limit below the traction limit?", "Open the Config tab and read "
                                                                           "what it says about the drive current "
@@ -1218,7 +1219,7 @@ SYMPTOMS = [
             check("Is the CAN bus under 70% busy?",
                   "Run the network check after a hard drive or a match: it reads it from the newest Driver Station log.", FIELD,
                   "A busy bus delivers commands and readings late, so motors act late.",
-                  "Slow the status frames the code never reads (REVLib's signals settings) and deploy. Check for a bad "
+                  "Slow the status frames the code never reads (REVLib's signals settings). Deploy the code. Check for a bad "
                   "CAN joint that makes devices resend.", NETCHECK, {"net": ["dslog-can"]}, SEE_CAN,
                   tier=3, short="CAN bus under 70%"),
             check("In an auto, does the robot's pose move smoothly, without jumps?",
@@ -1278,7 +1279,7 @@ SYMPTOMS = [
                   "Every module is geared differently from the config (more than 4% off matches a "
                   "pinion step), or the wheel size is wrong (1-3% is tread wear).",
                   "Read the likely gearing the report names. Count a pinion before changing the wheel diameter. "
-                  "Put the real ratio in physicalproperties.json and deploy, or apply the measured wheel scale.",
+                  "Put the real ratio in physicalproperties.json, or apply the measured wheel scale. Deploy the code.",
                   {"type": "run", "test": "straight", "env": FIELD}, tier=3, short="Straight test within 3%"),
         ],
     },
@@ -1819,7 +1820,7 @@ SYMPTOMS = [
                   "One roller turning outward fights the others: the piece spins in place, or comes in and is "
                   "thrown back out.",
                   "Flip that motor's inverted setting in its SPARK settings. If it follows another motor, flip "
-                  "the invert in its follow call instead. Deploy and run it again.",
+                  "the invert in its follow call instead. Deploy the code.",
                   None, tier=3, short="Every roller pulls inward"),
             check("Do the rollers keep turning while a piece goes through?",
                   "Open the Motors tab and read the intake motor's Current and its speed. Roll a piece in from "
@@ -1947,7 +1948,7 @@ SYMPTOMS = [
                   "driving?",
                   "Open the Live view while driving. Each module shows both encoders.", FIELD,
                   "The loop runs on the motor encoder, which has drifted from the truth.",
-                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are still), and deploy. Don't steer "
+                  "Turn on encoderAutoSync in slothtune.json (resyncs whenever the modules are still). Deploy the code. Don't steer "
                   "on the absolute encoder yet: YAGSL 2026 sends the SPARK its offset in degrees, and the SPARK "
                   "takes 0 to 1 turns and refuses it. Try on blocks first.",
                   {"type": "config", "file": "slothtune.json",
@@ -1970,7 +1971,7 @@ SYMPTOMS = [
                   "boot and never looks again.",
                   DISABLED,
                   "One bad read at boot leaves that module pointing wrong until the next restart.",
-                  "Turn on encoderAutoSync (resyncs whenever the modules are still), and deploy. "
+                  "Turn on encoderAutoSync (resyncs whenever the modules are still). Deploy the code. "
                   "Try it on blocks first.",
                   {"type": "config", "file": "slothtune.json",
                    "path": ["encoderAutoSync", "enabled"], "value": True},
@@ -2314,7 +2315,7 @@ SYMPTOMS = [
                   "On blocks, deadman ready: enable, then watch Robot Code and the RioLog.", BLOCKS,
                   "The code throws as it enables (teleopInit, or a command it starts), so it "
                   "restarts and the robot disables.",
-                  "Read the exception in the RioLog, fix that line, deploy.", None,
+                  "Read the exception in the RioLog. Fix that line. Deploy the code.", None,
                   tier=3, short="Code survives Enable"),
         ],
     },
@@ -2507,7 +2508,8 @@ SYMPTOMS = [
                   "Open the Driver Station's USB tab (the Gamepad tab on the 2027 Driver Station) and watch each "
                   "axis with nobody touching it.", LAPTOP,
                   "A stick rests a little off center, and the code drives that slowly.",
-                  "Add a deadband of 0.08 to 0.1 on each axis in the code and deploy, or swap in a new controller.",
+                  "Add a deadband of 0.08 to 0.1 on each axis in the code, or swap in a new controller. "
+                  "Deploy the code if you changed it.",
                   {"type": "tab", "tab": "controllers", "why": "hands off, it measures how far each stick rests from center"},
                   tier=1, short="Sticks read 0 let go"),
             check("Does every stick get a deadband where it enters the drive command?",
@@ -2561,7 +2563,7 @@ SYMPTOMS = [
                   "the robot's messages.", LAPTOP,
                   "A crash stops every motor until the code starts again: from the field it looks "
                   "like a reboot, with the battery fine.",
-                  "Read the crash's first lines: the exception names the file and the line. Fix that, and deploy.",
+                  "Read the crash's first lines: the exception names the file and the line. Fix that. Deploy the code.",
                   NETCHECK, {"net": ["dslog-crash"]}, tier=1, short="Robot code kept running"),
             check("Robot off, is the battery's SB50 latched and is every battery lug tight?",
                   LUGS_HOW, DISABLED,
@@ -2668,7 +2670,7 @@ SYMPTOMS = [
                   "A hit can press the breaker's red trip button, and pushing against a wall draws enough "
                   "current to trip it.",
                   "Reset it (press the lever back in). Mount it where a bumper, a game piece or a hand "
-                  "can't press the button. Lower the drive current limit " + LIMIT_AT + " to near the slip current, and deploy.", None,
+                  "can't press the button. Lower the drive current limit " + LIMIT_AT + " to near the slip current. Deploy the code.", None,
                   {"lint": ["drive_current_over_traction"]}, SEE_POWER, tier=1, short="Main breaker still on"),
             check("Is the battery strapped down so it can't slide, with slack in its leads?",
                   "Push the battery hard by hand in each direction.", DISABLED,
@@ -2721,7 +2723,7 @@ SYMPTOMS = [
                   "Pushing against a wall stalls all four drive motors. At a high current limit they pull "
                   "the battery below the brownout voltage, and the roboRIO cuts the motors. That voltage is 6.3 V on a "
                   "roboRIO 1 and about 6.75 V on a roboRIO 2.",
-                  "Lower the drive current limit " + LIMIT_AT + " to near the slip current the slip test measures, and deploy. "
+                  "Lower the drive current limit " + LIMIT_AT + " to near the slip current the slip test measures. Deploy the code. "
                   "Charge or swap the battery.",
                   NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="No brownout at the hit",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
@@ -2833,7 +2835,7 @@ SYMPTOMS = [
                   "Run the network check. It reads it from the newest Driver Station log.", LAPTOP,
                   "A busy bus delivers frames late: commands act late, and readings that come late print as "
                   "timeouts.",
-                  "Slow the status frames the code never reads (REVLib's signals settings) and deploy. Check for a bad "
+                  "Slow the status frames the code never reads (REVLib's signals settings). Deploy the code. Check for a bad "
                   "CAN joint that makes devices resend.",
                   NETCHECK, {"net": ["dslog-can"]}, SEE_CAN, tier=3, short="CAN bus under 70%"),
         ],
@@ -3010,8 +3012,8 @@ SYMPTOMS = [
                   "receiver. A loose plug flickers when the robot shakes.", BLOCKS,
                   "One event reaches the code as several, so code that acts on each change acts too often or too "
                   "early.",
-                  "Debounce it in the code and deploy: WPILib's Debouncer passes a change on only once it has lasted (its own "
-                  "example uses 0.1 s). Shade a beam break's receiver. Robot off: seat or replace a loose plug.",
+                  "Debounce it in the code: WPILib's Debouncer passes a change on only once it has lasted (its own "
+                  "example uses 0.1 s). Deploy the code. Shade a beam break's receiver. Robot off: seat or replace a loose plug.",
                   {"type": "tab", "tab": "bringup", "panel": "br-sensors", "name": "Every sensor reads",
                    "why": "its live readout ticks each sensor the moment it changes"},
                   tier=2, short="Reading holds steady"),
@@ -3084,7 +3086,7 @@ SYMPTOMS = [
                   "Try to move the camera's mount by hand: it should not give. Then open Calibrate: "
                   "Camera positions and read where it says the camera is.", DISABLED,
                   "A camera that moves, or sits somewhere other than the code thinks, puts every pose off.",
-                  "Fix the mount. Measure its position with the tool. Save it, and deploy the code.", {"type": "tab", "tab": "calibrate", "panel": "cal-camera", "name": "Camera positions", "why": "its camera steps check it"},
+                  "Fix the mount. Measure its position with the tool. Save it. Deploy the code.", {"type": "tab", "tab": "calibrate", "panel": "cal-camera", "name": "Camera positions", "why": "its camera steps check it"},
                   tier=2, short="Mounted solid, place measured"),
             check("On the field, do vision poses sit close to odometry, with most estimates accepted?",
                   "Open the Live tab and compare the vision poses with odometry. It shows accepted and "
@@ -3184,8 +3186,8 @@ SYMPTOMS = [
                   "pipeline's own LED setting in the Limelight's web page decides.", LAPTOP,
                   "The code forces them off (ledMode 1), or leaves them to a pipeline set to LEDs "
                   "off.",
-                  "Set the mode you want in the code (LimelightHelpers setLEDMode) and deploy, or turn the "
-                  "pipeline's LEDs on in the Limelight's web page.",
+                  "Set the mode you want in the code (LimelightHelpers setLEDMode), or turn the "
+                  "pipeline's LEDs on in the Limelight's web page. Deploy the code if you changed it.",
                   {"type": "tab", "tab": "live", "why": "it shows the camera's ledMode"},
                   tier=2, short="Limelight's LED mode is on"),
             check("Is a ConnectorX's cable seated (USB, or UART on a roboRIO's MXP), and does the Live "
