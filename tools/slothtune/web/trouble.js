@@ -1303,7 +1303,7 @@ const Trouble = (() => {
       try { autoSteps = await App.api("/api/postmatch/steps"); } catch (e) { autoSteps = { ok: false, error: String(e.message || e) }; }
     }
     const box = $("#ts-steps", root);
-    if (box) box.innerHTML = LOG_HTML[box.dataset.log](autoSteps);
+    if (box) { box.innerHTML = LOG_HTML[box.dataset.log](autoSteps); fold(); }
   }
   // Decision 679: how old the network check's last run is, in words short enough for a line: "40 min", "3 h".
   const agoShort = s => s < 5400 ? `${Math.max(1, Math.round(s / 60))} min` : `${Math.round(s / 3600)} h`;
@@ -1735,10 +1735,27 @@ const Trouble = (() => {
     $$("[data-last-run]", root).forEach(b => b.onclick = () => openRun(b.dataset.lastRun));
     $$("[data-lights]", root).forEach(b => b.onclick = () => showLights(JSON.parse(b.dataset.lights)[0], c.id));
     mountRobot(robotAt >= 0 ? c.checks[robotAt].handtest : null);
+    fold();
     // Decision 697: coming back asks the robot and the files again, and that redraws the page: the
     // question keeps the focus through it, so Y and N are one key away.
     if (refocus) { refocus = false; focusNow(); }
   }
+  // Decision 729: a card taller than its place scrolled inside, and by finger on a short window the Fix pages
+  // with a table of settings hid their last rows under "More below". Such a card now folds what matters
+  // least, a level at a time, until it fits: its rows sit closer; then the line that repeats the check's
+  // question goes; then, on a Fix page only, the line that counts the checks. A card that fits is left alone.
+  function fold() {
+    const FOLDS = ["ts-fold-1", "ts-fold-2", "ts-fold-3"];
+    const node = $(".ts-node", root), body = node && $(".ts-node-body", node);
+    if (!body) return;
+    node.classList.remove(...FOLDS);
+    const levels = $(".ts-fixit", body) ? FOLDS : FOLDS.slice(0, 2);   // a Test page keeps where the robot must be
+    for (const f of levels) {
+      if (body.scrollHeight <= body.clientHeight) break;
+      node.classList.add(f);
+    }
+  }
+  window.addEventListener("resize", () => { cancelAnimationFrame(fold.at); fold.at = requestAnimationFrame(fold); });
   // A check's own drawing (decision 120). The troubleshooting drawings (img/ts/) go in as SVG, so
   // they take the page's paper colors and replay in place; a lesson's drawing stays an <img> and
   // replays by loading afresh. Each plays once and holds still on what to look for.

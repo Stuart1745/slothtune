@@ -2063,6 +2063,12 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 /* On a small window the question's text can run on under its buttons. The fade says so only where
    there is text to fade, so a word says it too, until the text is scrolled to its end. */
 .ts-more { display: none; }
+/* Decision 729: a card that would scroll inside folds what matters least first (fold() in trouble.js):
+   closer rows, then the line that repeats the check's question, then on a Fix page the line that counts
+   the checks. */
+.ts-node.ts-fold-1 .ts-node-body { gap: 3px; }
+.ts-node.ts-fold-2 .ts-asked { display: none; }
+.ts-node.ts-fold-3 .ts-kicker { display: none; }
 @supports (animation-timeline: scroll()) {
   @media (min-width: 901px) {
     .ts-run > .ts-node { timeline-scope: --ts-node; }

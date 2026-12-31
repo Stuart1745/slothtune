@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 30, decisions 475 to 728)
+## Through the night (2026-12-26 to 30, decisions 475 to 729)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2271,6 +2271,20 @@ they are seeing and walking them through testing and fixing the problem with del
   own. A test holds it for every how-to and every fix: no printed line holds a full stop and
   then a word in lower case, and no how-to line is longer than 200 characters. The two pages
   were looked at by finger at the small size: nothing scrolls, no errors.
+  Recommendation: keep.
+- **729. A card that would scroll inside folds what matters least first.** Stuart's yes, 12-30.
+  By finger on a short window (1536 by 740), eleven Fix pages were taller than their card: the
+  ones with a table of settings to flip, and the ones the tool found. The card scrolled inside,
+  by 7 to 77 px, and "More below" covered the table's last row or the button under it. The page
+  now measures a card after drawing it and, only while it is too tall, folds a level at a time:
+  its rows sit closer; then the line that repeats the check's question goes; then, on a Fix
+  page only, the line that counts the checks. Three of the eleven needed only closer rows; the
+  rest lose the repeated question, and the tallest the count line too. A Test page never loses
+  the line that says where the robot must be. Nothing that says the cause, the fix or the
+  answers is ever folded, and a card that fits is left as it was, so with a mouse and on the
+  big screen nothing changes. A card that still did not fit would say "More below" as before.
+  All 48 problems walked at the small size, 1,399 pages each way: by finger and by mouse no
+  page scrolls inside its card, and no errors.
   Recommendation: keep.
 
 ## When the robots are back, in order
