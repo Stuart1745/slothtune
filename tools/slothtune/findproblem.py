@@ -12,8 +12,13 @@ of the strongest field it is in. The very word counts more than one that only st
 against "twitches"), and a word found only through ``ALSO`` (a student's word for the tool's word)
 counts less again. Problems are ranked by the score, then by how many of the typed words they hold: a
 problem named by one typed word outranks one that only mentions three of them in its checks.
+
+A slip of the fingers (decision 740). A typed word that is not a word, and is one slip away from a word
+the problems hold, is read as that word before anything else is done. The page says which it read as which.
 """
 
+import functools
+import os
 import re
 
 from . import diagnose as D
@@ -153,7 +158,7 @@ WORDS = {
     "robot_tips": "tip tips tipping tipped tippy topple rock rocks rocking wheelie wheelies fell over lean leans heavy flipped flip",
     "shots_vary": "shot shots shoot shoots shooting inconsistent consistent vary varies miss misses missed land lands scatter spread between",
     "intake_jams": "intake intakes roller rollers conveyor indexer feeder pickup pick picks jam jams jammed stuck piece ball",
-    "motor_hot": "overheats smoke burning warm",
+    "motor_hot": "overheats smoke burning warm smell smells smelling",
     "new_noise": "noise noises noisy sound sounds loud louder grind grinds grinding click clicks clicking pop pops popping "
                  "squeal squeals squealing squeak squeaks squeaking squeaky rattle rattles rattling whine whines whining "
                  "scrape scrapes scraping knock knocks knocking clunk clunks crunch crunching ratchet ratcheting chain "
@@ -216,6 +221,95 @@ def _index():
 
 _INDEX = _index()
 
+# Decision 740: a slip of the fingers. A typed word that is not a word is read as the problems' word one
+# slip away from it: two neighbors swapped, or one letter dropped, added or wrong. "Not a word" means the
+# problems don't hold it and neither do the tool's own lessons, tips and manual, which stand in for a
+# dictionary, so that "strange" is not read as "strong". The first letter has to be right. A word of four
+# letters is only mended when two of its letters are swapped ("gryo"): four-letter words are too close to
+# each other for more, and shorter ones are left alone.
+MEND_FROM = 5
+REAL_WORDS_IN = ("lessons.json", "courses.json", "web/tips.js", "web/manual.html")
+
+
+def _one_slip(a, b):
+    """True when ``b`` is ``a`` with two neighbors swapped, or with one letter dropped, added or changed."""
+    if a == b or abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        d = [i for i in range(len(a)) if a[i] != b[i]]
+        return len(d) == 1 or (len(d) == 2 and d[1] == d[0] + 1 and a[d[0]] == b[d[1]] and a[d[1]] == b[d[0]])
+    if len(a) > len(b):
+        a, b = b, a
+    i = next((i for i in range(len(a)) if a[i] != b[i]), len(a))
+    return a[i:] == b[i + 1:]
+
+
+@functools.lru_cache(maxsize=1)
+def _vocabulary():
+    """``(written, stems, real)``. The problems' words as they are written -> the weight of the strongest
+    place one is written. Their stems -> (that weight, the shortest way the word is written). And every
+    word of four letters or more in the tool's own lessons, tips and manual."""
+    written, stems = {}, {}
+
+    def add(text, weight):
+        for w in _raw(text):
+            if len(w) >= 3 and w.isalpha():
+                written[w] = max(written.get(w, 0), weight)
+                was = stems.get(stem(w))
+                stems[stem(w)] = (max(weight, was[0]), min(w, was[1], key=len)) if was else (weight, w)
+
+    branch = {sid: f"{label} {looks}" for _key, label, looks, ids in D.ENTRY for sid in ids}
+    for s in D.SYMPTOMS:
+        add(WORDS.get(s["id"], ""), 7)
+        add(s["title"], 6)
+        add(s["looks_like"], 4)
+        add(branch.get(s["id"], ""), 2)
+        add(" ".join(c.get("short") or "" for c in s["checks"]), 2)
+        add(" ".join(f"{c['q']} {c['if_no']}" for c in s["checks"]), 1)
+    add(" ".join(ALSO), 5)
+    for find, _put in PHRASES:      # the words the phrases are made of, without their endings ("turn(?:s|ed|ing)?")
+        add(" ".join(re.findall(r"[a-z]{4,}", re.sub(r"\(\?:[a-z|]*\)\??", " ", find.pattern))), 5)
+    add(" ".join(STOP), 3)
+    real = set()
+    here = os.path.dirname(os.path.abspath(__file__))
+    for name in REAL_WORDS_IN:
+        try:
+            with open(os.path.join(here, *name.split("/")), encoding="utf-8") as f:
+                real.update(re.findall(r"[a-z]{4,}", f.read().lower()))
+        except OSError:
+            pass      # without one of them fewer words are known to be real: more are mended, nothing breaks
+    return written, stems, frozenset(real)
+
+
+@functools.lru_cache(maxsize=4096)
+def mend(word):
+    """Decision 740: the word a typed word is read as. Itself, unless it is not a word and one of the
+    problems' words is one slip away: then that word (the strongest, if there are several)."""
+    if len(word) < 4 or not word.isalpha() or word in STOP:
+        return word
+    written, stems, real = _vocabulary()
+    s = stem(word)
+    if word in written or word in real or s in stems:
+        return word      # a word
+    if len(word) < MEND_FROM:     # four letters: only two letters swapped
+        near = [(weight, w) for w, weight in written.items()
+                if len(w) == len(word) and w[0] == word[0] and sorted(w) == sorted(word) and _one_slip(word, w)]
+        return max(near)[1] if near else word
+    near = [(weight, w) for w, weight in written.items() if len(w) >= 4 and w[0] == word[0] and _one_slip(word, w)]
+    if not near and len(s) >= 5:      # the slip is in a word whose ending the problems don't write: "restrting"
+        near = [(weight, w) for k, (weight, w) in stems.items() if len(k) >= 4 and k[0] == s[0] and _one_slip(s, k)]
+    return max(near)[1] if near else word      # no word near it: left as typed, and still read by how it starts
+
+
+def mended(query):
+    """``[[typed, read as], ...]``: the words of a search that were read as another word, each once, in
+    the order typed. ``[]`` for most searches."""
+    out = []
+    for w in _raw(str(query or "")[:LONGEST]):
+        if mend(w) != w and [w, mend(w)] not in out:
+            out.append([w, mend(w)])
+    return out
+
 
 def _hit(q, field):
     """2 when the field holds the very word, 1 when one starts the other ("steer" and "steering", from four
@@ -226,8 +320,9 @@ def _hit(q, field):
 
 
 def terms(query):
-    """The words of a search that count, stemmed, each once, in the order typed."""
-    text = " ".join(_raw(str(query or "")[:LONGEST]))
+    """The words of a search that count, stemmed, each once, in the order typed. A word with a slip of the
+    fingers in it is read as the word it was meant to be first (decision 740)."""
+    text = " ".join(mend(w) for w in _raw(str(query or "")[:LONGEST]))
     for find, put in PHRASES:
         text = find.sub(put, text)
     return list(dict.fromkeys(stem(w) for w in text.split() if w not in STOP and len(w) >= 2))

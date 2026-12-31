@@ -100,9 +100,9 @@ class Page(unittest.TestCase):
 
     def test_old_lookups_do_not_outlive_their_words(self):
         find = JS[JS.index("  function findNow() {"):JS.index("  function pickHtml() {")]
-        self.assertIn('if (!q) { findIds = null; findViews = []; paintFind(); return; }', find)
+        self.assertIn('if (!q) { findIds = null; findViews = []; findRead = []; paintFind(); return; }', find)   # findRead: decision 740
         self.assertIn('findViews = (r && r.views) || [];', find)
-        self.assertIn('.catch(() => { if (seq === findSeq) { findIds = null; findViews = []; paintFind(); } });', find)
+        self.assertIn('.catch(() => { if (seq === findSeq) { findIds = null; findViews = []; findRead = []; paintFind(); } });', find)
 
     def test_the_line_over_the_question_counts_both(self):
         self.assertIn('`${looks === 1 ? "A lookup" : "Two lookups"}${n ? ` and ${n === 1 ? "1 problem" : n + " problems"}` : ""} ${', JS)

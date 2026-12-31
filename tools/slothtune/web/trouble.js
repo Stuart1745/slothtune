@@ -540,7 +540,7 @@ const Trouble = (() => {
   }
   // Decision 705: Start here takes typed words too. They go to findproblem.py, which holds the checks' own
   // words; the problems they fit take the nine choices' place, the closest first, and the student picks.
-  let findQ = "", findIds = null, findViews = [], findSeq = 0, findTimer = null;
+  let findQ = "", findIds = null, findViews = [], findRead = [], findSeq = 0, findTimer = null;
   // Decision 721: words about a status light, or about parts coming loose, fit a lookup. It is offered before
   // the problems, and the cards stay six in all: more is a list to read, and would not fit a laptop's window.
   const findLooks = () => (findQ.trim() && findViews || []).filter(v => v && (v.view === "lights" || v.view === "quality")).slice(0, 2);
@@ -548,8 +548,15 @@ const Trouble = (() => {
   const findMiss = () => !!findQ.trim() && !!findIds && !findFound().length && !findLooks().length;
   // The line over question 1 says which question this is, or what the typed words found: a line of its
   // own under the box put the nine choices 13 px out of a laptop's window.
+  // Decision 740: a typed word with a slip of the fingers in it was read as another word. The line says
+  // which, so a wrong guess is seen; the rest of it is shorter then, so that it stays one line.
+  const findReadAs = () => { const r = (findQ.trim() && findRead || []).filter(p => p && p.length === 2);
+    return r.length ? `${r[0][0]} as ${r[0][1]}${r.length > 1 ? ` (and ${r.length - 1} more)` : ""}` : ""; };
   function findNote() {
-    const n = findFound().length, looks = findLooks().length;
+    const n = findFound().length, looks = findLooks().length, read = findReadAs();
+    if (read && (n || looks)) return `Read ${read}: ${[looks ? (looks === 1 ? "a lookup" : "two lookups") : "", n ? (n === 1 ? "1 problem" : n + " problems") : ""]
+      .filter(Boolean).join(" and ")} ${looks + n === 1 ? "fits" : "fit"}${looks ? "" : ", the closest first"}. Pick one, or type it again.`;
+    if (read && findMiss()) return `Read ${read}: no problem fits. Say what it does and which part, or pick below.`;
     if (looks) return `${looks === 1 ? "A lookup" : "Two lookups"}${n ? ` and ${n === 1 ? "1 problem" : n + " problems"}` : ""} ${
       looks + n === 1 ? "fits" : "fit"} those words. Pick one, or clear the box for the nine choices.`;
     return n ? `${n === 1 ? "1 problem fits" : n + " problems fit"} those words, the closest first. Pick one, or clear the box for the nine choices.`
@@ -592,13 +599,14 @@ const Trouble = (() => {
   function findNow() {
     clearTimeout(findTimer);
     const q = findQ.trim(), seq = ++findSeq;
-    if (!q) { findIds = null; findViews = []; paintFind(); return; }
+    if (!q) { findIds = null; findViews = []; findRead = []; paintFind(); return; }
     App.api("/api/symptoms/find?q=" + encodeURIComponent(q)).then(r => {
       if (seq !== findSeq) return;      // a later keystroke has asked since
       findIds = (r && r.ids) || [];
       findViews = (r && r.views) || [];
+      findRead = (r && r.read) || [];
       paintFind();
-    }).catch(() => { if (seq === findSeq) { findIds = null; findViews = []; paintFind(); } });
+    }).catch(() => { if (seq === findSeq) { findIds = null; findViews = []; findRead = []; paintFind(); } });
   }
   function pickHtml() {
     const g = entry.find(x => x.key === pickGroup);

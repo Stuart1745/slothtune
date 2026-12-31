@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 739)
+## Through the night (2026-12-26 to 31, decisions 475 to 740)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2437,6 +2437,28 @@ they are seeing and walking them through testing and fixing the problem with del
   another way was tried too (rarer words counting for more; the most typed words held
   first): no better on any set, so the ranking is as it was. All 517 phrasings were
   written for this, not typed by students: the first-day row asks for the real ones.
+  Recommendation: keep.
+- **740. The box reads a slip of the fingers as the word it was meant to be.** A
+  student types fast, in a pit, often on a touch screen, and the box matched whole
+  words: "ds wont cnonect" found nothing. The phrasings of 739 were typed again with
+  one slip in the longest word of each: two neighbors swapped, a letter dropped, a
+  letter doubled, or the key beside it. 489 of them have a word long enough. The box
+  as it was put the right problem first for 294 of those, against 445 typed right, and
+  did not list it at all for 83. Now a typed word that is not a word is read as the
+  problems' word one slip away from it, and the line over the question says so: "Read
+  cnonect as connect: 3 problems fit, the closest first. Pick one, or type it again."
+  With the same slips 430 are first and 6 are not listed; two more sets of slips gave
+  438 and 432 first. A phrasing typed right is read exactly as before: none of the 517
+  changes. Telling a slip from a word the problems just don't know takes a dictionary,
+  and the tool's own lessons, tips and manual stand in for one (5,500 words). Without
+  them one ordinary word in 20 was read as another ("strange" as "strong"). With
+  them, of the 3,790 ordinary words in this folder's documents, 50 are (one in 76), and
+  the line shows each one, so a wrong guess is seen. The first letter has to be right. A
+  word of four letters is only mended when two of its letters are swapped ("gryo"),
+  and shorter ones are left alone, so "coms" and "whel" are still not read. Tried on
+  the page by finger at the small size and by mouse at the large one, with one, two and
+  three slips: the line stays one line, nothing is cut, no errors. The slips were made
+  by a program, not by students' thumbs: the first-day row asks for the real ones.
   Recommendation: keep.
 
 ## When the robots are back, in order
