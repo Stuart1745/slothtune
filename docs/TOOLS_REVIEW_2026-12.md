@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 747)
+## Through the night (2026-12-26 to 31, decisions 475 to 748)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2570,6 +2570,15 @@ they are seeing and walking them through testing and fixing the problem with del
   poses close to odometry, a belt tight enough): the tool has no number of its own
   for them, and one made up here would be a guess. Recommendation: keep, and ask a
   mentor who builds for those four numbers.
+- **748. A cause is said in short sentences.** Thirteen causes ran one sentence
+  past 30 words, the longest 43, most with a colon or a semicolon where a full stop
+  belonged: the cause is what a student reads right after answering No. Each is now
+  two to four sentences, what is wrong first, with every fact kept. One ran on only
+  because the page starts a sentence at a capital and its next one began with kP.
+  The longest sentence of any cause is 30 words now, and a test holds it there. Not
+  shortened: one question, five how-tos and nine fixes over 30 words, most of them a
+  list in brackets, where a split would change the numbered steps. Recommendation:
+  keep.
 
 ## When the robots are back, in order
 

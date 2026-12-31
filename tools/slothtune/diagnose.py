@@ -759,8 +759,8 @@ SYMPTOMS = [
                   "spinning when something controls heading is positive feedback on heading.",
                   FIELD,
                   "Heading control is pushing the wrong way: an inverted gyro, or every module "
-                  "180° out (teleop looks fine, but commanded rotation goes the other way while "
-                  "the gyro measures the truth).",
+                  "180° out. With every module 180° out, teleop looks fine, but commanded rotation goes the other way while "
+                  "the gyro measures the truth.",
                   "Run 'Goes the wrong way for the stick' to find which, then the spin test to "
                   "confirm.",
                   {"type": "troubleshoot", "symptom": "robot_wrong_direction"}, tier=3, short="Holds heading under control"),
@@ -1262,8 +1262,8 @@ SYMPTOMS = [
                   "the gearbox, only the floor couples the wheels.",
                   FIELD,
                   "A module reporting more or less distance than the others has a different "
-                  "reduction. On MAXSwerve the ratio is 3 x spur / pinion: with the 22T spur, a 12T pinion is 5.50, 13T "
-                  "5.08, 14T 4.71; the Gear Ratio Upgrade Kit's 4.50, 4.29, 4.00, 3.75 and 3.56 pair other "
+                  "reduction. On MAXSwerve the ratio is 3 x spur / pinion. With the 22T spur, a 12T pinion is 5.50, 13T "
+                  "5.08, 14T 4.71. The Gear Ratio Upgrade Kit's 4.50, 4.29, 4.00, 3.75 and 3.56 pair other "
                   "pinions with 21T, 20T and 19T spurs.",
                   "Count that module's pinion and spur teeth. Fix the part, or give every module "
                   "the same gearing; YAGSL uses one drive ratio for all four.",
@@ -1408,7 +1408,7 @@ SYMPTOMS = [
             check("Robot off: does the noisy part turn smoothly by hand, with no tight spot, click or gritty feel?",
                   "Turn the wheel, or move the mechanism, slowly by hand through its whole travel. Feel and "
                   "listen: it is the same all the way, and nothing catches.", DISABLED,
-                  "Something is in the way or worn: a chip or carpet fiber in the gears, a bent shaft, a bearing "
+                  "Something is in the way or worn. It can be a chip or carpet fiber in the gears, a bent shaft, a bearing "
                   "that has failed, or a damaged tooth that catches once each turn.",
                   "Open it where it catches and look. Clear out what is in the gears. Replace a rough bearing, a "
                   "bent shaft or a gear with a damaged tooth.",
@@ -1507,8 +1507,8 @@ SYMPTOMS = [
                   "Robot disabled: move it by hand to a stop you know and read its position in the Systems tab. The "
                   "same amount off at both ends is the zero, not the mechanism.",
                   DISABLED,
-                  "The encoder's zero is wrong: it was swapped, remounted or slipped on its shaft, or the zero was "
-                  "set only in REV Hardware Client and the code resets the SPARK's settings as it starts.",
+                  "The encoder's zero is wrong. The encoder was swapped, remounted or slipped on its shaft. Or the zero was "
+                  "set only in REV Hardware Client, and the code resets the SPARK's settings as it starts.",
                   "Check its hex shaft or magnet is tight first. Then set the zero offset in the robot code, in turns "
                   "from 0 to 1, so every start sends it again. Don't move the limits to fit a wrong zero.",
                   tier=1, short="Absolute encoder's zero is right"),
@@ -1522,8 +1522,8 @@ SYMPTOMS = [
                   "Mark a pulley and its shaft with a paint pen: after a few moves the marks still line up. "
                   "Past its limits once homed means it lost its place.",
                   DISABLED,
-                  "A belt or chain that skips, or a pulley slipping on its shaft, loses the mechanism's place: "
-                  "it then stops off its target, or runs past the limits it was given.",
+                  "A belt or chain that skips, or a pulley slipping on its shaft, loses the mechanism's place. "
+                  "It then stops off its target, or runs past the limits it was given.",
                   "Tension the belt or chain and tighten the set screws or clamping hubs. Then home it, or set "
                   "its limits by hand again (Systems tab).",
                   None,
@@ -1533,8 +1533,8 @@ SYMPTOMS = [
                   "Open the Systems tab, Shape and limits. The map shows which positions of the two go together, "
                   "and the drawing shows where it is now.",
                   DISABLED,
-                  "Its code sent it somewhere its saved limits don't allow with the other mechanism there: "
-                  "the two can meet, or it can reach into the frame or out past where the robot may reach.",
+                  "Its code sent it somewhere its saved limits don't allow with the other mechanism there. "
+                  "The two can meet, or it can reach into the frame or out past where the robot may reach.",
                   "Hold its goal inside what the saved limits allow (the mechanism's clampAllowed in the robot "
                   "code), or move the other mechanism first. If the drawing is wrong, fix its shape and save "
                   "it again.",
@@ -1650,7 +1650,7 @@ SYMPTOMS = [
             check("Does a shooter's speed hold steady, without surging up and down? (An arm or elevator: yes.)",
                   "Open the Systems tab, Test it, and watch its speed against its goal, spinning with no "
                   "game piece.", BLOCKS,
-                  "The SPARK's speed reading is an average, so it runs late. kP acts on that late reading: it "
+                  "The SPARK's speed reading is an average, so it runs late. The gain kP acts on that late reading: it "
                   "keeps adding power after the speed has come back, and the speed surges.",
                   "Let kV carry the speed and keep kP small: Auto-tune finds both. For a quicker reading, lower "
                   "the encoder's average depth and measurement period in its SPARK settings.",
@@ -2164,7 +2164,7 @@ SYMPTOMS = [
                   "Run the network check: it reads the Driver Station's console lines from the last session. The "
                   "console names any controller that doesn't answer as the code starts (REVLib says its CAN ID timed "
                   "out). On the robot, a controller that is off the CAN bus shows it on its status light.", DISABLED,
-                  "The code is on the roboRIO and running, but it hasn't finished starting: it waits and tries "
+                  "The code is on the roboRIO and running, but it hasn't finished starting. It waits and tries "
                   "again for each setting it sends a controller that doesn't answer, which can take minutes.",
                   "Get each one back on the CAN bus: its power, its CAN plugs, and the chain before it (several at "
                   "once is most often one break in the chain). Then restart the robot code from the Driver Station, "
@@ -2587,8 +2587,8 @@ SYMPTOMS = [
             check("Robot off, are the roboRIO's CAN wires, the radio's 12 V wires and the Canandgyro's "
                   "wires held in their push-button terminals, one wire per hole?",
                   "Tug each: they mustn't move. Look at each: stripped about 5/16 in, no whiskers outside the hole.", DISABLED,
-                  "A wire loose at the roboRIO's CAN terminal drops the whole bus; one at the radio's "
-                  "input reboots the radio and the link drops; one at the Canandgyro loses the heading.",
+                  "A wire loose at the roboRIO's CAN terminal drops the whole bus. One at the radio's "
+                  "input reboots the radio, and the link drops. One at the Canandgyro loses the heading.",
                   "Robot off: hold the button down, insert the wire fully, release, tug. Put one wire in each hole "
                   "(R716).",
                   None, None, None, tier=2, short="Push-button terminals held",
@@ -2714,9 +2714,9 @@ SYMPTOMS = [
                   None, None, None, tier=2, short="Parts firm, no metal chips"),
             check("Does the Driver Station log show no brownout at the hit?",
                   "Run the network check after a hard drive or a match: it reads the newest Driver Station log.", FIELD,
-                  "Pushing against a wall stalls all four drive motors; at a high current limit they pull "
-                  "the battery below the brownout voltage (6.3 V on a roboRIO 1, about 6.75 V on a roboRIO 2) and the "
-                  "roboRIO cuts the motors.",
+                  "Pushing against a wall stalls all four drive motors. At a high current limit they pull "
+                  "the battery below the brownout voltage, and the roboRIO cuts the motors. That voltage is 6.3 V on a "
+                  "roboRIO 1 and about 6.75 V on a roboRIO 2.",
                   "Lower the drive current limit to near the slip current; charge or swap the battery.",
                   NETCHECK, {"net": ["dslog-brownout"]}, tier=3, short="No brownout at the hit",
                   figure={"src": "img/ts/brownout.svg", "alt": "The battery voltage diving under hard acceleration below the 6.75 V brownout line, the motors cut, then recovering above 7.5 V."}),
@@ -2772,7 +2772,7 @@ SYMPTOMS = [
                   "Plug the laptop into one SPARK's USB port and open the REV Hardware Client. It lists the bus's "
                   "other devices beside it, each with its ID.", DISABLED,
                   "Two devices answer to one ID, or a swapped-in controller still has the ID it came with (a "
-                  "SPARK MAX fresh from its box is ID 0): the code's commands reach the wrong one, and their "
+                  "SPARK MAX fresh from its box is ID 0). The code's commands reach the wrong one, and their "
                   "replies collide.",
                   "Connect the laptop to that controller's own USB port and give it the ID on its label in the "
                   "REV Hardware Client. Label it if it has none.",
@@ -2809,7 +2809,7 @@ SYMPTOMS = [
                   "Open the Wiring tab's Where to look: it reads the roboRIO's counters for the bus. Errors above "
                   "zero mean bad frames are on the wire now. A shut-down (bus-off) means sending kept failing.",
                   DISABLED,
-                  "Something garbles the frames: CAN-H and CAN-L crossed or shorted at one joint, a wire "
+                  "Something garbles the frames. It can be CAN-H and CAN-L crossed or shorted at one joint, a wire "
                   "rubbed bare on the frame, the wrong number of terminators, or a device that is failing.",
                   "Look at each joint for crossed colors and stray strands, and along the cable for a pinch or "
                   "bare copper. Go back to the 60-ohm check. Then take one device at a time out of the "
@@ -3165,8 +3165,8 @@ SYMPTOMS = [
             check("Is a strip on the PDH's switchable channel a 12 V strip, its fuse in place and "
                   "good, and its draw under the channel's 15 A?",
                   "Look at the PDH's switchable channel, its fuse, and the strip's label.", DISABLED,
-                  "The switchable channel gives 12 V and at most 15 A (REV's PDH specs): a 5 V strip "
-                  "on it is ruined, a blown fuse leaves it dark however the switch reports.",
+                  "The switchable channel gives 12 V and at most 15 A (REV's PDH specs). A 5 V strip "
+                  "on it is ruined, and a blown fuse leaves it dark however the switch reports.",
                   "Robot off: put a 12 V strip on it (a 5 V addressable strip needs a Blinkin or a 5 V supply), "
                   "replace the fuse, and keep the strip's draw under 15 A.", None,
                   diagram={"view": "power", "lights": [],
