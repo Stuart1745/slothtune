@@ -4585,6 +4585,8 @@ def api_mark(body):
                                            "when": setup_plans.stamp(), "detail": str(b.get("detail") or "")[:300]}})
     if key == "wire_wiggle":      # decision 766: the case being worked keeps what the Wiggle test found
         _case_add("wiggle", ok=b.get("result") == "pass", said=str(b.get("detail") or "")[:200])
+    elif key.partition(":")[0] == "wire_ohms":      # decision 767: and what the Termination check made of the readings
+        _case_add("ohms", ok=b.get("result") == "pass", said=str(b.get("detail") or "")[:200])
     return {"ok": True}
 
 
@@ -5776,12 +5778,33 @@ def _wiggle_found():
     marks one only when every step was walked against a live robot: a practice, a test that was stopped and
     the simulator's leave no mark."""
     m = progress.load(S.project.name).get("wire_wiggle") if S.project else None
+    return _mark_found(m, "Nothing dropped when a plug moved", "Something dropped when a plug moved")
+
+
+def _mark_found(m, fine, bad):
+    """A tool's mark as what it found: ``{"ok", "said", "t"}``, or None without a mark or its time. ``said`` is
+    the mark's own words, else ``fine`` or ``bad``; the page ends the sentence."""
     t = progress.mark_time(m)
     if not t:
         return None
     ok = m.get("result") == "pass"
-    said = str(m.get("detail") or "").strip().rstrip(".")
-    return {"ok": ok, "t": t, "said": said or ("Nothing dropped when a plug moved" if ok else "Something dropped when a plug moved")}
+    return {"ok": ok, "t": t, "said": str(m.get("detail") or "").strip().rstrip(".") or (fine if ok else bad)}
+
+
+def _ohms_found():
+    """Decision 767: the newest verdict of the Wiring tab's Termination check on this robot, ``{"ok", "said",
+    "t"}``, or None. It is marked for each CAN bus, and only when the readings add up to a verdict; with more
+    than one bus measured, the words say which."""
+    prog = progress.load(S.project.name) if S.project else {}
+    marks = {k: m for k, m in prog.items() if k.partition(":")[0] == "wire_ohms"}
+    if not marks:
+        return None
+    key = max(marks, key=lambda k: progress.mark_time(marks[k]))
+    got = _mark_found(marks[key], "About 60 ohms: correctly terminated", "Not the 60 ohms of two terminators")
+    bus = key.partition(":")[2]
+    if got and bus and len(marks) > 1:
+        got["said"] = f"On {bus}: {got['said']}"
+    return got
 
 
 def _open_fixes(sid):
@@ -5898,6 +5921,11 @@ def api_diagnose(sid):
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.WIGGLE_CHECKS for c in ev.get("checks") or []):
         try:      # decision 766: what the Wiggle test just found, for the check that sent a person to it
             diagnose.add_wiggle(ev, _wiggle_found(), _open_fixes(sid), time.time())
+        except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
+            _trace()
+    if S.project and any((ev.get("id"), c.get("short")) in diagnose.OHMS_CHECKS for c in ev.get("checks") or []):
+        try:      # decision 767: what the Termination check made of the meter's readings
+            diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time())
         except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:

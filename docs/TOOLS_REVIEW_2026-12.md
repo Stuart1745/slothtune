@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 766)
+## Through the night (2026-12-26 to 31, decisions 475 to 767)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2833,6 +2833,28 @@ they are seeing and walking them through testing and fixing the problem with del
   real Wiggle test has fed it; only the first finding is named and the rest
   are counted; a test older than fifteen minutes says nothing, not even that
   it is old.
+  Recommendation: keep.
+- **767. The Termination check's verdict comes back to its check too.**
+  The CAN problem's fourth check asks for a meter across CAN High and CAN Low
+  with the robot off, and opens the Wiring tab's Termination check, which takes
+  the reading with the far terminator in and out and names the end that is
+  missing. Its verdict stayed on the Wiring tab, as the Wiggle test's did.
+  The newest verdict now speaks to the check for fifteen minutes, in the same
+  way as 766: "The Termination check just found: 60 ohms: correctly
+  terminated. Press Yes if you agree.", or what it found and "Press No if you
+  agree." On the Fix step its words stay. Readings from before the check's fix
+  suggest nothing: the page says so and to measure again. With more than one
+  CAN bus measured, the words say which bus. The case being worked gets a
+  line.
+  A long verdict put that check's card 12 px past its place by finger at 1536
+  by 740. A Test page still too tall with an answer said on it (what the
+  robot, a test or the files say of the check) now keeps the first sentence of
+  each line of its how-to: 764's last step, for every such page.
+  Tried on the page with made-up verdicts and no robot, by finger at 1536 by
+  740: each step read as meant and the problem fits. Not covered: no real
+  reading has fed it. Two more tools a check opens mark a result that does not
+  come back (the lens calibration and the sensor readout): what they mark is
+  about more than the check asks, so they were left.
   Recommendation: keep.
 
 ## When the robots are back, in order

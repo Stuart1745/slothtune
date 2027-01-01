@@ -16,7 +16,10 @@ words are written into it, so nothing is redrawn and a note being typed stays.
 The page makes room for it. While the note shows, the line that says who can answer is gone (the robot has),
 and so is a "looks fine, press Yes" from before the flag. A card that is still too tall by finger on a short
 window keeps the first sentence of each line of its how-to. By finger at 1536 by 740, with the longest flag
-twice on each of the 62 pages that can hold the note, no card scrolls inside."""
+twice on each of the 62 pages that can hold the note, no card scrolls inside.
+
+Decision 767 gave that last step to every Test page with an answer said on it (what the robot, a test or the
+files say of the check), after a long verdict of the Termination check put one card 12 px past its place."""
 
 import json
 import re
@@ -151,22 +154,24 @@ class ThePage(unittest.TestCase):
 
 
 FOLD = """
-const [tall, room, shown, fix, had] = JSON.parse(process.argv[1]);
+const [tall, room, shown, fix, had, found] = JSON.parse(process.argv[1]);
 const cls = new Set(had);
 const node = { classList: { add: c => cls.add(c), remove: (...c) => c.forEach(x => cls.delete(x)) } };
 // A card of `tall` px in `room` px: closer rows give 10, the how-to's second sentences 44.
-const body = { clientHeight: room, get scrollHeight() { return tall - (cls.has("ts-fold-1") ? 10 : 0) - (cls.has("ts-raised-tight") ? 44 : 0); } };
+const body = { clientHeight: room, get scrollHeight() { return tall - (cls.has("ts-fold-1") ? 10 : 0) - (cls.has("ts-told-tight") ? 44 : 0); } };
 const said = shown === null ? null : { hidden: !shown };
 const root = {};
-const $ = sel => sel === ".ts-node" ? node : sel === ".ts-node-body" ? body : sel === "#ts-raised" ? said : sel === ".ts-fixit" ? (fix ? {} : null) : null;
+const ANSWER = '.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]';
+const $ = sel => sel === ".ts-node" ? node : sel === ".ts-node-body" ? body : sel === "#ts-raised" ? said : sel === ".ts-fixit" ? (fix ? {} : null)
+  : sel === ANSWER ? (found ? {} : null) : null;
 FN
 fold();
 console.log(JSON.stringify([...cls].sort()));
 """.replace("FN", JS[JS.index("  function fold() {"):JS.index('  window.addEventListener("resize", () => {')])
 
 
-def folded(tall, room, shown, fix=False, had=()):
-    out = subprocess.run(["node", "-e", FOLD, json.dumps([tall, room, shown, fix, list(had)])], capture_output=True, text=True, encoding="utf-8", timeout=60)
+def folded(tall, room, shown, fix=False, had=(), found=False):
+    out = subprocess.run(["node", "-e", FOLD, json.dumps([tall, room, shown, fix, list(had), found])], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert out.returncode == 0, out.stderr[-800:]
     return json.loads(out.stdout)
 
@@ -184,22 +189,36 @@ class TheRoom(unittest.TestCase):
         self.assertEqual(sum("<b>What was wrong:</b>" in g for g in green), 1, "and the last page's, which holds no flag note")
 
     def test_the_how_to_keeps_its_first_sentences_on_a_card_still_too_tall(self):
-        self.assertIn("\n.ts-node.ts-raised-tight .ts-look-more { display: none; }\n", CSS)
-        self.assertEqual(CSS.count("ts-raised-tight"), 1)
+        self.assertIn("\n.ts-node.ts-told-tight .ts-look-more { display: none; }\n", CSS)
+        self.assertEqual(CSS.count("ts-told-tight"), 1)
+        self.assertNotIn("ts-raised-tight", CSS + JS)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_only_while_the_note_shows_and_only_as_the_last_thing(self):
         self.assertEqual(folded(400, 400, True), [], "a card that fits is left as it was")
         self.assertEqual(folded(408, 400, True), ["ts-fold-1"], "closer rows were enough")
-        self.assertEqual(folded(440, 400, True), ["ts-fold-1", "ts-fold-2", "ts-raised-tight"])
+        self.assertEqual(folded(440, 400, True), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
         self.assertEqual(folded(440, 400, False), ["ts-fold-1", "ts-fold-2"], "the note is not showing: the how-to is whole")
         self.assertEqual(folded(440, 400, None), ["ts-fold-1", "ts-fold-2"], "a check that reads no flags")
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_it_is_measured_afresh_each_time(self):
         # The flag's page was left for one that fits: the how-to is whole again. And it does not flip on a second pass.
-        self.assertEqual(folded(400, 400, False, had=["ts-fold-1", "ts-raised-tight"]), [])
-        self.assertEqual(folded(440, 400, True, had=["ts-fold-1", "ts-fold-2", "ts-raised-tight"]), ["ts-fold-1", "ts-fold-2", "ts-raised-tight"])
+        self.assertEqual(folded(400, 400, False, had=["ts-fold-1", "ts-told-tight"]), [])
+        self.assertEqual(folded(440, 400, True, had=["ts-fold-1", "ts-fold-2", "ts-told-tight"]), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_any_answer_said_on_a_test_page_gets_that_last_step(self):
+        # Decision 767: what the robot, a test or the files say of the check, in the green or the orange box.
+        self.assertEqual(folded(440, 400, None, found=True), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
+        self.assertEqual(folded(440, 400, False, found=True), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
+        self.assertEqual(folded(408, 400, None, found=True), ["ts-fold-1"], "closer rows were enough")
+        self.assertIn("""const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body);""", JS)
+
+    @unittest.skipUnless(shutil.which("node"), "node is not installed")
+    def test_a_fix_page_keeps_its_own_levels(self):
+        self.assertEqual(folded(470, 400, None, fix=True, found=True), ["ts-fold-1", "ts-fold-2", "ts-fold-3", "ts-fold-4"])
+        self.assertIn('if (told && !$(".ts-fixit", body) && body.scrollHeight > body.clientHeight) node.classList.add("ts-told-tight");', JS)
 
 
 class Wiring(unittest.TestCase):

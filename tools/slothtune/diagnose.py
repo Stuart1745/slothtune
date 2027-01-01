@@ -4012,7 +4012,16 @@ def add_sticks(ev, code=None, rest=None):
 # it ended: a plug can be moved and a cable pulled in the time since.
 WIGGLE_CHECKS = frozenset({("jerky", "Wiggle test clean"), ("cuts_out", "Wiggle test clean"),
                            ("can_errors", "Wiggle test finds no blink")})
-WIGGLE_FRESH_S = 900.0
+# Decision 767: the check that opens the Wiring tab's Termination check (two meter readings, robot off), which
+# its verdict speaks to in the same way and for as long.
+OHMS_CHECKS = frozenset({("can_errors", "CAN reads 60 ohms, robot off")})
+TOOL_FRESH_S = WIGGLE_FRESH_S = 900.0
+
+
+def add_ohms(ev, found, fixed, now):
+    """Decision 767: the Termination check's newest verdict, laid on the check that asks for the reading as
+    :func:`add_wiggle` lays the Wiggle test's. ``found`` as there; before the fix it is ``ohms_before``."""
+    return _add_tool(ev, OHMS_CHECKS, "ohms", found, fixed, now)
 
 
 def add_wiggle(ev, found, fixed, now):
@@ -4022,15 +4031,20 @@ def add_wiggle(ev, found, fixed, now):
     WIGGLE_FRESH_S suggests the answer: Yes when nothing dropped, No with what it found. A suggestion: the
     person still answers. One from before the check's fix suggests nothing: the check carries its words as
     ``wiggle_before`` and the page says to run it again. An answer the tool already has stands."""
-    if not found or not found.get("t") or not 0 <= now - found["t"] <= WIGGLE_FRESH_S:
+    return _add_tool(ev, WIGGLE_CHECKS, "wiggle", found, fixed, now)
+
+
+def _add_tool(ev, checks, by, found, fixed, now):
+    """What one of the tool's own tests, opened from a check, found: on ``checks`` as a suggestion from ``by``."""
+    if not found or not found.get("t") or not 0 <= now - found["t"] <= TOOL_FRESH_S:
         return ev
     for i, c in enumerate(ev.get("checks") or []):
-        if (ev.get("id"), c.get("short")) not in WIGGLE_CHECKS or c.get("auto_answer") or c.get("suggest"):
+        if (ev.get("id"), c.get("short")) not in checks or c.get("auto_answer") or c.get("suggest"):
             continue
         if (fixed or {}).get(i) and found["t"] < fixed[i]:
-            c["wiggle_before"] = found["said"]
+            c[by + "_before"] = found["said"]
             continue
-        c.update(suggest="yes" if found.get("ok") else "no", suggest_by="wiggle", evidence=[found["said"]])
+        c.update(suggest="yes" if found.get("ok") else "no", suggest_by=by, evidence=[found["said"]])
     return ev
 
 

@@ -1097,6 +1097,10 @@ const Trouble = (() => {
       // Decision 766: the Wiggle test walked to its end on the robot, and what it found.
       text = `Ran the <b>Wiggle test</b>. ${esc(dot(e.said || (e.ok ? "Nothing dropped when a plug moved" : "Something dropped when a plug moved")))}`;
       if (!e.ok) { mark = "\u2715"; tone = "bad"; }
+    } else if (e.kind === "ohms") {
+      // Decision 767: the meter's readings, and what the Termination check made of them.
+      text = `Ran the <b>Termination check</b>. ${esc(dot(e.said || (e.ok ? "About 60 ohms: correctly terminated" : "Not the 60 ohms of two terminators")))}`;
+      if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "faults") text = `Cleared the sticky faults. ${esc(dot(e.said))}`;
     else if (e.kind === "close") {
       const fixed = e.result === "fixed";
@@ -1399,7 +1403,8 @@ const Trouble = (() => {
     : `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>`) : "") + knownHtml(k, i);
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
-    deploy: "The last deploy from this page:", wiggle: "The Wiggle test just found:" };
+    deploy: "The last deploy from this page:", wiggle: "The Wiggle test just found:",
+    ohms: "The Termination check just found:" };
   // Decision 674: those lines take the picture's place beside the question, where they have room: in the card
   // they pushed the end of the question's own words out of sight on a laptop. A check with a picture, or
   // with no lines to show (one sentence says so), keeps them in the card.
@@ -1469,6 +1474,8 @@ const Trouble = (() => {
     if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before the fix.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
     // Decision 766: the Wiggle test that was walked before this check's fix found the plug as it was then.
     if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before the fix.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
+    // Decision 767: and the Termination check's verdict on readings taken before the fix.
+    if (k.ohms_before) return `<div class="ts-note" data-tip="trouble.ohms-before" data-quiet><b>The last Termination check was made before the fix.</b><span>Before the fix: ${esc(k.ohms_before)}.</span><span>Measure again: press Open Wiring: Termination check.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
@@ -1902,16 +1909,18 @@ const Trouble = (() => {
     const node = $(".ts-node", root), body = node && $(".ts-node-body", node);
     if (!body) return;
     node.classList.remove(...FOLDS);
-    node.classList.remove("ts-raised-tight");
+    node.classList.remove("ts-told-tight");
     const levels = $(".ts-fixit", body) ? FOLDS : FOLDS.slice(0, 2);   // a Test page keeps where the robot must be
     for (const f of levels) {
       if (body.scrollHeight <= body.clientHeight) break;
       node.classList.add(f);
     }
-    // Decision 764: a Test page still too tall with the robot's flag said on it: each line of the how-to keeps
-    // its first sentence, while the flag is there.
+    // Decisions 764 and 767: a Test page still too tall with an answer said on it (a flag the robot raised, or
+    // what the robot, a test or the files say of this check): each line of the how-to keeps its first sentence,
+    // while the answer is there. A Fix page has its own levels, above.
     const said = $("#ts-raised", body);
-    if (said && !said.hidden && body.scrollHeight > body.clientHeight) node.classList.add("ts-raised-tight");
+    const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body);
+    if (told && !$(".ts-fixit", body) && body.scrollHeight > body.clientHeight) node.classList.add("ts-told-tight");
   }
   window.addEventListener("resize", () => {
     cancelAnimationFrame(fold.at);
