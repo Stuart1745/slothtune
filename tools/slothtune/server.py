@@ -4583,6 +4583,8 @@ def api_mark(body):
         return {"ok": False, "error": "The simulator's results never count: nothing was recorded."}
     progress.update(S.project.name, {key: {"result": "pass" if b.get("result") == "pass" else "fail",
                                            "when": setup_plans.stamp(), "detail": str(b.get("detail") or "")[:300]}})
+    if key == "wire_wiggle":      # decision 766: the case being worked keeps what the Wiggle test found
+        _case_add("wiggle", ok=b.get("result") == "pass", said=str(b.get("detail") or "")[:200])
     return {"ok": True}
 
 
@@ -5769,6 +5771,19 @@ def _fixed_at(c):
     return out
 
 
+def _wiggle_found():
+    """Decision 766: the last whole Wiggle test on this robot, ``{"ok", "said", "t"}``, or None. The Wiring tab
+    marks one only when every step was walked against a live robot: a practice, a test that was stopped and
+    the simulator's leave no mark."""
+    m = progress.load(S.project.name).get("wire_wiggle") if S.project else None
+    t = progress.mark_time(m)
+    if not t:
+        return None
+    ok = m.get("result") == "pass"
+    said = str(m.get("detail") or "").strip().rstrip(".")
+    return {"ok": ok, "t": t, "said": said or ("Nothing dropped when a plug moved" if ok else "Something dropped when a plug moved")}
+
+
 def _open_fixes(sid):
     """``_fixed_at`` for this problem's open case on this robot, or nothing: no cases kept, or none open."""
     robot = S.project.name if S.project else None
@@ -5879,6 +5894,11 @@ def api_diagnose(sid):
             diagnose.add_sticks(ev, controllers.deadband_answer(S.project),
                                 controllers.rest_answer(runs.controller_log(), S.project, since=since))
         except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
+            _trace()
+    if S.project and any((ev.get("id"), c.get("short")) in diagnose.WIGGLE_CHECKS for c in ev.get("checks") or []):
+        try:      # decision 766: what the Wiggle test just found, for the check that sent a person to it
+            diagnose.add_wiggle(ev, _wiggle_found(), _open_fixes(sid), time.time())
+        except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:
         try:      # decision 664: how the last deploy from this page ended

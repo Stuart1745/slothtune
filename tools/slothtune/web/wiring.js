@@ -1553,8 +1553,9 @@ const Wiring = (() => {
     extra = wiggleFindings();
     // Only a test that went through every step, watching a live robot, counts; Stop counts nothing.
     if (!wig.practice && completed && wig.live) {
-      const bad = extra.find(f => f.level === "error" || f.level === "warn");
-      HowTo.mark("wiring", "wire_wiggle", !bad, bad ? bad.title : "Nothing dropped when a plug moved.");
+      // Decision 766: Troubleshoot says these words on the check that asked for the test: how many more, too.
+      const bads = extra.filter(f => f.level === "error" || f.level === "warn"), bad = bads[0];
+      HowTo.mark("wiring", "wire_wiggle", !bad, bad ? `${bad.title}${bads.length > 1 ? `, and ${bads.length - 1} more finding${bads.length > 2 ? "s" : ""}` : ""}` : "Nothing dropped when a plug moved.");
     }
     paintWiggle();
     paint();

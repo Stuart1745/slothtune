@@ -1093,6 +1093,10 @@ const Trouble = (() => {
       btn = live && App.netHeld() && caseNow && i === caseNow.entries.map(x => x.kind).lastIndexOf("netcheck")
         ? `<button class="btn small" data-net-all data-tip="net.window" data-quiet>See all it checked</button>` : "";
       if (e.fails > then) { mark = "\u2715"; tone = "bad"; }
+    } else if (e.kind === "wiggle") {
+      // Decision 766: the Wiggle test walked to its end on the robot, and what it found.
+      text = `Ran the <b>Wiggle test</b>. ${esc(dot(e.said || (e.ok ? "Nothing dropped when a plug moved" : "Something dropped when a plug moved")))}`;
+      if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "faults") text = `Cleared the sticky faults. ${esc(dot(e.said))}`;
     else if (e.kind === "close") {
       const fixed = e.result === "fixed";
@@ -1395,7 +1399,7 @@ const Trouble = (() => {
     : `<div class="ts-note warn" data-tip="trouble.from-log" data-quiet><b>The logs point here:</b><span>${esc(k.from_log)}</span></div>`) : "") + knownHtml(k, i);
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
-    deploy: "The last deploy from this page:" };
+    deploy: "The last deploy from this page:", wiggle: "The Wiggle test just found:" };
   // Decision 674: those lines take the picture's place beside the question, where they have room: in the card
   // they pushed the end of the question's own words out of sight on a laptop. A check with a picture, or
   // with no lines to show (one sentence says so), keeps them in the card.
@@ -1463,6 +1467,8 @@ const Trouble = (() => {
     if (fixing) return "";
     // Decision 693: the joystick checks saved before this check's fix measured the sticks as they were then.
     if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before the fix.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
+    // Decision 766: the Wiggle test that was walked before this check's fix found the plug as it was then.
+    if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before the fix.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;

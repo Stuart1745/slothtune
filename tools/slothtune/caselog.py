@@ -38,7 +38,7 @@ MERGE_S = 600.0          # runs of one test this close together are one line (a 
 NOTE_MAX = 600
 DIFF_MAX = 4000
 RESULTS = {"fixed": "Fixed", "not_fixed": "Not fixed"}
-KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "faults", "close", "reopen", "pickup")
+KINDS = ("open", "answer", "note", "run", "gains", "edit", "deploy", "netcheck", "wiggle", "faults", "close", "reopen", "pickup")
 
 
 _READ = {}   # decision 760: a file as it was last parsed, {path: ((size, time), every row)}

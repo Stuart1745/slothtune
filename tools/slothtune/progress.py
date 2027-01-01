@@ -214,6 +214,11 @@ def run_verdict(key, r):
     return "pass" if ok else "fail"
 
 
+def mark_time(m):
+    """When a tool's mark ``{"result", "when", "detail"}`` was made, in unix seconds. 0.0: no mark, or no time."""
+    return _stamp_epoch(m.get("when")) if isinstance(m, dict) and m.get("when") else 0.0
+
+
 def _stamp_epoch(s):
     try:
         return time.mktime(time.strptime(str(s)[:15], "%Y%m%d-%H%M%S"))

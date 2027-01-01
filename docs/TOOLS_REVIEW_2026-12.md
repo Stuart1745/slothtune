@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 765)
+## Through the night (2026-12-26 to 31, decisions 475 to 766)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2809,6 +2809,30 @@ they are seeing and walking them through testing and fixing the problem with del
   By finger at 1536 by 740 both problems still fit, with the robot's flag said
   on the page too. Not covered here: what the Wiggle test finds does not come
   back to the check by itself (766 does that).
+  Recommendation: keep.
+- **766. What the Wiggle test found comes back to the check that asked for it.**
+  Three checks send a person to the Wiring tab's Wiggle test. The test named
+  the cable or the power lead that made a controller drop out, and the person
+  came back to a check page that knew nothing of it. They carried the answer
+  in their head, the Fix step said to reseat "the plug that dropped it"
+  without saying which, and nothing of the test was in the case's record of
+  what was tried.
+  The Wiring tab marks a Wiggle test only when every step was walked against a
+  live robot (a practice, a test that was stopped and the simulator's leave no
+  mark). For fifteen minutes that mark now speaks to the check: "The Wiggle
+  test just found: Nothing dropped when a plug moved. Press Yes if you agree.",
+  or what it found, how many more findings there were, and "Press No if you
+  agree." A suggestion: the person still answers. On the Fix step its words
+  stay, so the cable to reseat is named. A test from before the check's fix
+  suggests nothing: the page says it was made before the fix and to run it
+  again. The case being worked gets a line, "Ran the Wiggle test", with what
+  it found.
+  Tried on the page with made-up marks and no robot: the suggestion, the Fix
+  step, the test from before the fix and the clean test after it each read as
+  meant, and by finger at 1536 by 740 the three problems fit. Not covered: no
+  real Wiggle test has fed it; only the first finding is named and the rest
+  are counted; a test older than fifteen minutes says nothing, not even that
+  it is old.
   Recommendation: keep.
 
 ## When the robots are back, in order

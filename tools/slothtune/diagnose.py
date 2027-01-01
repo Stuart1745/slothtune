@@ -4008,6 +4008,32 @@ def add_sticks(ev, code=None, rest=None):
     return ev
 
 
+# Decision 766: the checks that run the Wiring tab's Wiggle test. Its result speaks to them for this long after
+# it ended: a plug can be moved and a cable pulled in the time since.
+WIGGLE_CHECKS = frozenset({("jerky", "Wiggle test clean"), ("cuts_out", "Wiggle test clean"),
+                           ("can_errors", "Wiggle test finds no blink")})
+WIGGLE_FRESH_S = 900.0
+
+
+def add_wiggle(ev, found, fixed, now):
+    """Decision 766: what the last whole Wiggle test on this robot says to the check that sent a person to it.
+    ``found``: ``{"ok": bool, "said": str, "t": unix seconds}`` or None; ``fixed``: ``{check: unix seconds}``, when
+    each check's fix was marked done in the open case; ``now``: unix seconds. A test that ended in the last
+    WIGGLE_FRESH_S suggests the answer: Yes when nothing dropped, No with what it found. A suggestion: the
+    person still answers. One from before the check's fix suggests nothing: the check carries its words as
+    ``wiggle_before`` and the page says to run it again. An answer the tool already has stands."""
+    if not found or not found.get("t") or not 0 <= now - found["t"] <= WIGGLE_FRESH_S:
+        return ev
+    for i, c in enumerate(ev.get("checks") or []):
+        if (ev.get("id"), c.get("short")) not in WIGGLE_CHECKS or c.get("auto_answer") or c.get("suggest"):
+            continue
+        if (fixed or {}).get(i) and found["t"] < fixed[i]:
+            c["wiggle_before"] = found["said"]
+            continue
+        c.update(suggest="yes" if found.get("ok") else "no", suggest_by="wiggle", evidence=[found["said"]])
+    return ev
+
+
 # Decision 664: the checks of "The code won't build or deploy" that a deploy from this page settles, and how far
 # each way a deploy can end got. True: it got past that step. False: it stopped there. Only what is certain: a
 # compile error says nothing of the robot, and a robot that wasn't found says nothing of the code.
