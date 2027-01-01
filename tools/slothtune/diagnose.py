@@ -223,6 +223,13 @@ SEE_RIO_LINK = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_ether
                                          _spot("rio_leds", "Its power and status lights")]}
 SEE_RIO_LEDS = {"view": "rio", "lights": ["roboRIO"], "focus": [_spot("rio_leds", "Its Comm light: blinking red is an E-stop")]}
 NETCHECK = {"type": "netcheck"}
+# Decision 765: a check that asks for a wiggle of the plugs runs the Wiring tab's Wiggle test. It steps along
+# the CAN cable, then each controller's power leads, then the main power, and watches every controller for a
+# drop-out, a restart and a low supply: more than a person watching the Live view can.
+WIGGLE_HOW = ("Run the Wiring tab's Wiggle test. It walks you a cable and a power lead at a time while it watches "
+              "every controller: the step where one drops out or restarts is the bad spot.")
+WIGGLE_TEST = {"type": "tab", "tab": "wiring", "panel": "w-wiggle", "name": "Wiggle test",
+               "why": "it walks the cables and the power leads with you and marks the step where a controller drops out or restarts"}
 # Decision 679: how long before a walk starts a network check may have run and still answer its checks. It
 # reads one moment: a robot that answered an hour ago says nothing about one that won't connect now.
 NET_FRESH_S = 900.0
@@ -1188,10 +1195,10 @@ SYMPTOMS = [
                   "bolts. Clear the tread.", None, None, None, tier=2, short="Wheels turn freely by hand"),
             check("Robot disabled, does a wiggle of each SPARK's power and CAN plugs leave every SPARK "
                   "on CAN, with no resets?",
-                  "Wiggle the Powerpoles and CAN plugs while someone watches the Live view.", DISABLED,
+                  WIGGLE_HOW, DISABLED,
                   "A joint that opens for an instant makes that SPARK stop and restart: one corner "
                   "drops out, and the robot lurches.",
-                  "Robot off: reseat the plug that dropped it, or crimp it again.", None,
+                  "Robot off: reseat the plug that dropped it, or crimp it again.", dict(WIGGLE_TEST),
                   {"monitor": ["faults", "module_off_can"]}, SEE_CAN, tier=2, short="Wiggle test clean",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Do the modules point where they're told before the wheels push hard?",
@@ -2631,10 +2638,9 @@ SYMPTOMS = [
                   tier=2, short="Radio power, Ethernet tight"),
             check("Robot disabled, does a wiggle of each cable bundle leave every SPARK on CAN, with "
                   "no resets?",
-                  "Wiggle along the CAN chain and the power leads while someone watches the Live view.",
-                  DISABLED,
+                  WIGGLE_HOW, DISABLED,
                   "A connector that opens when moved: on the field, a bump does the same.",
-                  "Robot off, then reseat or recrimp the plug that dropped it.", None,
+                  "Robot off, then reseat or recrimp the plug that dropped it.", dict(WIGGLE_TEST),
                   {"monitor": ["faults"]}, SEE_CAN, tier=2, short="Wiggle test clean",
                   figure={"src": "img/ts/can-break.svg", "alt": "A CAN chain from the roboRIO through three SPARKs to the PDH, the signal stopping at a loose plug; the devices past it are not heard."}),
             check("Does the Driver Station log show no brownouts while driving hard?",

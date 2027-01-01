@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 764)
+## Through the night (2026-12-26 to 31, decisions 475 to 765)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2793,6 +2793,22 @@ they are seeing and walking them through testing and fixing the problem with del
   the case's record; and the two wiggle checks read a whole module off CAN or
   a motor controller's fault, not one motor controller that blinks off the
   bus.
+  Recommendation: keep.
+- **765. A check that asks for a wiggle of the plugs runs the Wiggle test.**
+  Two checks (in the jerky problem and in the one that stutters, browns out or
+  reboots) said to wiggle the plugs "while someone watches the Live view", and
+  had no button. They ask whether every SPARK stays on CAN with no resets, and
+  a person watching the Live view cannot see a reset: a SPARK that loses power
+  for an instant is back before the eye finds its row. The Wiring tab's Wiggle
+  test is made for this. It steps along the CAN cable a link at a time, then
+  each controller's power leads, then the main power, and watches every
+  controller for a drop-out, a restart and a low supply, so the step where
+  something happens names the plug. The CAN problem's own check already sent
+  people there.
+  Both checks now say to run it and have the button that opens it.
+  By finger at 1536 by 740 both problems still fit, with the robot's flag said
+  on the page too. Not covered here: what the Wiggle test finds does not come
+  back to the check by itself (766 does that).
   Recommendation: keep.
 
 ## When the robots are back, in order
