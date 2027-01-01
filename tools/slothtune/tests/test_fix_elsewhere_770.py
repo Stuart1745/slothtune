@@ -87,7 +87,7 @@ class TheCaseLog(unittest.TestCase):
 class ThePage(unittest.TestCase):
     def test_the_fix_is_named_when_it_was_another_checks(self):
         self.assertIn('const theFix = k.before_for ? `the fix for \\u201c${esc(k.before_for)}\\u201d` : "the fix";', JS)
-        self.assertEqual(JS.count("was made before ${theFix}.</b>"), 3)
+        self.assertEqual(JS.count("was made before ${theFix}.</b>"), 4, "the three, and the joystick check (771)")
 
 
 if __name__ == "__main__":

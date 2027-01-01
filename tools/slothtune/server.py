@@ -5844,15 +5844,15 @@ def _open_fixes(sid):
         return {}
 
 
-def _last_fix():
+def _last_fix(for_s=diagnose.TOOL_FRESH_S, of=None):
     """Decision 770: the newest fix marked done on this robot, in any problem, while a tool's result from before
-    it could still speak (caselog.last_fix), or None."""
+    it could still speak (caselog.last_fix; ``for_s`` seconds), or None. ``of``: only these checks' fixes."""
     robot = S.project.name if S.project else None
     if not (robot and _keeps_cases()):
         return None
     from . import caselog
     try:
-        return caselog.last_fix(robot, time.time() - diagnose.TOOL_FRESH_S)
+        return caselog.last_fix(robot, time.time() - for_s, of=of)
     except Exception:  # noqa: BLE001 - evidence only: without it a suggestion stands as it did
         _trace()
         return None
@@ -5952,8 +5952,14 @@ def api_diagnose(sid):
             fixed = _open_fixes(sid)
             since = next((fixed[i] for i, c in enumerate(ev.get("checks") or [])
                           if i in fixed and diagnose.STICK_CHECKS.get((ev.get("id"), c.get("short"))) == "rest"), None)
-            diagnose.add_sticks(ev, controllers.deadband_answer(S.project),
-                                controllers.rest_answer(runs.controller_log(), S.project, since=since))
+            # Decision 771: nor ones saved before a fix of the sticks that was made in another problem.
+            other = _last_fix(controllers.REST_DAYS * 86400.0, diagnose.STICK_FIXES)
+            other = other if other and other["t"] > (since or 0) else None
+            since = other["t"] if other else since
+            rest = controllers.rest_answer(runs.controller_log(), S.project, since=since)
+            if rest and other:
+                rest["for"] = other["for"]
+            diagnose.add_sticks(ev, controllers.deadband_answer(S.project), rest)
         except Exception:  # noqa: BLE001 - code it can't read is still a question a person can answer
             _trace()
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.WIGGLE_CHECKS for c in ev.get("checks") or []):

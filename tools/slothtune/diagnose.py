@@ -3991,6 +3991,10 @@ def fresh_runs(ev, files):
 STICK_CHECKS = {("wont_drive_straight", "Turning stick reads 0"): "rest", ("creeps_when_idle", "Sticks read 0 let go"): "rest",
                 ("wont_drive_straight", "Turning stick has a deadband"): "code",
                 ("creeps_when_idle", "Every stick has a deadband"): "code"}
+# Decision 771: the checks whose fix changes the sticks, their deadband or the controller itself. A joystick check
+# counts for days, so only these make a saved one old: a CAN plug pushed home says nothing of a stick.
+STICK_FIXES = frozenset(STICK_CHECKS) | {("pod_oscillates", "Setpoints still, sticks centered"), ("twitchy", "Stick inputs shaped"),
+                                         ("button_wrong", "The button itself works"), ("button_wrong", "Laptop sees the controller")}
 
 
 def add_sticks(ev, code=None, rest=None):
@@ -3999,13 +4003,16 @@ def add_sticks(ev, code=None, rest=None):
     Each ``{"level": "ok" or "warn", "said"}`` or None. A suggestion: the person still answers.
 
     Decision 693: ``rest`` with the level "before" is from joystick checks saved before this check's fix. It
-    suggests nothing: the check carries its words as ``sticks_before`` and the page says to run it again."""
+    suggests nothing: the check carries its words as ``sticks_before`` and the page says to run it again.
+    Decision 771: with ``for``, the fix was another check's (STICK_FIXES), and the page names it: ``before_for``."""
     for c in ev.get("checks") or []:
         by = STICK_CHECKS.get((ev.get("id"), c.get("short")))
         x = {"code": code, "rest": rest}.get(by)
         if x and not c.get("auto_answer") and not c.get("suggest"):
             if x["level"] == "before":
                 c["sticks_before"] = x["said"]
+                if x.get("for"):
+                    c["before_for"] = x["for"]
                 continue
             c.update(suggest="yes" if x["level"] == "ok" else "no", suggest_by="code" if by == "code" else "sticks",
                      evidence=[x["said"]])

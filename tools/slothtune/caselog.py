@@ -170,13 +170,15 @@ def open_case(robot, symptom, title, snapshot=None, path=None, now=None, create=
     return case(cid, path, now), False
 
 
-def last_fix(robot, since, path=None, now=None):
+def last_fix(robot, since, path=None, now=None, of=None):
     """Decision 770: the newest fix marked done on this robot at ``since`` (unix seconds) or later, in the case
-    of any problem, open or closed: ``{"t", "for"}`` (the check it was for, by its short name), or None."""
+    of any problem, open or closed: ``{"t", "for"}`` (the check it was for, by its short name), or None.
+    ``of`` (decision 771): only the fixes of these checks, ``{(problem, short name)}``."""
     rows = _rows(path, now)
     for r in reversed(rows):
         if r["t"] >= since and r.get("kind") == "answer" and r.get("why") == "fixed":
-            if any(o.get("kind") == "open" and o.get("case") == r.get("case") and o.get("robot") == robot for o in rows):
+            if any(o.get("kind") == "open" and o.get("case") == r.get("case") and o.get("robot") == robot
+                   and (of is None or (o.get("symptom"), r.get("short")) in of) for o in rows):
                 return {"t": r["t"], "for": str(r.get("short") or "")}
     return None
 

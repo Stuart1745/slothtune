@@ -1475,10 +1475,10 @@ const Trouble = (() => {
     // Decision 680: on the Fix step the answer is given. Only what was found is shown there: no hint to
     // connect, no offer of the network check, no "looks fine".
     if (fixing) return "";
-    // Decision 693: the joystick checks saved before this check's fix measured the sticks as they were then.
-    if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before the fix.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
-    // Decision 770: these three tools' results can be from before a fix made in another problem: which one is said.
+    // Decisions 770 and 771: these four tools' results can be from before a fix made in another problem: which one is said.
     const theFix = k.before_for ? `the fix for \u201c${esc(k.before_for)}\u201d` : "the fix";
+    // Decision 693: the joystick checks saved before this check's fix measured the sticks as they were then.
+    if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before ${theFix}.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
     // Decision 766: the Wiggle test that was walked before this check's fix found the plug as it was then.
     if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before ${theFix}.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
     // Decision 767: and the Termination check's verdict on readings taken before the fix.

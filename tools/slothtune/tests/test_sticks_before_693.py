@@ -109,14 +109,14 @@ class Server(unittest.TestCase):
 
     def test_the_fix_of_the_stick_question_is_the_one_asked_about(self):
         self.assertIn('if i in fixed and diagnose.STICK_CHECKS.get((ev.get("id"), c.get("short"))) == "rest"), None)', PY)
-        self.assertIn("controllers.rest_answer(runs.controller_log(), S.project, since=since))", PY)
+        self.assertIn("controllers.rest_answer(runs.controller_log(), S.project, since=since)", PY)
 
 
 class Page(unittest.TestCase):
     def test_it_says_so_and_to_run_it_again(self):
         at = JS.index("if (k.sticks_before) return ")
         line = JS[at:JS.index("\n", at)]
-        for part in ('data-tip="trouble.sticks-before"', "<b>The last joystick check was made before the fix.</b>",
+        for part in ('data-tip="trouble.sticks-before"', "<b>The last joystick check was made before ${theFix}.</b>",
                      "<span>Before the fix: ${esc(k.sticks_before)}.</span>", "<span>Run it again: press Open the Joysticks tab.</span>"):
             self.assertIn(part, line)
         self.assertNotIn("Press No if you agree", line)

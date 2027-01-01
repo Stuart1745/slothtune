@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 770)
+## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 771)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2899,6 +2899,16 @@ they are seeing and walking them through testing and fixing the problem with del
   740: a Test page with such a note now also keeps only the first sentence of
   each how-to line when it is too tall (767's rule). Tried on the page with a
   swap found and fixed in one problem and two others opened after it.
+  Recommendation: keep.
+- **771. The same for a saved joystick check, after a fix of the sticks.** Two
+  problems ask whether the sticks rest at 0 and take the answer from the last
+  saved joystick checks (512). Only that check's own fix made them old (693): a
+  controller swapped in one problem left the other reading the old one. Now a
+  fix that changes the sticks, their deadband or the controller does so wherever
+  it was made, and the page names it. Eight checks have such a fix. Another fix
+  does not count: a joystick check is good for days, and a CAN plug pushed home
+  says nothing of a stick. Test runs were left alone: they already count only in
+  the problem they were made for.
   Recommendation: keep.
 
 ## When the robots are back, in order
