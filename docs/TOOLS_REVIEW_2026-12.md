@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 763)
+## Through the night (2026-12-26 to 31, decisions 475 to 764)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2766,6 +2766,33 @@ they are seeing and walking them through testing and fixing the problem with del
   was left alone until the note was emptied. Not covered: the robot's own checks
   (a wheel flagged while it is driven) still reach a page only when its evidence
   is asked again; and while a note is half typed the reading can be old.
+  Recommendation: keep.
+- **764. What the robot flags while a check is being tested is said on that check's page.**
+  Thirty-three checks say the robot can answer them, because its own checks
+  flag what they ask about: a wheel turning opposite to its command, a module
+  off the CAN bus, a motor at stall. A flag lasts as long as the fault. The
+  page asked for evidence when it opened and when the tab was come back to, so
+  a wheel that ran backwards while it was driven, or a module that dropped
+  while its plug was wiggled, was flagged and gone again before the page
+  asked. The robot saw the very thing the check tests for, and the page said
+  nothing.
+  Every reading of the robot (ten a second) is now looked at, whichever tab is
+  open. A flag the check reads, raised while its Test or Test again page is
+  the walk's page, is kept until the walk leaves that page and is said on it
+  in an orange box: "While this check was open, the robot flagged: Module
+  frontleft: wheel is turning opposite to its command. Press No if you agree,
+  even if it is fine again now." More than one is counted ("and 2 more
+  flags"). The page is not redrawn, so a note being typed stays. While the box
+  shows, the line that says who can answer is gone, and so is a "looks fine,
+  press Yes" from before the flag; a card still too tall keeps the first
+  sentence of each line of its how-to.
+  Tried with made-up flags against the simulator, by finger at 1536 by 740:
+  the box showed on all 62 pages that can hold it and no card scrolled
+  inside. Not covered: never tried with a real flag from a real robot; the
+  flag is a suggestion (the student still presses No) and is not written into
+  the case's record; and the two wiggle checks read a whole module off CAN or
+  a motor controller's fault, not one motor controller that blinks off the
+  bus.
   Recommendation: keep.
 
 ## When the robots are back, in order

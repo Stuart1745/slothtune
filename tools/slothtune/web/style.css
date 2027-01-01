@@ -2153,6 +2153,11 @@ table.lights.compact .lights-group th { padding-top: 5px; }
 .ts-note .ts-first .btn { margin: -4px 4px -4px 0; }
 /* Decision 761: the note that no deploy has reached the robot: its words, and Deploy beside them. */
 #ts-same { grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+/* Decision 764: while the robot's flag is said on a check's page, it is the answer. The line that says who can
+   answer gives it its row, and a "looks fine, press Yes" from before the flag is not said beside it. On a card
+   that is still too tall, each line of the how-to keeps its first sentence. */
+.ts-node:has(#ts-raised:not([hidden])) :is(.ts-from, .ts-note.ok) { display: none; }
+.ts-node.ts-raised-tight .ts-look-more { display: none; }
 /* Decision 698: a problem opened from another problem's check: over its own checks, where it was opened
    from, and one press back. By finger the way back is a row's height. */
 .ts-came { display: grid; gap: 2px; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }

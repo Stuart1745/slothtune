@@ -1323,6 +1323,51 @@ const Trouble = (() => {
   const lightsButton = k => k.lights ? `<button class="btn small" data-lights='${esc(JSON.stringify(k.lights))}' data-tip="trouble.check-lights" data-quiet>${
     k.lights.length > 1 ? "What their lights mean" : "What its lights mean"}</button>` : "";
 
+  // Decision 764: what the robot's own checks flag while a check is being tested. A flag lasts as long as the
+  // fault does: a wheel that runs backwards while it is driven, a module that drops off CAN while its plug is
+  // wiggled. The evidence is asked when a page opens, so by the time anyone looked the flag was gone and the
+  // page had nothing to say. Each flag the check reads, raised while its Test page is the walk's page (this
+  // tab open or not), is kept until the walk leaves that page, and said on it. A suggestion: a person answers.
+  let raised = new Map(), raisedKey = null;      // "rule|module" -> the flag's sentence; and the page they belong to
+  const raisedPage = () => {
+    const kind = current && stepNow ? stepNow[0] : "", at = kind === "test" || kind === "again" ? stepNow[1] : -1;
+    return at >= 0 && ((current.checks[at] || {}).auto || {}).monitor ? `${current.id}:${at}:${kind}` : null;
+  };
+  // "Module frontleft: wheel is turning opposite to its command": the flag's sentence without what may have
+  // caused it (the check's Fix step says that). One flag in words, the rest counted: the Live pane lists them.
+  const raisedBrief = text => {
+    const p = String(text).replace(/\.$/, "").split(": ");
+    return p.slice(0, /^(Module |The robot$)/.test(p[0]) ? 2 : 1).join(": ");
+  };
+  function raisedSaid() {
+    const all = [...raised.values()].map(raisedBrief), more = all.length - 1;
+    return `${all[0]}${more > 0 ? `, and ${more} more flag${more > 1 ? "s" : ""}` : ""}.`;
+  }
+  function raisedHtml(c, i, kind) {
+    if (!((c.checks[i] || {}).auto || {}).monitor) return "";
+    const mine = raisedKey === `${c.id}:${i}:${kind}` && raised.size > 0;
+    return `<div class="ts-note warn" id="ts-raised" data-tip="trouble.raised" data-quiet${mine ? "" : " hidden"}><span><b>While this check was open, the robot flagged:</b> <span data-raised-said>${
+      mine ? esc(raisedSaid()) : ""}</span> Press No if you agree, even if it is fine again now.</span></div>`;
+  }
+  // Every reading of the robot (ten a second) is looked at. The page is not redrawn: the note is there,
+  // hidden, and its words are written into it.
+  function sawFlags(L) {
+    const key = raisedPage();
+    if (key !== raisedKey) { raisedKey = key; raised = new Map(); }
+    if (!key || !L || !L.connected) return;
+    const rules = current.checks[stepNow[1]].auto.monitor;
+    let fresh = false;
+    for (const f of L.flags || []) {
+      const id = `${f.rule}|${f.module || ""}`;
+      if (rules.includes(f.rule) && !raised.has(id)) { raised.set(id, f.text || f.rule); fresh = true; }
+    }
+    const el = fresh && $("#ts-raised", root);
+    if (!el) return;
+    $("[data-raised-said]", el).textContent = raisedSaid();
+    el.hidden = false;
+    if (trShown) fold();
+  }
+
   // One question at a time (decision 118, the UX review's spine). Down the left, every check of this
   // problem grouped by tier, easiest first: what's ruled out, the one now, what's ahead. In the
   // middle, that one question, big, with Yes and No the same weight. Beside it, its picture.
@@ -1569,7 +1614,7 @@ const Trouble = (() => {
         sameHtml(c, k, i, "then test again.")}` : ""}
       ${retest && fixing && tries[i] ? `<div class="ts-note warn"><span><b>${found ? "Checked again, and the tool still finds it." : "Tested again, and it is still not fine."}</b> Go through the fix once more, slowly. The same again? Ask a mentor to look with you before changing anything else.</span></div>` : ""}
       ${fixing || !from.length ? "" : `<div class="ts-from" data-tip="trouble.src" data-quiet><span class="small muted">Answer from:</span> ${[...from, "you"].map(x => srcChip(x, x === "robot" && !App.connected() && "The robot, once connected")).join('<span class="small muted">or</span>')}</div>`}
-      ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing && !k.last_run ? "" : lastRunHtml(k)}
+      ${fixing && !told ? "" : evidenceHtml(k, i)}${fixing ? "" : raisedHtml(c, i, retest ? "again" : "test")}${fixing && !k.last_run ? "" : lastRunHtml(k)}
       ${fixing ? "" : `${look}${row(noRunHtml(k))}`}
       ${fixing ? `<div class="ts-note${found ? "" : " bad"}"><span><b>Cause:</b> ${esc(k.if_no)}</span></div>
           <div class="ts-fixit">${sentences(k.fix).length > 1 ? `<b class="ts-fixhead">How to fix it, one step at a time:</b>${fixHtmlOf(k)}` : `<span><b>How to fix it:</b> ${esc(k.fix)}</span>`}</div>
@@ -1851,11 +1896,16 @@ const Trouble = (() => {
     const node = $(".ts-node", root), body = node && $(".ts-node-body", node);
     if (!body) return;
     node.classList.remove(...FOLDS);
+    node.classList.remove("ts-raised-tight");
     const levels = $(".ts-fixit", body) ? FOLDS : FOLDS.slice(0, 2);   // a Test page keeps where the robot must be
     for (const f of levels) {
       if (body.scrollHeight <= body.clientHeight) break;
       node.classList.add(f);
     }
+    // Decision 764: a Test page still too tall with the robot's flag said on it: each line of the how-to keeps
+    // its first sentence, while the flag is there.
+    const said = $("#ts-raised", body);
+    if (said && !said.hidden && body.scrollHeight > body.clientHeight) node.classList.add("ts-raised-tight");
   }
   window.addEventListener("resize", () => {
     cancelAnimationFrame(fold.at);
@@ -1950,6 +2000,7 @@ const Trouble = (() => {
     if (trRobot.kind === "straight") RobotPanels.straight(trRobot.view, trRobot.result, L);
   }
   App.on("live", L => {
+    sawFlags(L);
     if (trRobot) paintRobot(L);
     keepLive(L);
     if (current && root.classList.contains("on")) paintLivePane();
