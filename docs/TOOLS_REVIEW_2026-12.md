@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 769)
+## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 770)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2885,6 +2885,20 @@ they are seeing and walking them through testing and fixing the problem with del
   of the robot's SPARKs. 762 had already left the simulator out of its own five
   readings for that reason. A SPARK with other settings there still shows,
   because that means the simulator runs other files than the ones open.
+  Recommendation: keep.
+- **770. A fix made in one problem clears old findings in the others.** What the
+  Wiggle test, the Termination check and the hand test found speaks to their
+  checks for fifteen minutes (766 to 768). Only the fix of the very check it
+  spoke to made it old: with the swapped IDs put right in one problem, another
+  still said that they were swapped. Now a fix marked done for any check, in any
+  problem on this robot, makes an earlier result one from before the fix. It
+  suggests nothing, and the page names the fix and says to run the tool again:
+  "The last hand test was made before the fix for ...". A good result from
+  before a fix goes the same way: the robot has changed since. With the longest
+  words, three of those pages scrolled inside by up to 33 px by finger at 1536 by
+  740: a Test page with such a note now also keeps only the first sentence of
+  each how-to line when it is too tall (767's rule). Tried on the page with a
+  swap found and fixed in one problem and two others opened after it.
   Recommendation: keep.
 
 ## When the robots are back, in order

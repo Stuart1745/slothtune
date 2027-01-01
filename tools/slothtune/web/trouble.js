@@ -1477,12 +1477,14 @@ const Trouble = (() => {
     if (fixing) return "";
     // Decision 693: the joystick checks saved before this check's fix measured the sticks as they were then.
     if (k.sticks_before) return `<div class="ts-note" data-tip="trouble.sticks-before" data-quiet><b>The last joystick check was made before the fix.</b><span>Before the fix: ${esc(k.sticks_before)}.</span><span>Run it again: press Open the Joysticks tab.</span></div>`;
+    // Decision 770: these three tools' results can be from before a fix made in another problem: which one is said.
+    const theFix = k.before_for ? `the fix for \u201c${esc(k.before_for)}\u201d` : "the fix";
     // Decision 766: the Wiggle test that was walked before this check's fix found the plug as it was then.
-    if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before the fix.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
+    if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before ${theFix}.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
     // Decision 767: and the Termination check's verdict on readings taken before the fix.
-    if (k.ohms_before) return `<div class="ts-note" data-tip="trouble.ohms-before" data-quiet><b>The last Termination check was made before the fix.</b><span>Before the fix: ${esc(k.ohms_before)}.</span><span>Measure again: press Open Wiring: Termination check.</span></div>`;
+    if (k.ohms_before) return `<div class="ts-note" data-tip="trouble.ohms-before" data-quiet><b>The last Termination check was made before ${theFix}.</b><span>Before the fix: ${esc(k.ohms_before)}.</span><span>Measure again: press Open Wiring: Termination check.</span></div>`;
     // Decision 768: and the hand test that was run before this check's fix.
-    if (k.hand_before) return `<div class="ts-note" data-tip="trouble.hand-before" data-quiet><b>The last hand test was made before the fix.</b><span>Before the fix: ${esc(k.hand_before)}.</span><span>Run it again, on the drawing of the robot.</span></div>`;
+    if (k.hand_before) return `<div class="ts-note" data-tip="trouble.hand-before" data-quiet><b>The last hand test was made before ${theFix}.</b><span>Before the fix: ${esc(k.hand_before)}.</span><span>Run it again, on the drawing of the robot.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
@@ -1926,7 +1928,8 @@ const Trouble = (() => {
     // what the robot, a test or the files say of this check): each line of the how-to keeps its first sentence,
     // while the answer is there. A Fix page has its own levels, above.
     const said = $("#ts-raised", body);
-    const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body);
+    const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body)
+      || $('.ts-note[data-tip$="-before"]', body);   // decision 770: or a tool's result from before a fix
     if (told && !$(".ts-fixit", body) && body.scrollHeight > body.clientHeight) node.classList.add("ts-told-tight");
   }
   window.addEventListener("resize", () => {

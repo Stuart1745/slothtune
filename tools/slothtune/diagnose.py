@@ -4055,41 +4055,46 @@ def hand_says(hand, kinds, whats):
     return None
 
 
-def add_hand(ev, hand, fixed, now):
+def add_hand(ev, hand, fixed, now, last=None):
     """Decision 768: the hand test's verdict, laid on the check it runs beside as :func:`add_wiggle` lays the
     Wiggle test's. ``hand``: ``{"kinds", "done", "results": [{"kind", "what", "text"}], "t"}`` or None; a test
     from before the check's fix is ``hand_before``."""
     for (sid, short), (kinds, whats) in HAND_CHECKS.items():
         if sid == ev.get("id"):
-            _add_tool(ev, {(sid, short)}, "hand", hand_says(hand, kinds, whats), fixed, now)
+            _add_tool(ev, {(sid, short)}, "hand", hand_says(hand, kinds, whats), fixed, now, last)
     return ev
 
 
-def add_ohms(ev, found, fixed, now):
+def add_ohms(ev, found, fixed, now, last=None):
     """Decision 767: the Termination check's newest verdict, laid on the check that asks for the reading as
     :func:`add_wiggle` lays the Wiggle test's. ``found`` as there; before the fix it is ``ohms_before``."""
-    return _add_tool(ev, OHMS_CHECKS, "ohms", found, fixed, now)
+    return _add_tool(ev, OHMS_CHECKS, "ohms", found, fixed, now, last)
 
 
-def add_wiggle(ev, found, fixed, now):
+def add_wiggle(ev, found, fixed, now, last=None):
     """Decision 766: what the last whole Wiggle test on this robot says to the check that sent a person to it.
     ``found``: ``{"ok": bool, "said": str, "t": unix seconds}`` or None; ``fixed``: ``{check: unix seconds}``, when
     each check's fix was marked done in the open case; ``now``: unix seconds. A test that ended in the last
     WIGGLE_FRESH_S suggests the answer: Yes when nothing dropped, No with what it found. A suggestion: the
     person still answers. One from before the check's fix suggests nothing: the check carries its words as
-    ``wiggle_before`` and the page says to run it again. An answer the tool already has stands."""
-    return _add_tool(ev, WIGGLE_CHECKS, "wiggle", found, fixed, now)
+    ``wiggle_before`` and the page says to run it again. An answer the tool already has stands.
+    Decision 770: ``last`` (caselog.last_fix) is the newest fix marked done in any problem. A result from before
+    it is from before a change to the robot too: ``before_for`` then says which check that fix was for."""
+    return _add_tool(ev, WIGGLE_CHECKS, "wiggle", found, fixed, now, last)
 
 
-def _add_tool(ev, checks, by, found, fixed, now):
+def _add_tool(ev, checks, by, found, fixed, now, last=None):
     """What one of the tool's own tests, opened from a check, found: on ``checks`` as a suggestion from ``by``."""
     if not found or not found.get("t") or not 0 <= now - found["t"] <= TOOL_FRESH_S:
         return ev
     for i, c in enumerate(ev.get("checks") or []):
         if (ev.get("id"), c.get("short")) not in checks or c.get("auto_answer") or c.get("suggest"):
             continue
-        if (fixed or {}).get(i) and found["t"] < fixed[i]:
+        own = bool((fixed or {}).get(i) and found["t"] < fixed[i])
+        if own or (last and found["t"] < last["t"]):
             c[by + "_before"] = found["said"]
+            if not own and last.get("for"):
+                c["before_for"] = last["for"]
             continue
         c.update(suggest="yes" if found.get("ok") else "no", suggest_by=by, evidence=[found["said"]])
     return ev

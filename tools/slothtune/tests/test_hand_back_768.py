@@ -155,7 +155,7 @@ class TheServer(unittest.TestCase):
         self.assertIs(server.POST["/api/trouble/hand"], server.api_trouble_hand)
         src = Path(server.__file__).read_text(encoding="utf-8").replace("\r\n", "\n")
         body = src[src.index("def api_diagnose(sid):"):src.index("def _last_runs_seen(ev):")]
-        self.assertIn("diagnose.add_hand(ev, _hand_found(), _open_fixes(sid), time.time())", body)
+        self.assertIn("diagnose.add_hand(ev, _hand_found(), _open_fixes(sid), time.time(), _last_fix())", body)
 
 
 RUN = """
@@ -211,11 +211,11 @@ class ThePage(unittest.TestCase):
 
     def test_one_from_before_the_fix_says_to_run_it_again(self):
         line = next(x for x in JS.split("\n") if x.lstrip().startswith("if (k.hand_before) return "))
-        for part in ('data-tip="trouble.hand-before"', "<b>The last hand test was made before the fix.</b>",
+        for part in ('data-tip="trouble.hand-before"', "<b>The last hand test was made before ${theFix}.</b>",
                      "<span>Before the fix: ${esc(k.hand_before)}.</span>", "<span>Run it again, on the drawing of the robot.</span>"):
             self.assertIn(part, line)
         self.assertLess(JS.index('    if (fixing) return "";\n'), JS.index("if (k.hand_before) return "))
-        self.assertIn('"trouble.hand-before": ["The last hand test was run before this check\'s fix', TIPS)
+        self.assertIn('"trouble.hand-before": ["The last hand test was run before a fix you marked done since', TIPS)
 
     def test_the_case_shows_the_line(self):
         at = JS.index('} else if (e.kind === "hand") {')

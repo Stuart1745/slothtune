@@ -5844,6 +5844,20 @@ def _open_fixes(sid):
         return {}
 
 
+def _last_fix():
+    """Decision 770: the newest fix marked done on this robot, in any problem, while a tool's result from before
+    it could still speak (caselog.last_fix), or None."""
+    robot = S.project.name if S.project else None
+    if not (robot and _keeps_cases()):
+        return None
+    from . import caselog
+    try:
+        return caselog.last_fix(robot, time.time() - diagnose.TOOL_FRESH_S)
+    except Exception:  # noqa: BLE001 - evidence only: without it a suggestion stands as it did
+        _trace()
+        return None
+
+
 def _log_before(c, given_at):
     """Decision 692: the checks of a case whose fix was marked done after the match logs pointed at the
     problem (``given_at``, unix seconds): for them the logs are from before the fix. A problem opened from
@@ -5944,17 +5958,17 @@ def api_diagnose(sid):
             _trace()
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.WIGGLE_CHECKS for c in ev.get("checks") or []):
         try:      # decision 766: what the Wiggle test just found, for the check that sent a person to it
-            diagnose.add_wiggle(ev, _wiggle_found(), _open_fixes(sid), time.time())
+            diagnose.add_wiggle(ev, _wiggle_found(), _open_fixes(sid), time.time(), _last_fix())
         except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.OHMS_CHECKS for c in ev.get("checks") or []):
         try:      # decision 767: what the Termination check made of the meter's readings
-            diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time())
+            diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time(), _last_fix())
         except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if _hand_found() and any((ev.get("id"), c.get("short")) in diagnose.HAND_CHECKS for c in ev.get("checks") or []):
         try:      # decision 768: what the hand test beside the check just found
-            diagnose.add_hand(ev, _hand_found(), _open_fixes(sid), time.time())
+            diagnose.add_hand(ev, _hand_found(), _open_fixes(sid), time.time(), _last_fix())
         except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:

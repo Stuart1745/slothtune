@@ -163,7 +163,7 @@ const said = shown === null ? null : { hidden: !shown };
 const root = {};
 const ANSWER = '.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]';
 const $ = sel => sel === ".ts-node" ? node : sel === ".ts-node-body" ? body : sel === "#ts-raised" ? said : sel === ".ts-fixit" ? (fix ? {} : null)
-  : sel === ANSWER ? (found ? {} : null) : null;
+  : sel === ANSWER ? (found === true ? {} : null) : sel === '.ts-note[data-tip$="-before"]' ? (found === "before" ? {} : null) : null;
 FN
 fold();
 console.log(JSON.stringify([...cls].sort()));
@@ -212,8 +212,11 @@ class TheRoom(unittest.TestCase):
         # Decision 767: what the robot, a test or the files say of the check, in the green or the orange box.
         self.assertEqual(folded(440, 400, None, found=True), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
         self.assertEqual(folded(440, 400, False, found=True), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
+        # Decision 770: and a tool's result from before a fix, which names the fix and can be the longest of them.
+        self.assertEqual(folded(440, 400, None, found="before"), ["ts-fold-1", "ts-fold-2", "ts-told-tight"])
         self.assertEqual(folded(408, 400, None, found=True), ["ts-fold-1"], "closer rows were enough")
-        self.assertIn("""const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body);""", JS)
+        self.assertIn("""const told = (said && !said.hidden) || $('.ts-note.ok[data-tip="trouble.found"], .ts-note.warn[data-tip="trouble.found"]', body)
+      || $('.ts-note[data-tip$="-before"]', body);""", JS)
 
     @unittest.skipUnless(shutil.which("node"), "node is not installed")
     def test_a_fix_page_keeps_its_own_levels(self):

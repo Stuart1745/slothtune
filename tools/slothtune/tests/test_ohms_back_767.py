@@ -135,7 +135,7 @@ class TheServer(unittest.TestCase):
     def test_it_is_laid_on_the_checks_when_the_problem_is_read(self):
         src = Path(server.__file__).read_text(encoding="utf-8").replace("\r\n", "\n")
         body = src[src.index("def api_diagnose(sid):"):src.index("def _last_runs_seen(ev):")]
-        self.assertIn("diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time())", body)
+        self.assertIn("diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time(), _last_fix())", body)
 
 
 class TheWiringTab(unittest.TestCase):
@@ -149,7 +149,7 @@ class ThePage(unittest.TestCase):
 
     def test_readings_from_before_the_fix_say_to_measure_again(self):
         line = next(x for x in JS.split("\n") if x.lstrip().startswith("if (k.ohms_before) return "))
-        for part in ('data-tip="trouble.ohms-before"', "<b>The last Termination check was made before the fix.</b>",
+        for part in ('data-tip="trouble.ohms-before"', "<b>The last Termination check was made before ${theFix}.</b>",
                      "<span>Before the fix: ${esc(k.ohms_before)}.</span>", "<span>Measure again: press Open Wiring: Termination check.</span>"):
             self.assertIn(part, line)
         self.assertLess(JS.index('    if (fixing) return "";\n'), JS.index("if (k.ohms_before) return "))
@@ -165,7 +165,7 @@ class ThePage(unittest.TestCase):
         self.assertIn('if (!e.ok) { mark = "\\u2715"; tone = "bad"; }', line)
 
     def test_it_has_its_tip(self):
-        self.assertIn('"trouble.ohms-before": ["The last Termination check was made before this check\'s fix: its readings are of the bus as it was then."', TIPS)
+        self.assertIn('"trouble.ohms-before": ["The last Termination check was made before a fix you marked done since: its readings are of the bus as it was then."', TIPS)
 
 
 if __name__ == "__main__":
