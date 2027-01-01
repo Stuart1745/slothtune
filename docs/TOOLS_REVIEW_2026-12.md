@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 768)
+## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 769)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2877,6 +2877,14 @@ they are seeing and walking them through testing and fixing the problem with del
   finger at 1536 by 740, on all five checks. Not covered: no real wheel has
   been rolled for it. The straight check reads live and has no end, so it
   still shows its verdict only beside the drawing.
+  Recommendation: keep.
+- **769. In the simulator, the SPARK-settings reading no longer says "fine".**
+  Five problems ask whether every drive and steering SPARK has the settings the
+  files give it (555), and with the simulator connected the answer suggested was
+  Yes. A simulated SPARK keeps every setting it is sent, so that Yes said nothing
+  of the robot's SPARKs. 762 had already left the simulator out of its own five
+  readings for that reason. A SPARK with other settings there still shows,
+  because that means the simulator runs other files than the ones open.
   Recommendation: keep.
 
 ## When the robots are back, in order

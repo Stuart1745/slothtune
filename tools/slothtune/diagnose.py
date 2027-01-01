@@ -3493,6 +3493,8 @@ def live_checks(live, battery=True, settings=None, names=None, hardware=True):
     battery is not a battery), or from a robot that doesn't say.
     ``live-spark-settings`` (decision 555): ``settings`` is sparkset.of_robot's comparison. "fail" for a SPARK
     that says it has other settings than the files or its three twins, "warn" when a whole kind does.
+    Decision 769: with ``hardware`` false those two only. A simulated SPARK keeps every setting it is sent, so
+    "they have the files' settings" says nothing of the robot's; other settings there are still other files.
     Decision 762: and :func:`_moment_checks`' readings (``names``: the swerve modules, as the robot names them).
     None of those with ``hardware`` false (the simulator): the library counts every simulated controller as
     heard and its gyro is always ready, so "all heard" there is not something the robot found out."""
@@ -3509,8 +3511,8 @@ def live_checks(live, battery=True, settings=None, names=None, hardware=True):
         out.append({"id": "live-battery-rest", "level": "warn" if low else "ok",
                     "title": f"The battery reads {volts:.2f} V with the robot disabled"
                              + (f": under {LIVE_REST_V:g} V" if low else "")})
-    if settings:
-        told = sparkset.lines(settings)
+    told = sparkset.lines(settings) if settings else []
+    if settings and (told or hardware):
         fails = [t for level, t in told if level == "fail"]
         out.append({"id": "live-spark-settings", "level": "fail" if fails else "warn" if told else "ok",
                     "title": ". ".join(fails or [t for _, t in told]) or f"The {settings['compared']} swerve SPARKs say they have "
