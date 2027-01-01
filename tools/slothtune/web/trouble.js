@@ -1093,6 +1093,11 @@ const Trouble = (() => {
       btn = live && App.netHeld() && caseNow && i === caseNow.entries.map(x => x.kind).lastIndexOf("netcheck")
         ? `<button class="btn small" data-net-all data-tip="net.window" data-quiet>See all it checked</button>` : "";
       if (e.fails > then) { mark = "\u2715"; tone = "bad"; }
+    } else if (e.kind === "hand") {
+      // Decision 768: the hand test beside a check, and what it found.
+      const parts = e.parts || [], what = parts.length > 1 ? "wheels and steering" : parts[0] === "steer" ? "steering" : "wheels";
+      text = `Ran the <b>hand test</b> (${what})${e.done ? "" : ", stopped early"}. ${esc(dot(e.said || "Every corner moved alone, and the right way"))}`;
+      if (!e.ok) { mark = "\u2715"; tone = "bad"; }
     } else if (e.kind === "wiggle") {
       // Decision 766: the Wiggle test walked to its end on the robot, and what it found.
       text = `Ran the <b>Wiggle test</b>. ${esc(dot(e.said || (e.ok ? "Nothing dropped when a plug moved" : "Something dropped when a plug moved")))}`;
@@ -1404,7 +1409,7 @@ const Trouble = (() => {
   // A suggestion that shows its own words, and whose they are (decisions 479, 480 and 512).
   const WHO_SAYS = { live: "The robot says, right now:", code: "The robot's code, read just now:", sticks: "The last joystick checks:",
     deploy: "The last deploy from this page:", wiggle: "The Wiggle test just found:",
-    ohms: "The Termination check just found:" };
+    ohms: "The Termination check just found:", hand: "The hand test just found:" };
   // Decision 674: those lines take the picture's place beside the question, where they have room: in the card
   // they pushed the end of the question's own words out of sight on a laptop. A check with a picture, or
   // with no lines to show (one sentence says so), keeps them in the card.
@@ -1476,6 +1481,8 @@ const Trouble = (() => {
     if (k.wiggle_before) return `<div class="ts-note" data-tip="trouble.wiggle-before" data-quiet><b>The last Wiggle test was made before the fix.</b><span>Before the fix: ${esc(k.wiggle_before)}.</span><span>Run it again: press Open Wiring: Wiggle test.</span></div>`;
     // Decision 767: and the Termination check's verdict on readings taken before the fix.
     if (k.ohms_before) return `<div class="ts-note" data-tip="trouble.ohms-before" data-quiet><b>The last Termination check was made before the fix.</b><span>Before the fix: ${esc(k.ohms_before)}.</span><span>Measure again: press Open Wiring: Termination check.</span></div>`;
+    // Decision 768: and the hand test that was run before this check's fix.
+    if (k.hand_before) return `<div class="ts-note" data-tip="trouble.hand-before" data-quiet><b>The last hand test was made before the fix.</b><span>Before the fix: ${esc(k.hand_before)}.</span><span>Run it again, on the drawing of the robot.</span></div>`;
     // Decisions 479 and 480: what the robot itself says right now (E-stopped or not; the battery at rest), with the reading.
     if (k.suggest === "yes" && WHO_SAYS[k.suggest_by]) return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${WHO_SAYS[k.suggest_by]}</b><span>${esc((k.evidence || []).join("; "))}</span><span>Press Yes if you agree.</span></div>`;
     if (k.suggest === "yes") return `<div class="ts-note ok" data-tip="trouble.found" data-quiet><b>${k.suggest_by === "net" ? "The network check found this fine." : k.suggest_by === "run" ? "The run just made for this found nothing wrong." : "The robot's files look fine here."}</b><span>Press Yes if you agree.</span></div>`;
@@ -2516,6 +2523,20 @@ const Trouble = (() => {
     } finally { nowBusy = false; }
   }
   setInterval(readAgain, NOW_MS);
+  // Decision 768: a hand test ended beside a check: the check's page takes what it found. Not with a note half
+  // typed, a field in use or a window open over the page: then at the next look.
+  let handNew = false;
+  async function handAgain() {
+    if (!handNew || !trShown || !current || opening || redoing) return;
+    const note = $("#ts-note", root), el = document.activeElement, win = document.getElementById("modal");
+    if ((note && note.value) || (el && root.contains(el) && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) || (win && !win.hidden)) return;
+    handNew = false;
+    const held = root.contains(el);
+    await refreshEvidence();
+    if (held && !root.contains(document.activeElement)) focusNow();
+  }
+  App.on("hand", () => { handNew = trShown; handAgain(); });   // from another tab: coming back asks anyway
+  setInterval(handAgain, NOW_MS);
   // Decision 672: a deploy from the page ended while its problem is open: the checks carry what it said.
   App.on("deployed", () => { if (trShown && current && current.id === "wont_deploy" && !opening) refreshEvidence(); });
   list();

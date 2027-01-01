@@ -54,7 +54,8 @@ class Samples(unittest.TestCase):
             self.assertEqual(named(sid, short)["fix"], "Flip invertedIMU in swervedrive.json (gyroInvert on 2027 code). Deploy the code.")
         self.assertTrue(named("pod_wrong_direction", "Angle counts up turned by hand")["fix"].endswith("give every module the same value. Deploy the code."))
         self.assertEqual(named("robot_wrong_direction", "Wheels count up rolled forward")["fix"],
-                         "Flip inverted.drive in each module file that counts down. Deploy the code.")
+                         "If another corner counts, see 'Drives sideways when pushed forward'. If a wheel counts down, flip "
+                         "inverted.drive in its module file. Deploy the code.")
 
     def test_a_code_change_is_deployed(self):
         self.assertEqual(named("robot_wrong_direction", "Forward stick negated")["fix"],

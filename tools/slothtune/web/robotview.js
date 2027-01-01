@@ -157,13 +157,20 @@ const HandRun = (() => {
     emit();
   }
   function stop() {
-    if (running) { running = false; App.api("/api/abort", {}).catch(() => {}); }
+    if (running) { running = false; App.api("/api/abort", {}).catch(() => {}); keep(); }
     emit();
+  }
+  // Decision 768: a test that ended is kept for the Troubleshoot checks it runs beside, and for the case
+  // being worked. One stopped early only when it had found a swap or a wrong direction by then.
+  function keep() {
+    if (!s.done && !s.results.some(r => r.what === "swap" || r.what === "back")) return;
+    App.api("/api/trouble/hand", { kinds: s.kinds, done: s.done, results: s.results.map(r => ({ kind: r.kind, name: r.name, what: r.what, text: r.text })) })
+      .then(r => { if (r && r.kept) App.emit("hand", r); }).catch(() => {});
   }
   App.on("live", L => {
     if (!running || !L || !L.live) return;
     HandTest.step(s, L.live, performance.now() / 1000);
-    if (s.done) { running = false; App.api("/api/abort", {}).catch(() => {}); }
+    if (s.done) { running = false; App.api("/api/abort", {}).catch(() => {}); keep(); }
     emit();
   });
   App.on("state", st => { if (running && !st.connected) { running = false; err = "The robot disconnected."; emit(); } });

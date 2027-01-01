@@ -377,8 +377,10 @@ SYMPTOMS = [
                   "distance count up?",
                   "Set every wheel straight, bevel gears LEFT, robot disabled and motors coasting. Roll "
                   "each wheel forward by hand and watch its drive distance.", DISABLED,
-                  "Counting down: that drive motor's inversion is wrong. All four down: every one is.",
-                  "Flip inverted.drive in each module file that counts down. Deploy the code.",
+                  "Counting down: that drive motor's inversion is wrong. All four down: every one is. "
+                  "Another corner moves: CAN IDs are swapped between two module files.",
+                  "If another corner counts, see 'Drives sideways when pushed forward'. If a wheel counts down, flip "
+                  "inverted.drive in its module file. Deploy the code.",
                   {"type": "guide", "step": "hand"}, handtest="wheel",
                   tier=2, short="Wheels count up rolled forward",
                   figure={"src": "img/ts/hand-check.svg", "alt": "A wheel rolled by hand, top toward the front, its drive distance counting up; counting down means flip its drive inversion."}),
@@ -4016,6 +4018,49 @@ WIGGLE_CHECKS = frozenset({("jerky", "Wiggle test clean"), ("cuts_out", "Wiggle 
 # its verdict speaks to in the same way and for as long.
 OHMS_CHECKS = frozenset({("can_errors", "CAN reads 60 ohms, robot off")})
 TOOL_FRESH_S = WIGGLE_FRESH_S = 900.0
+# Decision 768: the checks with the hand test beside them (web/handtest.js), and for each what it asks: which parts
+# are moved ("wheel" rolled, "steer" turned), and which findings answer it No. "swap": another corner moved.
+# "back": it counted backwards. "nothing": no corner moved. The straight check is a live reading, not a test that ends.
+HAND_CHECKS = {
+    ("robot_wrong_direction", "Wheels count up rolled forward"): (("wheel",), ("back", "swap")),
+    ("drives_sideways", "One wheel rolled, one moves"): (("wheel",), ("swap",)),
+    ("drives_sideways", "One module turned, one moves"): (("steer",), ("swap",)),
+    ("sim_ok_robot_wrong", "Each corner moves alone"): (("wheel", "steer"), ("swap",)),
+    ("drive_encoder", "Each wheel counts up, alone"): (("wheel",), ("back", "swap", "nothing")),
+}
+
+
+def hand_said(found):
+    """What a hand test found, as one line: the first finding in its own words, and how many more there are."""
+    first = str(found[0].get("text") or "").split(". ")[0].strip().rstrip(".?")
+    more = len(found) - 1
+    return first + (f", and {more} more finding{'s' if more > 1 else ''}" if more else "")
+
+
+def hand_says(hand, kinds, whats):
+    """What the last hand test says to a check that asks about ``kinds`` and is answered No by ``whats``:
+    ``{"ok", "said", "t"}``, or None. Yes only from a test walked to its end with nothing at all found on those
+    parts. A finding the check does not ask about (a wheel that counts backwards, for "does only that corner
+    move?") is neither: the person answers, with the finding shown beside the question."""
+    if not hand or not set(kinds) <= set(hand.get("kinds") or ()):
+        return None
+    mine = [r for r in hand.get("results") or [] if r.get("kind") in kinds and r.get("what") != "ok"]
+    bad = [r for r in mine if r.get("what") in whats]
+    if bad:
+        return {"ok": False, "said": hand_said(bad), "t": hand.get("t")}
+    if hand.get("done") and not mine:
+        return {"ok": True, "said": "Every corner moved alone, and the right way", "t": hand.get("t")}
+    return None
+
+
+def add_hand(ev, hand, fixed, now):
+    """Decision 768: the hand test's verdict, laid on the check it runs beside as :func:`add_wiggle` lays the
+    Wiggle test's. ``hand``: ``{"kinds", "done", "results": [{"kind", "what", "text"}], "t"}`` or None; a test
+    from before the check's fix is ``hand_before``."""
+    for (sid, short), (kinds, whats) in HAND_CHECKS.items():
+        if sid == ev.get("id"):
+            _add_tool(ev, {(sid, short)}, "hand", hand_says(hand, kinds, whats), fixed, now)
+    return ev
 
 
 def add_ohms(ev, found, fixed, now):

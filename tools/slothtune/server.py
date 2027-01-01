@@ -172,6 +172,7 @@ class Session:
         self.flag_seen = (None, {})
         self.netcheck_last = None   # the last network check, for Troubleshoot's evidence
         self.netcheck_at = None     # when it ran (decision 679)
+        self.hand = None            # the last hand test that ended on this robot (api_trouble_hand): decision 768
         self.netcheck_match = None  # (the ids of its lines from the robot's newest match log, when that log was made): 687
         self.case = None            # decision 464: the Troubleshoot case being worked ({"id", "robot", "symptom", "touched", "gains", "boot"})
         self.case_left = None       # the problem whose case the page just left: a late "check again" for it starts nothing
@@ -5807,6 +5808,29 @@ def _ohms_found():
     return got
 
 
+def api_trouble_hand(body):
+    """Decision 768: a hand test ended (web/robotview.js): ``{"kinds", "done", "results": [{"kind", "name", "what",
+    "text"}]}``. Kept for the checks it runs beside, and a line in the case being worked. Not from the simulator,
+    where there is no wheel to roll, nor from a robot that runs other files than the ones open."""
+    b = body if isinstance(body, dict) else {}
+    kinds = [k for k in ("wheel", "steer") if k in (b.get("kinds") or [])]
+    results = [{"kind": r["kind"], "name": str(r.get("name") or "")[:40], "what": r["what"], "text": str(r.get("text") or "")[:200]}
+               for r in (b.get("results") or [])[:32]
+               if isinstance(r, dict) and r.get("kind") in kinds and r.get("what") in ("ok", "swap", "back", "nothing")]
+    if not (results and S.project and S.link and S.link.is_connected()) or S.target == "sim" or _in_sim() or _other_robot():
+        return {"ok": True, "kept": False}
+    done = b.get("done") is True
+    S.hand = {"robot": S.project.name, "t": time.time(), "kinds": kinds, "done": done, "results": results}
+    found = [r for r in results if r["what"] != "ok"]
+    _case_add("hand", ok=done and not found, done=done, parts=kinds, said=diagnose.hand_said(found)[:200] if found else "")
+    return {"ok": True, "kept": True}
+
+
+def _hand_found():
+    """The last hand test that ended on this robot, or None (``api_trouble_hand``)."""
+    return S.hand if S.hand and S.project and S.hand["robot"] == S.project.name else None
+
+
 def _open_fixes(sid):
     """``_fixed_at`` for this problem's open case on this robot, or nothing: no cases kept, or none open."""
     robot = S.project.name if S.project else None
@@ -5926,6 +5950,11 @@ def api_diagnose(sid):
     if S.project and any((ev.get("id"), c.get("short")) in diagnose.OHMS_CHECKS for c in ev.get("checks") or []):
         try:      # decision 767: what the Termination check made of the meter's readings
             diagnose.add_ohms(ev, _ohms_found(), _open_fixes(sid), time.time())
+        except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
+            _trace()
+    if _hand_found() and any((ev.get("id"), c.get("short")) in diagnose.HAND_CHECKS for c in ev.get("checks") or []):
+        try:      # decision 768: what the hand test beside the check just found
+            diagnose.add_hand(ev, _hand_found(), _open_fixes(sid), time.time())
         except Exception:  # noqa: BLE001 - evidence only: never a reason for the page to fail
             _trace()
     if ev.get("id") == "wont_deploy" and S.project and _DEPLOY["job"] is not None:
@@ -6382,6 +6411,7 @@ POST["/api/matchcheck/parse"] = api_matchcheck_parse
 POST["/api/matchcheck/save"] = api_matchcheck_save
 POST["/api/trouble/outcome"] = api_trouble_outcome
 POST["/api/trouble/case"] = api_trouble_case
+POST["/api/trouble/hand"] = api_trouble_hand
 GET["/api/trouble/cases"] = api_trouble_cases
 GET["/api/trouble/case"] = api_trouble_case_get
 

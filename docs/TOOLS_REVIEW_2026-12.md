@@ -479,7 +479,7 @@ handles the new zero point. REV's documentation says its status logger starts wi
 and writes to the roboRIO when there is no USB stick, which is what filled the roboRIO 1 robot
 (decision 458 turns it off there).
 
-## Through the night (2026-12-26 to 31, decisions 475 to 767)
+## Through the night (2026-12-26 to 2027-01-01, decisions 475 to 768)
 
 Asked to keep looking for gaps through the night, the laptop's real data was swept four ways: every
 saved run opened (419), every Troubleshoot problem opened three times (37), every tab and view pressed
@@ -2855,6 +2855,28 @@ they are seeing and walking them through testing and fixing the problem with del
   reading has fed it. Two more tools a check opens mark a result that does not
   come back (the lens calibration and the sensor readout): what they mark is
   about more than the check asks, so they were left.
+  Recommendation: keep.
+- **768. The hand test beside a check says what it found on the check.** Five
+  checks have the hand test on the drawing beside them: the tool names a
+  corner, a person rolls or turns it, and the corner that moved is the one that
+  file drives. Its verdict showed only beside the drawing. Now the check's page
+  says it too ("The hand test just found: ..."), suggests Yes or No for fifteen
+  minutes as 766 does, and the case being worked gets a line. Each check hears
+  only what it asks: "does only that corner move?" is answered No by a swap,
+  not by a wheel that counts backwards, and then the person answers. Yes comes
+  only from a whole test with nothing found. A test stopped early counts only
+  for a swap or a wrong direction it had already found. One from before the
+  check's fix suggests nothing, and the page says to run it again. Nothing is
+  kept from the simulator, or from a robot that runs other files than the ones
+  open.
+  Also: the check that rolls each wheel for "Goes the wrong way for the stick"
+  had one fix, flip the inversion, whatever was found. When another corner
+  counts, its fix now sends the student to "Drives sideways when pushed
+  forward", where the swapped IDs are put right.
+  Tried on the page with the real hand test run on made-up wheel movement, by
+  finger at 1536 by 740, on all five checks. Not covered: no real wheel has
+  been rolled for it. The straight check reads live and has no end, so it
+  still shows its verdict only beside the drawing.
   Recommendation: keep.
 
 ## When the robots are back, in order

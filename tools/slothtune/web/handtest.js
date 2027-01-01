@@ -28,26 +28,27 @@ const HandTest = (() => {
 
   const amount = (kind, x) => kind === "wheel" ? `${signed(x * IN_PER_M, 1)} in` : `${signed(x, 0)}°`;
 
-  // What one finished step means, for the corner the person was told to move (target).
+  // What one finished step means, for the corner the person was told to move (target). what: "ok", "swap",
+  // "back" or "nothing", for the checks that ask about one of them (decision 768).
   function judge(s, step, mover, net, timedOut) {
     const t = s.names.indexOf(step.name), T = short(step.name), verb = step.kind === "wheel" ? "Rolled" : "Turned";
     const r = { kind: step.kind, name: step.name, mover: mover >= 0 ? s.names[mover] : null, net };
     const part = step.kind === "wheel" ? "drive" : "angle";
     if (timedOut) {
-      return { ...r, state: "warn", badge: "nothing", text: `${T}: nothing moved in ${TIMEOUT_S} s. Is its ${step.kind === "wheel" ? "drive" : "absolute"} encoder read?` };
+      return { ...r, what: "nothing", state: "warn", badge: "nothing", text: `${T}: nothing moved in ${TIMEOUT_S} s. Is its ${step.kind === "wheel" ? "drive" : "absolute"} encoder read?` };
     }
     if (mover !== t) {
       const M = short(s.names[mover]);
-      return { ...r, state: "bad", badge: `${M} moved`,
+      return { ...r, what: "swap", state: "bad", badge: `${M} moved`,
         text: `${verb} ${T}, ${M} moved ${amount(step.kind, net)}: the ${part} IDs in ${step.name}.json and ${s.names[mover]}.json are swapped.` };
     }
     if (net < 0) {
-      return { ...r, state: "bad", badge: amount(step.kind, net),
+      return { ...r, what: "back", state: "bad", badge: amount(step.kind, net),
         text: step.kind === "wheel"
           ? `${T} counts backwards: flip inverted.drive in ${step.name}.json.`
           : `${T}'s angle went down turning counter-clockwise: flip absoluteEncoderInverted in ${step.name}.json.` };
     }
-    return { ...r, state: "ok", badge: amount(step.kind, net), text: `${T} ${step.kind === "wheel" ? "rolled" : "turned"} ${amount(step.kind, net)}, the right way.` };
+    return { ...r, what: "ok", state: "ok", badge: amount(step.kind, net), text: `${T} ${step.kind === "wheel" ? "rolled" : "turned"} ${amount(step.kind, net)}, the right way.` };
   }
 
   // One live frame (live.pos in meters, live.steer in degrees) at time t, in seconds.
